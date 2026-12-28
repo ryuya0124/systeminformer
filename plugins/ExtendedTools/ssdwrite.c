@@ -1,11 +1,14 @@
 #include "exttools.h"
 #include "etwmon.h"
 #include <toolstatusintf.h>
+#include <nvme.h>
 
 #define ET_TICKS_PER_SECOND 10000000ULL
 #define ET_TICKS_PER_DAY (86400 * ET_TICKS_PER_SECOND)
 #define ET_SAVE_INTERVAL_MS (30ULL * 60ULL * 1000ULL)
 #define ET_DISK_LIMIT 32
+#define ET_NVME_UNIT_BYTES 512000ULL
+#define ET_NVME_MAX_DELTA_BYTES (100ULL * 1000 * 1000 * 1000 * 1000)
 #define ET_ALL_DISKS ULONG_MAX
 #define ET_TODAY 0
 #define ET_WEEK 7
@@ -56,6 +59,21 @@ typedef struct _ET_WRITE_DAY
     PPH_STRING PendingCleanup;
 } ET_WRITE_DAY, *PET_WRITE_DAY;
 
+typedef union _ET_DISK_DESCRIPTOR
+{
+    STORAGE_DEVICE_DESCRIPTOR Device;
+    BYTE Buffer[4096];
+} ET_DISK_DESCRIPTOR, *PET_DISK_DESCRIPTOR;
+
+typedef struct _ET_NVME_COUNTER
+{
+    PPH_STRING Key;
+    ULONG64 Units;
+    ULONG64 SavedUnits;
+    BOOLEAN Matched;
+    BOOLEAN Ambiguous;
+} ET_NVME_COUNTER, *PET_NVME_COUNTER;
+
 static PH_QUEUED_LOCK EtpWriteLock = PH_QUEUED_LOCK_INIT;
 static PPH_HASHTABLE EtpPendingWrites;
 static PPH_HASHTABLE EtpSpareWrites;
@@ -64,6 +82,7 @@ static PPH_HASHTABLE EtpSpareWrites;
 static PPH_LIST EtpWriteDays;
 static PPH_STRING EtpWriteDirectory;
 static PPH_STRING EtpDiskLabels[ET_DISK_LIMIT];
+static BOOLEAN EtpNvmeDisks[ET_DISK_LIMIT];
 static UINT_PTR EtpWriteTimer;
 static ULONG64 EtpLastSave;
 static ULONG EtpToday;
@@ -80,6 +99,8 @@ static PH_LAYOUT_MANAGER EtpWriteLayout;
 static PTOOLSTATUS_INTERFACE EtpWriteToolStatus;
 static PH_CALLBACK_REGISTRATION EtpWriteSearchRegistration;
 static const WCHAR EtpWriteHeader[] = L"DiskNumber\tDiskLabel\tAppKey\tAppName\tAppPath\tBytesWritten\tWriteCount";
+static const WCHAR EtpNvmeHeader[] = L"DiskKey\tDataUnitsWritten";
+static const WCHAR EtpOfflineKey[] = L"__smart_offline__";
 
 static VOID EtpRefreshWrites(VOID);
 static VOID EtpWriteStatus(VOID);
@@ -369,34 +390,165 @@ static HANDLE EtpOpenDisk(
     return CreateFileW(Name, 0, FILE_SHARE_READ | FILE_SHARE_WRITE, NULL, OPEN_EXISTING, 0, NULL);
 }
 
-static PPH_STRING EtpDiskModel(
-    _In_ HANDLE Handle
+static BOOLEAN EtpQueryDiskDescriptor(
+    _In_ HANDLE Handle,
+    _Out_ PET_DISK_DESCRIPTOR Descriptor
     )
 {
     STORAGE_PROPERTY_QUERY query = { StorageDeviceProperty, PropertyStandardQuery };
-    DECLSPEC_ALIGN(8) BYTE buffer[4096];
-    PSTORAGE_DEVICE_DESCRIPTOR descriptor = (PSTORAGE_DEVICE_DESCRIPTOR)buffer;
     ULONG length;
-    ULONG start;
+
+    return DeviceIoControl(Handle, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query),
+        Descriptor, sizeof(*Descriptor), &length, NULL) &&
+        length <= sizeof(*Descriptor) &&
+        length >= (ULONG)FIELD_OFFSET(STORAGE_DEVICE_DESCRIPTOR, RawDeviceProperties) &&
+        Descriptor->Device.Size <= length &&
+        Descriptor->Device.Size >= (ULONG)FIELD_OFFSET(STORAGE_DEVICE_DESCRIPTOR, RawDeviceProperties);
+}
+
+static PPH_STRING EtpDiskString(
+    _In_ PET_DISK_DESCRIPTOR Descriptor,
+    _In_ ULONG Offset
+    )
+{
+    PPH_STRING text;
     ULONG end;
+    PWSTR src;
+    PWSTR dest;
 
-    if (!DeviceIoControl(Handle, IOCTL_STORAGE_QUERY_PROPERTY, &query, sizeof(query),
-        buffer, sizeof(buffer), &length, NULL) || length < (ULONG)FIELD_OFFSET(STORAGE_DEVICE_DESCRIPTOR, RawDeviceProperties))
+    if (Offset < (ULONG)FIELD_OFFSET(STORAGE_DEVICE_DESCRIPTOR, RawDeviceProperties) || Offset >= Descriptor->Device.Size)
         return NULL;
 
-    start = descriptor->ProductIdOffset;
-    if (!start || start >= length)
-        return NULL;
-
-    for (end = start; end < length && buffer[end]; end++)
+    for (end = Offset; end < Descriptor->Device.Size && Descriptor->Buffer[end]; end++)
         NOTHING;
+    if (end == Offset || end == Descriptor->Device.Size)
+        return NULL;
 
-    while (end > start && buffer[end - 1] == ' ')
-        end--;
-    while (start < end && buffer[start] == ' ')
-        start++;
+    text = PhConvertUtf8ToUtf16Ex((PCCH)&Descriptor->Buffer[Offset], end - Offset);
+    if (!text)
+        return NULL;
 
-    return end > start ? PhConvertUtf8ToUtf16Ex((PCCH)&buffer[start], end - start) : NULL;
+    // 制御文字と前後の空白を除き、機種名やシリアル番号の途中の空白は残す。
+    dest = text->Buffer;
+    for (src = text->Buffer; *src; src++)
+    {
+        if (*src < L' ' || (*src >= 0x7f && *src <= 0x9f) || (*src == L' ' && dest == text->Buffer))
+            continue;
+        *dest++ = *src;
+    }
+    while (dest > text->Buffer && dest[-1] == L' ')
+        dest--;
+    *dest = UNICODE_NULL;
+    PhTrimToNullTerminatorString(text);
+    if (!text->Length)
+        PhClearReference((PVOID*)&text);
+    return text;
+}
+
+static PPH_STRING EtpNvmeDiskKey(
+    _In_ PET_DISK_DESCRIPTOR Descriptor,
+    _In_ ULONG Number
+    )
+{
+    PPH_STRING value;
+    PPH_STRING key;
+
+    value = EtpDiskString(Descriptor, Descriptor->Device.SerialNumberOffset);
+    if (value)
+    {
+        key = PhFormatString(L"S:%s", value->Buffer);
+    }
+    else
+    {
+        value = EtpDiskString(Descriptor, Descriptor->Device.ProductIdOffset);
+        if (!value)
+            return NULL;
+        key = PhFormatString(L"M:%lu:%s", Number, value->Buffer);
+    }
+
+    PhDereferenceObject(value);
+    return key;
+}
+
+static BOOLEAN EtpParseNvmeUnits(
+    _In_reads_(16) const BYTE *Data,
+    _Out_ PULONG64 Units
+    )
+{
+    ULONG64 value = 0;
+    ULONG i;
+
+    // 128 ビットのリトルエンディアン値を、アラインメントに依存せずに読む。
+    for (i = 0; i < 8; i++)
+    {
+        if (Data[i + 8])
+            return FALSE;
+        value |= (ULONG64)Data[i] << (8 * i);
+    }
+
+    if (value > ULONG64_MAX / ET_NVME_UNIT_BYTES)
+        return FALSE;
+
+    *Units = value;
+    return TRUE;
+}
+
+static BOOLEAN EtpQueryNvmeUnits(
+    _In_ HANDLE Handle,
+    _Out_ PULONG64 Units
+    )
+{
+    struct
+    {
+        STORAGE_PROTOCOL_DATA_DESCRIPTOR Descriptor;
+        NVME_HEALTH_INFO_LOG Health;
+    } data = { 0 };
+    PSTORAGE_PROPERTY_QUERY query = (PSTORAGE_PROPERTY_QUERY)&data;
+    PSTORAGE_PROTOCOL_SPECIFIC_DATA protocol = &data.Descriptor.ProtocolSpecificData;
+    ULONG length;
+
+    // 入力の AdditionalParameters と出力の ProtocolSpecificData は同じ位置にある。
+    query->PropertyId = StorageDeviceProtocolSpecificProperty;
+    query->QueryType = PropertyStandardQuery;
+    protocol->ProtocolType = ProtocolTypeNvme;
+    protocol->DataType = NVMeDataTypeLogPage;
+    protocol->ProtocolDataRequestValue = NVME_LOG_PAGE_HEALTH_INFO;
+    protocol->ProtocolDataOffset = sizeof(*protocol);
+    protocol->ProtocolDataLength = sizeof(data.Health);
+
+    // 固定長バッファ内にログ全体が収まり、先頭位置も一致する場合だけ採用する。
+    if (!DeviceIoControl(Handle, IOCTL_STORAGE_QUERY_PROPERTY, &data, sizeof(data), &data, sizeof(data), &length, NULL) ||
+        length != sizeof(data) || data.Descriptor.Version != sizeof(data.Descriptor) ||
+        data.Descriptor.Size != sizeof(data.Descriptor) || protocol->ProtocolType != ProtocolTypeNvme ||
+        protocol->DataType != NVMeDataTypeLogPage || protocol->ProtocolDataOffset != sizeof(*protocol) ||
+        protocol->ProtocolDataLength != sizeof(data.Health))
+        return FALSE;
+
+    return EtpParseNvmeUnits(data.Health.DataUnitWritten, Units);
+}
+
+static VOID EtpReadNvmeCounter(
+    _In_ ULONG Number,
+    _Inout_ PET_NVME_COUNTER Counter
+    )
+{
+    PPH_STRING path = PhFormatString(L"\\\\.\\PhysicalDrive%lu", Number);
+    HANDLE handle = EtpOpenDisk(path->Buffer);
+    ET_DISK_DESCRIPTOR descriptor;
+
+    PhDereferenceObject(path);
+    if (handle == INVALID_HANDLE_VALUE)
+        return;
+
+    // 再接続でディスク番号が再利用されても、同じハンドルで NVMe と確認できた場合だけ問い合わせる。
+    if (EtpQueryDiskDescriptor(handle, &descriptor) && descriptor.Device.BusType == BusTypeNvme)
+    {
+        Counter->Key = EtpNvmeDiskKey(&descriptor, Number);
+        if (Counter->Key && !EtpQueryNvmeUnits(handle, &Counter->Units))
+            PhClearReference((PVOID*)&Counter->Key);
+    }
+
+    CloseHandle(handle);
 }
 
 static VOID EtpCacheDisks(VOID)
@@ -438,9 +590,16 @@ static VOID EtpCacheDisks(VOID)
 
         PhDereferenceObject(path);
         PhClearReference((PVOID*)&EtpDiskLabels[i]);
+        EtpNvmeDisks[i] = FALSE;
         if (handle != INVALID_HANDLE_VALUE)
         {
-            model = EtpDiskModel(handle);
+            ET_DISK_DESCRIPTOR descriptor;
+
+            if (EtpQueryDiskDescriptor(handle, &descriptor))
+            {
+                EtpNvmeDisks[i] = descriptor.Device.BusType == BusTypeNvme;
+                model = EtpDiskString(&descriptor, descriptor.Device.ProductIdOffset);
+            }
             CloseHandle(handle);
         }
         else if (!letters[i])
@@ -573,6 +732,11 @@ static BOOLEAN EtpReadNumber(
     return TRUE;
 }
 
+static PCWSTR EtpOfflineName(VOID)
+{
+    return PhTranslate(L"While app was closed (NVMe SMART)");
+}
+
 static BOOLEAN EtpLoadWriteRow(
     _Inout_ PET_WRITE_DAY Day,
     _Inout_ PWSTR Line
@@ -609,7 +773,7 @@ static BOOLEAN EtpLoadWriteRow(
 
     label = EtpDecodeField(fields[1]);
     key = EtpDecodeField(fields[2]);
-    name = EtpDecodeField(fields[3]);
+    name = PhEqualString2(key, EtpOfflineKey, FALSE) ? PhCreateString(EtpOfflineName()) : EtpDecodeField(fields[3]);
     path = EtpDecodeField(fields[4]);
     EtpAddWrite(EtpGetWriteDisk(Day, (ULONG)number, label), key, name, path, bytes, writes);
     PhDereferenceObject(path);
@@ -996,6 +1160,176 @@ static ULONG EtpWriteTextFile(
     return error;
 }
 
+// 行順やディスク番号が変わっても、キーと値がすべて同じなら保存し直さない。
+static BOOLEAN EtpMatchNvmeCounters(
+    _Inout_ PWSTR Text,
+    _Inout_updates_(ET_DISK_LIMIT) PET_NVME_COUNTER Counters
+    )
+{
+    BOOLEAN unchanged = TRUE;
+    ULONG i;
+
+    if (*Text == 0xfeff)
+        Text++;
+
+    while (*Text)
+    {
+        PWSTR line = Text;
+        PWSTR tab;
+        ULONG64 units;
+        PET_NVME_COUNTER counter;
+
+        while (*Text && *Text != L'\r' && *Text != L'\n')
+            Text++;
+        if (*Text)
+            *Text++ = UNICODE_NULL;
+        if (!*line || wcscmp(line, EtpNvmeHeader) == 0)
+            continue;
+
+        tab = wcschr(line, L'\t');
+        if (!tab || !EtpReadNumber(tab + 1, &units) || units > ULONG64_MAX / ET_NVME_UNIT_BYTES)
+        {
+            unchanged = FALSE;
+            continue;
+        }
+        *tab = UNICODE_NULL;
+
+        for (i = 0; i < ET_DISK_LIMIT; i++)
+        {
+            if (Counters[i].Key && !Counters[i].Ambiguous && PhEqualString2(Counters[i].Key, line, FALSE))
+                break;
+        }
+        if (i == ET_DISK_LIMIT)
+        {
+            unchanged = FALSE;
+            continue;
+        }
+
+        counter = &Counters[i];
+        if (counter->Matched || counter->Units != units)
+            unchanged = FALSE;
+        // 保存ファイルに同じキーが複数ある場合は差分を採用しない。
+        counter->SavedUnits = counter->Matched ? counter->Units : units;
+        counter->Matched = TRUE;
+    }
+
+    for (i = 0; i < ET_DISK_LIMIT; i++)
+    {
+        if (Counters[i].Key && !Counters[i].Ambiguous && !Counters[i].Matched)
+            return FALSE;
+    }
+    return unchanged;
+}
+
+static VOID EtpAddOfflineWrites(
+    _In_ ULONG Number,
+    _In_ PET_NVME_COUNTER Counter
+    )
+{
+    ULONG64 bytes;
+    PET_WRITE_DAY day;
+    PPH_STRING key;
+    PPH_STRING name;
+    PPH_STRING path;
+
+    if (!Counter->Matched || Counter->Units <= Counter->SavedUnits)
+        return;
+
+    bytes = (Counter->Units - Counter->SavedUnits) * ET_NVME_UNIT_BYTES;
+    if (bytes > ET_NVME_MAX_DELTA_BYTES)
+        return;
+
+    day = EtpGetWriteDay(EtpToday);
+    key = PhCreateString(EtpOfflineKey);
+    name = PhCreateString(EtpOfflineName());
+    path = PhReferenceEmptyString();
+    EtpAddWrite(EtpGetWriteDisk(day, Number, NULL), key, name, path, bytes, 0);
+    day->Dirty = TRUE;
+    PhDereferenceObject(path);
+    PhDereferenceObject(name);
+    PhDereferenceObject(key);
+}
+
+static VOID EtpReconcileNvmeCounters(
+    _In_ BOOLEAN Startup
+    )
+{
+    ET_NVME_COUNTER counters[ET_DISK_LIMIT] = { 0 };
+    PPH_STRING file;
+    PPH_STRING contents = NULL;
+    PH_STRING_BUILDER builder;
+    NTSTATUS status;
+    ULONG i;
+    ULONG j;
+
+    if (!EtpWriteDirectory)
+        return;
+
+    for (i = 0; i < ET_DISK_LIMIT; i++)
+    {
+        if (!EtpNvmeDisks[i])
+            continue;
+
+        EtpReadNvmeCounter(i, &counters[i]);
+        if (!counters[i].Key)
+            continue;
+
+        // 同じシリアル番号を返す複数のディスクには差分を割り当てられない。
+        for (j = 0; j < i; j++)
+        {
+            if (counters[j].Key && PhEqualString(counters[j].Key, counters[i].Key, FALSE))
+            {
+                counters[j].Ambiguous = TRUE;
+                counters[i].Ambiguous = TRUE;
+            }
+        }
+    }
+
+    file = PhConcatStrings2(EtpWriteDirectory->Buffer, L"\\nvme_counters.tsv");
+    status = PhFileReadAllTextWin32((PVOID*)&contents, file->Buffer, TRUE);
+    if (status == STATUS_OBJECT_NAME_NOT_FOUND)
+        contents = PhReferenceEmptyString();
+    else if (!NT_SUCCESS(status) || !contents)
+    {
+        EtpSaveError = TRUE;
+        goto Cleanup;
+    }
+
+    if (EtpMatchNvmeCounters(contents->Buffer, counters))
+        goto Cleanup;
+
+    // 取得できなくなったドライブの古い値を残すと、次回起動時に稼働中の分まで加算してしまう。
+    PhInitializeStringBuilder(&builder, 256);
+    PhAppendStringBuilder2(&builder, EtpNvmeHeader);
+    PhAppendStringBuilder2(&builder, L"\r\n");
+    for (i = 0; i < ET_DISK_LIMIT; i++)
+    {
+        if (counters[i].Key && !counters[i].Ambiguous)
+            PhAppendFormatStringBuilder(&builder, L"%s\t%I64u\r\n", counters[i].Key->Buffer, counters[i].Units);
+    }
+
+    // 置換失敗時に同じ差分が次回も計上されないよう、基準値の保存に成功してから履歴に反映する。
+    if (EtpWriteTextFile(file->Buffer, builder.String, NULL, NULL) != ERROR_SUCCESS)
+    {
+        EtpSaveError = TRUE;
+    }
+    else if (Startup)
+    {
+        for (i = 0; i < ET_DISK_LIMIT; i++)
+        {
+            if (counters[i].Key && !counters[i].Ambiguous)
+                EtpAddOfflineWrites(i, &counters[i]);
+        }
+    }
+    PhDeleteStringBuilder(&builder);
+
+Cleanup:
+    PhClearReference((PVOID*)&contents);
+    PhDereferenceObject(file);
+    for (i = 0; i < ET_DISK_LIMIT; i++)
+        PhClearReference((PVOID*)&counters[i].Key);
+}
+
 static BOOLEAN EtpAppendHistoryDelta(
     _Inout_ PET_WRITE_DAY Day,
     _In_ PCWSTR FileName,
@@ -1152,17 +1486,16 @@ static VOID EtpTickWrites(VOID)
     changed = EtpDrainWrites(FALSE);
 
     // 日付切替と定期保存が重なった場合も、集約だけを一度行う。
-    if (today != EtpToday)
+    if (today != EtpToday || now - EtpLastSave >= ET_SAVE_INTERVAL_MS)
     {
-        EtpSaveHistory(TRUE);
+        EtpSaveHistory(today != EtpToday);
+        EtpReconcileNvmeCounters(FALSE);
         EtpLastSave = now;
-        EtpToday = today;
-        EtpFiltersChanged = TRUE;
-    }
-    else if (now - EtpLastSave >= ET_SAVE_INTERVAL_MS)
-    {
-        EtpSaveHistory(FALSE);
-        EtpLastSave = now;
+        if (today != EtpToday)
+        {
+            EtpToday = today;
+            EtpFiltersChanged = TRUE;
+        }
     }
 
     if (lastActive != EtEtwActive || lastError != (EtpHistoryError || EtpSaveError))
@@ -1201,6 +1534,7 @@ VOID EtSsdWriteInitialization(VOID)
     EtpToday = EtpCurrentDate();
     EtpLoadHistory();
     EtpCacheDisks();
+    EtpReconcileNvmeCounters(TRUE);
     EtpSpareWrites = PhCreateHashtable(sizeof(ET_WRITE_DELTA), EtpDeltaEqual, EtpDeltaHash, 128);
     EtpPendingWrites = PhCreateHashtable(sizeof(ET_WRITE_DELTA), EtpDeltaEqual, EtpDeltaHash, 128);
     EtpLastSave = NtGetTickCount64();
@@ -1232,6 +1566,7 @@ VOID EtSsdWriteUninitialization(VOID)
     EtpDrainWrites(TRUE);
     PhClearReference((PVOID*)&EtpSpareWrites);
     EtpSaveHistory(TRUE);
+    EtpReconcileNvmeCounters(FALSE);
     PhClearReference((PVOID*)&EtpWriteDirectory);
 
     for (i = 0; i < EtpWriteDays->Count; i++)
@@ -1408,6 +1743,9 @@ static PCWSTR EtpWriteAppName(
     _In_ PET_WRITE_APP App
     )
 {
+    if (PhEqualString2(App->Key, EtpOfflineKey, FALSE))
+        return EtpOfflineName();
+
     if (!App->Path->Length && PhEqualString2(App->Key, L"System (Kernel)", FALSE))
         return PhTranslate(L"System (Kernel)");
 

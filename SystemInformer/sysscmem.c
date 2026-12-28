@@ -131,6 +131,10 @@ static UCHAR MemoryTechnology;
 static UCHAR MemoryType;
 static ULONG MemorySpeed;
 
+static VOID PhSipUpdateMemoryDeltas(
+    VOID
+    );
+
 static BOOLEAN PhSipGetMemoryListInfo(
     _Out_ PSYSTEM_MEMORY_LIST_INFORMATION MemoryListInfo,
     _Out_opt_ PULONG_PTR StandbyPageCount
@@ -267,9 +271,14 @@ BOOLEAN PhSipMemorySectionCallback(
         break;
     case SysInfoTick:
         {
-            if (MemoryDialog)
+            if (MemoryDialog && IsWindowVisible(MemoryDialog))
             {
                 PhSipTickMemoryDialog();
+            }
+            else if (MemoryDialog)
+            {
+                // 再表示時に非表示期間の合計を表示しないよう、差分だけは記録する。
+                PhSipUpdateMemoryDeltas();
             }
         }
         return TRUE;
@@ -299,6 +308,9 @@ BOOLEAN PhSipMemorySectionCallback(
             {
                 InvalidateRect(MemoryGraphBarHandle, NULL, FALSE);
             }
+
+            if (MemoryDialog)
+                PhSipUpdateMemoryPanel();
         }
         return TRUE;
     case SysInfoCreateDialog:
@@ -523,7 +535,7 @@ VOID PhSipUninitializeMemoryDialog(
     MemoryGraphBarHandle = NULL;
 }
 
-VOID PhSipTickMemoryDialog(
+static VOID PhSipUpdateMemoryDeltas(
     VOID
     )
 {
@@ -542,7 +554,67 @@ VOID PhSipTickMemoryDialog(
 
     if (MemoryTicked < 2)
         MemoryTicked++;
+}
 
+static PH_QUEUED_LOCK MemoryListLock = PH_QUEUED_LOCK_INIT;
+static SYSTEM_MEMORY_LIST_INFORMATION MemoryListSnapshot;
+static ULONG_PTR MemoryListStandbySnapshot = 0;
+static BOOLEAN MemoryListSnapshotValid = FALSE;
+static LONG MemoryListQueryInFlight = 0;
+
+#define WM_PH_MEMORY_LIST_UPDATED (WM_APP + 101)
+
+static NTSTATUS NTAPI PhSipMemoryListQueryWorker(
+    _In_ PVOID Parameter
+    )
+{
+    HWND targetWindow = (HWND)Parameter;
+    SYSTEM_MEMORY_LIST_INFORMATION info;
+
+    if (NT_SUCCESS(NtQuerySystemInformation(
+        SystemMemoryListInformation,
+        &info,
+        sizeof(SYSTEM_MEMORY_LIST_INFORMATION),
+        NULL
+        )))
+    {
+        ULONG_PTR standbyPageCount = 0;
+
+        for (ULONG i = 0; i < RTL_NUMBER_OF(info.PageCountByPriority); i++)
+        {
+            standbyPageCount += info.PageCountByPriority[i];
+        }
+
+        PhAcquireQueuedLockExclusive(&MemoryListLock);
+        MemoryListSnapshot = info;
+        MemoryListStandbySnapshot = standbyPageCount;
+        MemoryListSnapshotValid = TRUE;
+        PhReleaseQueuedLockExclusive(&MemoryListLock);
+
+        if (targetWindow && IsWindow(targetWindow))
+            PostMessage(targetWindow, WM_PH_MEMORY_LIST_UPDATED, 0, 0);
+    }
+
+    InterlockedExchange(&MemoryListQueryInFlight, 0);
+    return STATUS_SUCCESS;
+}
+
+static VOID PhSipQueueMemoryListQuery(
+    _In_opt_ HWND TargetWindow
+    )
+{
+    if (InterlockedCompareExchange(&MemoryListQueryInFlight, 1, 0) == 0)
+    {
+        PhQueueItemWorkQueue(PhGetGlobalWorkQueue(), PhSipMemoryListQueryWorker, TargetWindow);
+    }
+}
+
+VOID PhSipTickMemoryDialog(
+    VOID
+    )
+{
+    PhSipUpdateMemoryDeltas();
+    PhSipQueueMemoryListQuery(MemoryDialog);
     PhSipUpdateMemoryGraphs();
     PhSipUpdateMemoryPanel();
 }
@@ -599,8 +671,19 @@ INT_PTR CALLBACK PhSipMemoryDialogProc(
             PhAddLayoutItemEx(&MemoryLayoutManager, MemoryPanel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM, &margin);
 
             PhSipCreateMemoryGraphs();
+            PhSipQueueMemoryListQuery(hwndDlg);
             PhSipUpdateMemoryGraphs();
             PhSipUpdateMemoryPanel();
+        }
+        break;
+    case WM_PH_MEMORY_LIST_UPDATED:
+        {
+            if (IsWindowVisible(hwndDlg))
+            {
+                if (MemoryGraphBarHandle)
+                    InvalidateRect(MemoryGraphBarHandle, NULL, FALSE);
+                PhSipUpdateMemoryPanel();
+            }
         }
         break;
     case WM_DESTROY:
@@ -1147,29 +1230,25 @@ static BOOLEAN PhSipGetMemoryListInfo(
     _Out_opt_ PULONG_PTR StandbyPageCount
     )
 {
-    if (!NT_SUCCESS(NtQuerySystemInformation(
-        SystemMemoryListInformation,
-        MemoryListInfo,
-        sizeof(SYSTEM_MEMORY_LIST_INFORMATION),
-        NULL
-        )))
+    BOOLEAN valid;
+
+    // UI スレッドから同期的に NtQuerySystemInformation を呼ばず、バックグラウンド更新済みキャッシュを読む。
+    PhAcquireQueuedLockShared(&MemoryListLock);
+    valid = MemoryListSnapshotValid;
+    if (valid)
+    {
+        *MemoryListInfo = MemoryListSnapshot;
+        if (StandbyPageCount)
+            *StandbyPageCount = MemoryListStandbySnapshot;
+    }
+    PhReleaseQueuedLockShared(&MemoryListLock);
+
+    if (!valid)
     {
         if (StandbyPageCount)
             *StandbyPageCount = 0;
-
+        PhSipQueueMemoryListQuery(MemoryDialog);
         return FALSE;
-    }
-
-    if (StandbyPageCount)
-    {
-        ULONG_PTR standbyPageCount = 0;
-
-        for (ULONG i = 0; i < RTL_NUMBER_OF(MemoryListInfo->PageCountByPriority); i++)
-        {
-            standbyPageCount += MemoryListInfo->PageCountByPriority[i];
-        }
-
-        *StandbyPageCount = standbyPageCount;
     }
 
     return TRUE;
@@ -1675,12 +1754,7 @@ VOID PhSipUpdateMemoryPanel(
 
     // Memory lists
 
-    if (NT_SUCCESS(NtQuerySystemInformation(
-        SystemMemoryListInformation,
-        &memoryListInfo,
-        sizeof(SYSTEM_MEMORY_LIST_INFORMATION),
-        NULL
-        )))
+    if (PhSipGetMemoryListInfo(&memoryListInfo, NULL))
     {
         ULONG_PTR standbyPageCount;
         ULONG_PTR repurposedPageCount;

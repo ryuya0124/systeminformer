@@ -2679,6 +2679,15 @@ static VOID PhpStopGraphAnimation(
     Context->AnimationProgress = 1;
 }
 
+static BOOLEAN PhpIsThreadInMoveSize(
+    VOID
+    )
+{
+    GUITHREADINFO guiInfo = { .cbSize = sizeof(GUITHREADINFO) };
+
+    return GetGUIThreadInfo(GetCurrentThreadId(), &guiInfo) && BooleanFlagOn(guiInfo.flags, GUI_INMOVESIZE);
+}
+
 // Called when Increment new samples were added, before the data is refreshed: the current
 // target becomes the starting point of the animation.
 static VOID PhpStartGraphAnimation(
@@ -2694,6 +2703,7 @@ static VOID PhpStartGraphAnimation(
         !Context->AnimationTargetCount ||
         !IsWindowVisible(Context->Handle) ||
         ((rootWindow = GetAncestor(Context->Handle, GA_ROOT)) && IsIconic(rootWindow)) ||
+        PhpIsThreadInMoveSize() ||
         !PhpGraphAnimationEnabled()
         )
     {
@@ -2922,6 +2932,12 @@ LRESULT CALLBACK PhpGraphWndProc(
         {
             if (wParam == PH_GRAPH_ANIMATION_TIMER_ID)
             {
+                if (PhpIsThreadInMoveSize())
+                {
+                    PhpStopGraphAnimation(context);
+                    return 0;
+                }
+
                 PhpStepGraphAnimation(context);
                 context->NeedsDraw = TRUE;
                 InvalidateRect(hwnd, NULL, FALSE);
@@ -2978,9 +2994,9 @@ LRESULT CALLBACK PhpGraphWndProc(
     case WM_PAINT:
         {
             PAINTSTRUCT paintStruct;
-            HDC hdc;
+            HDC hdc = BeginPaint(hwnd, &paintStruct);
 
-            if (hdc = BeginPaint(hwnd, &paintStruct))
+            if (hdc)
             {
                 if (!context->BufferedContext)
                     PhpCreateBufferedContext(context);

@@ -49,6 +49,10 @@ static HWND IoPanelWriteBytesLabel;
 static HWND IoPanelOtherLabel;
 static HWND IoPanelOtherBytesLabel;
 
+static VOID PhSipUpdateIoDeltas(
+    VOID
+    );
+
 _Function_class_(PH_SYSINFO_SECTION_CALLBACK)
 BOOLEAN PhSipIoSectionCallback(
     _In_ PPH_SYSINFO_SECTION Section,
@@ -75,9 +79,14 @@ BOOLEAN PhSipIoSectionCallback(
         break;
     case SysInfoTick:
         {
-            if (IoDialog)
+            if (IoDialog && IsWindowVisible(IoDialog))
             {
                 PhSipTickIoDialog();
+            }
+            else if (IoDialog)
+            {
+                // 再表示時に非表示期間の合計を表示しないよう、差分だけは記録する。
+                PhSipUpdateIoDeltas();
             }
         }
         break;
@@ -109,6 +118,9 @@ BOOLEAN PhSipIoSectionCallback(
                 IoOtherGraphState.TooltipIndex = ULONG_MAX;
                 Graph_Draw(IoOtherGraphHandle);
             }
+
+            if (IoDialog)
+                PhSipUpdateIoPanel();
         }
         return TRUE;
     case SysInfoCreateDialog:
@@ -242,7 +254,7 @@ VOID PhSipUninitializeIoDialog(
     IoOtherGraphHandle = NULL;
 }
 
-VOID PhSipTickIoDialog(
+static VOID PhSipUpdateIoDeltas(
     VOID
     )
 {
@@ -252,7 +264,13 @@ VOID PhSipTickIoDialog(
 
     if (IoTicked < 2)
         IoTicked++;
+}
 
+VOID PhSipTickIoDialog(
+    VOID
+    )
+{
+    PhSipUpdateIoDeltas();
     PhSipUpdateIoGraph();
     PhSipUpdateIoPanel();
 }

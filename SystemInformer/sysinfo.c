@@ -58,6 +58,8 @@ static PPH_LIST SectionList;
 static PH_SYSINFO_PARAMETERS CurrentParameters = {0};
 static PH_SYSINFO_VIEW_TYPE CurrentView;
 static PPH_SYSINFO_SECTION CurrentSection;
+static BOOLEAN InSizeMove = FALSE;
+static BOOLEAN DeferredSysInfoUpdate = FALSE;
 static HWND ContainerControl;
 static HWND SeparatorControl;
 static HWND RestoreSummaryControl;
@@ -439,6 +441,20 @@ INT_PTR CALLBACK PhSipSysInfoDialogProc(
                 return 0;
         }
         break;
+    case WM_ENTERSIZEMOVE:
+        InSizeMove = TRUE;
+        break;
+    case WM_EXITSIZEMOVE:
+        {
+            InSizeMove = FALSE;
+
+            if (DeferredSysInfoUpdate)
+            {
+                DeferredSysInfoUpdate = FALSE;
+                PostMessage(PhSipWindow, SI_MSG_SYSINFO_UPDATE, 0, 0);
+            }
+        }
+        break;
     case WM_SIZE:
         {
             PhSipOnSize(hwndDlg, (UINT)wParam, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
@@ -643,6 +659,9 @@ VOID PhSipOnInitDialog(
     PH_STRINGREF sectionName;
     PPH_SYSINFO_SECTION section;
 
+    InSizeMove = FALSE;
+    DeferredSysInfoUpdate = FALSE;
+
     PhSetApplicationWindowIcon(PhSipWindow);
 
     PhSetControlTheme(PhSipWindow, L"explorer");
@@ -791,6 +810,9 @@ VOID PhSipOnDestroy(
     VOID
     )
 {
+    InSizeMove = FALSE;
+    DeferredSysInfoUpdate = FALSE;
+
     PhUnregisterWindowCallback(PhSipWindow);
     PhUnregisterCallback(PhGetGeneralCallback(GeneralCallbackSettingsUpdated), &SettingsUpdatedRegistration);
     PhUnregisterCallback(PhGetGeneralCallback(GeneralCallbackProcessProviderUpdatedEvent), &ProcessesUpdatedRegistration);
@@ -1258,6 +1280,12 @@ VOID PhSipOnUserMessage(
             ULONG i;
             PPH_SYSINFO_SECTION section;
 
+            if (InSizeMove)
+            {
+                DeferredSysInfoUpdate = TRUE;
+                break;
+            }
+
             if (SectionList)
             {
                 for (i = 0; i < SectionList->Count; i++)
@@ -1268,8 +1296,12 @@ VOID PhSipOnUserMessage(
 
                     section->GraphState.Valid = FALSE;
                     section->GraphState.TooltipIndex = ULONG_MAX;
-                    Graph_Update(section->GraphHandle);
 
+                    // 選択中の詳細画面は、対応するカードが画面外でも更新する。
+                    if (CurrentView == SysInfoSectionView && !IsWindowVisible(section->GraphHandle))
+                        continue;
+
+                    Graph_Update(section->GraphHandle);
                     InvalidateRect(section->PanelHandle, NULL, FALSE);
                 }
             }
@@ -2530,6 +2562,8 @@ static VOID PhSipLayoutSectionCards(
     LONG panelWidth = (LONG)CurrentParameters.SmallGraphPadding + CurrentParameters.PanelWidth;
     LONG height = CurrentParameters.SectionViewGraphHeight;
     LONG top = -SectionScrollOffset;
+    PPH_SYSINFO_SECTION *newlyVisible = PhAllocateStack(sizeof(PPH_SYSINFO_SECTION) * SectionList->Count);
+    ULONG newlyVisibleCount = 0;
     HDWP deferHandle = BeginDeferWindowPos((INT)SectionList->Count * 2 + 1);
 
     for (ULONG i = 0; i <= SectionList->Count && deferHandle; i++, top += PhSipSectionStep())
@@ -2554,6 +2588,10 @@ static VOID PhSipLayoutSectionCards(
                 section->GraphHot = FALSE;
                 section->PanelHot = FALSE;
             }
+            else if (newlyVisible && !IsWindowVisible(section->GraphHandle))
+            {
+                newlyVisible[newlyVisibleCount++] = section;
+            }
 
             deferHandle = DeferWindowPos(deferHandle, section->GraphHandle, NULL, padding, padding + top,
                 graphWidth, height, flags);
@@ -2563,8 +2601,22 @@ static VOID PhSipLayoutSectionCards(
         }
     }
 
-    if (deferHandle)
-        EndDeferWindowPos(deferHandle);
+    if (deferHandle && EndDeferWindowPos(deferHandle))
+    {
+        // 配置が確定した後、新たに表示されたカードだけを最新の履歴で描画する。
+        for (ULONG i = 0; i < newlyVisibleCount; i++)
+        {
+            PPH_SYSINFO_SECTION section = newlyVisible[i];
+
+            section->GraphState.Valid = FALSE;
+            section->GraphState.TooltipIndex = ULONG_MAX;
+            Graph_Update(section->GraphHandle);
+            InvalidateRect(section->PanelHandle, NULL, FALSE);
+        }
+    }
+
+    if (newlyVisible)
+        PhFreeStack(newlyVisible);
 
     PhSipInvalidateSidebar();
 }

@@ -80,7 +80,7 @@
     "\nCPU ": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1016,
+        "line": 1102,
         "kind": "runtime:explicit"
       }
     ],
@@ -419,12 +419,17 @@
     " GHz": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 922,
+        "line": 261,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1187,
+        "line": 1008,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "SystemInformer/syssccpu.c",
+        "line": 1273,
         "kind": "runtime:explicit"
       }
     ],
@@ -455,7 +460,7 @@
     " MHz": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1180,
+        "line": 1266,
         "kind": "runtime:explicit"
       },
       {
@@ -487,7 +492,7 @@
     " MT/s": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1502,
+        "line": 1582,
         "kind": "runtime:explicit"
       }
     ],
@@ -775,7 +780,7 @@
     " of ": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1482,
+        "line": 1562,
         "kind": "runtime:explicit"
       },
       {
@@ -817,7 +822,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 693,
+        "line": 691,
         "kind": "runtime:explicit"
       }
     ],
@@ -877,17 +882,17 @@
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 674,
+        "line": 672,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 691,
+        "line": 689,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 706,
+        "line": 704,
         "kind": "runtime:explicit"
       }
     ],
@@ -983,7 +988,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1605,
+        "line": 1943,
         "kind": "runtime:PhShowError"
       },
       {
@@ -1347,14 +1352,14 @@
     "&About": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3867,
+        "line": 3890,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Above normal": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5036,
+        "line": 5071,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1400,21 +1405,21 @@
     "&Always on top": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3750,
+        "line": 3773,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Arrived devices": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4143,
+        "line": 4166,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Below normal": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5038,
+        "line": 5073,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1451,7 +1456,7 @@
     "&Below normal (2s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3771,
+        "line": 3794,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -1494,7 +1499,7 @@
     "&Computer": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3668,
+        "line": 3691,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -1897,14 +1902,14 @@
     "&Create live dump...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3794,
+        "line": 3817,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Create service...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3793,
+        "line": 3816,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -1981,7 +1986,7 @@
     "&Deleted services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4139,
+        "line": 4162,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2012,7 +2017,7 @@
     "&Disable all": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4132,
+        "line": 4155,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2097,14 +2102,14 @@
     "&Enable all": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4131,
+        "line": 4154,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Environment variables": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3799,
+        "line": 3822,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2118,14 +2123,14 @@
     "&Fast (0.5s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3769,
+        "line": 3792,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Find handles or DLLs...\bCtrl+F": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3724,
+        "line": 3747,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2324,14 +2329,14 @@
     "&Help": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3925,
+        "line": 3948,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Hibernate": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3673,
+        "line": 3696,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2369,12 +2374,12 @@
     "&High": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5035,
+        "line": 5070,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5045,
+        "line": 5080,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2413,7 +2418,7 @@
     "&I/O priority": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5043,
+        "line": 5078,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2435,7 +2440,7 @@
     "&Idle": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5039,
+        "line": 5074,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2537,7 +2542,7 @@
     "&Lock": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3669,
+        "line": 3692,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2554,7 +2559,7 @@
     "&Log\bCtrl+L": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3864,
+        "line": 3887,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2568,7 +2573,7 @@
     "&Low": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5047,
+        "line": 5082,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2663,7 +2668,7 @@
     "&Modified services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4140,
+        "line": 4163,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2720,12 +2725,12 @@
     "&Normal": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5037,
+        "line": 5072,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5046,
+        "line": 5081,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2777,7 +2782,7 @@
     "&Normal (1s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3770,
+        "line": 3793,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2821,7 +2826,7 @@
     "&Opacity": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3752,
+        "line": 3775,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2838,7 +2843,7 @@
     "&Opaque": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3762,
+        "line": 3785,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2884,14 +2889,14 @@
     "&Options...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3725,
+        "line": 3748,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Pagefiles": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3798,
+        "line": 3821,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2936,7 +2941,7 @@
     "&Permissions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3811,
+        "line": 3834,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2967,21 +2972,21 @@
     "&Priority class": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5032,
+        "line": 5067,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Process monitor": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3802,
+        "line": 3825,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4379,
+        "line": 4414,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3031,7 +3036,7 @@
     "&Real time": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5034,
+        "line": 5069,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3048,7 +3053,7 @@
     "&Refresh\bF5": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3766,
+        "line": 3789,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3091,7 +3096,7 @@
     "&Removed devices": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4144,
+        "line": 4167,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3146,7 +3151,7 @@
     "&Run...\bCtrl+R": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3718,
+        "line": 3741,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3160,7 +3165,7 @@
     "&Save...\bCtrl+S": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3723,
+        "line": 3746,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3175,7 +3180,7 @@
     "&Search thread stacks": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3796,
+        "line": 3819,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3223,14 +3228,14 @@
     "&Show/Hide System Informer": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4375,
+        "line": 4410,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Sleep": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3672,
+        "line": 3695,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3247,7 +3252,7 @@
     "&Slow (5s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3772,
+        "line": 3795,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3287,7 +3292,7 @@
     "&Suspend": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5062,
+        "line": 5097,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3321,7 +3326,7 @@
     "&System": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3901,
+        "line": 3924,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3360,7 +3365,7 @@
     "&Tools": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3913,
+        "line": 3936,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3374,7 +3379,7 @@
     "&Tray icons": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3746,
+        "line": 3769,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3431,14 +3436,14 @@
     "&Users": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3919,
+        "line": 3942,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Very low": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5048,
+        "line": 5083,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3475,14 +3480,14 @@
     "&Very slow (10s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3773,
+        "line": 3796,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&View": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3907,
+        "line": 3930,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3510,7 +3515,7 @@
     "&Zombie processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3797,
+        "line": 3820,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3677,7 +3682,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 678,
+        "line": 676,
         "kind": "runtime:explicit"
       }
     ],
@@ -3828,7 +3833,7 @@
     ", Core ": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1021,
+        "line": 1107,
         "kind": "runtime:explicit"
       }
     ],
@@ -3873,12 +3878,12 @@
     ", Group ": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1034,
+        "line": 1120,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1051,
+        "line": 1137,
         "kind": "runtime:explicit"
       }
     ],
@@ -3963,17 +3968,17 @@
     ", Node ": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1039,
+        "line": 1125,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1044,
+        "line": 1130,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1053,
+        "line": 1139,
         "kind": "runtime:explicit"
       }
     ],
@@ -4057,7 +4062,7 @@
     ", Socket ": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1023,
+        "line": 1109,
         "kind": "runtime:explicit"
       }
     ],
@@ -4261,7 +4266,7 @@
     "<section placeholder>": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3748,
+        "line": 3771,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -4835,7 +4840,7 @@
     "All SSDs / Disks": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1328,
+        "line": 1663,
         "kind": "runtime:explicit"
       }
     ],
@@ -4849,7 +4854,7 @@
     "All time": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1338,
+        "line": 1673,
         "kind": "runtime:explicit"
       }
     ],
@@ -5032,7 +5037,7 @@
     "Application": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1784,
+        "line": 2122,
         "kind": "runtime:explicit"
       }
     ],
@@ -5349,7 +5354,7 @@
     "Back": [
       {
         "source": "SystemInformer/sysinfo.c",
-        "line": 1775,
+        "line": 1997,
         "kind": "runtime:explicit"
       }
     ],
@@ -5919,28 +5924,28 @@
     "COM Access Permissions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3816,
+        "line": 3839,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "COM Access Restrictions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3817,
+        "line": 3840,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "COM Launch Permissions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3818,
+        "line": 3841,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "COM Launch Restrictions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3819,
+        "line": 3842,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -6684,7 +6689,7 @@
     "CSV (*.csv)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1600,
+        "line": 1938,
         "kind": "runtime:explicit"
       }
     ],
@@ -7972,7 +7977,7 @@
     "Column Set Name": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4046,
+        "line": 4069,
         "kind": "runtime:PhaChoiceDialog"
       }
     ],
@@ -8258,7 +8263,7 @@
     "Compressed memory: ": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1110,
+        "line": 1194,
         "kind": "runtime:explicit"
       }
     ],
@@ -8340,7 +8345,7 @@
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 141,
+        "line": 48,
         "kind": "runtime:explicit"
       }
     ],
@@ -8631,7 +8636,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1667,
+        "line": 2005,
         "kind": "runtime:explicit"
       },
       {
@@ -8646,7 +8651,7 @@
       },
       {
         "source": "plugins/HardwareDevices/graphics.c",
-        "line": 1343,
+        "line": 1393,
         "kind": "runtime:explicit"
       },
       {
@@ -9057,7 +9062,7 @@
       },
       {
         "source": "plugins/HardwareDevices/graphics.c",
-        "line": 1345,
+        "line": 1395,
         "kind": "runtime:explicit"
       }
     ],
@@ -9136,21 +9141,21 @@
     "Current Power Scheme": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3812,
+        "line": 3835,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Current Window Desktop": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3820,
+        "line": 3843,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Current Window Station": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3821,
+        "line": 3844,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -9535,7 +9540,7 @@
     "Date": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1772,
+        "line": 2110,
         "kind": "runtime:explicit"
       },
       {
@@ -9566,7 +9571,7 @@
     "Debu&g console": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3866,
+        "line": 3889,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -10208,7 +10213,7 @@
     "Disabled": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1151,
+        "line": 1237,
         "kind": "runtime:explicit"
       },
       {
@@ -10227,7 +10232,7 @@
     "Disabled / Hyper-V": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1148,
+        "line": 1234,
         "kind": "runtime:explicit"
       }
     ],
@@ -10263,7 +10268,7 @@
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 160,
+        "line": 65,
         "kind": "runtime:explicit"
       }
     ],
@@ -10305,17 +10310,17 @@
       },
       {
         "source": "plugins/ExtendedTools/etwsys.c",
-        "line": 252,
+        "line": 256,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 160,
+        "line": 221,
         "kind": "runtime:explicit"
       },
       {
-        "source": "plugins/HardwareDevices/storage.c",
-        "line": 478,
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 283,
         "kind": "runtime:explicit"
       }
     ],
@@ -10363,7 +10368,7 @@
     "Disk %s": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1309,
+        "line": 1644,
         "kind": "runtime:explicit"
       }
     ],
@@ -10837,12 +10842,12 @@
     "E&xit": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3728,
+        "line": 3751,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4382,
+        "line": 4417,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -10895,7 +10900,7 @@
     "ETW is not running. Saved history is still available.": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1741,
+        "line": 2079,
         "kind": "runtime:explicit"
       }
     ],
@@ -11349,7 +11354,7 @@
     "Enable initialization delay": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4267,
+        "line": 4292,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -11415,7 +11420,7 @@
     "Enable persistent layout": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4268,
+        "line": 4293,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -11444,7 +11449,7 @@
     "Enable single click icons": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4270,
+        "line": 4295,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -11517,7 +11522,7 @@
     "Enable transparent icons": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4269,
+        "line": 4294,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -11552,7 +11557,7 @@
     "Enabled": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1145,
+        "line": 1231,
         "kind": "runtime:explicit"
       },
       {
@@ -11640,7 +11645,7 @@
     "Enter a name for this column set:": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4047,
+        "line": 4070,
         "kind": "runtime:PhaChoiceDialog"
       }
     ],
@@ -13337,7 +13342,7 @@
     "GPU ": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 60,
+        "line": 57,
         "kind": "runtime:explicit"
       },
       {
@@ -13881,7 +13886,7 @@
     "H&ybrid shut down": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3692,
+        "line": 3715,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -15775,7 +15780,7 @@
     "Inspect e&xecutable file...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3795,
+        "line": 3818,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -16127,6 +16132,13 @@
         "resource": "IDD_PARTNER"
       }
     ],
+    "Keep running in tray": [
+      {
+        "source": "SystemInformer/mainwnd.c",
+        "line": 4291,
+        "kind": "runtime:PH_UI_TEXT"
+      }
+    ],
     "Kernel CPU time": [
       {
         "source": "SystemInformer/proctree.c",
@@ -16343,14 +16355,14 @@
     "Last 30 days": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1337,
+        "line": 1672,
         "kind": "runtime:explicit"
       }
     ],
     "Last 7 days": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1336,
+        "line": 1671,
         "kind": "runtime:explicit"
       }
     ],
@@ -16682,7 +16694,7 @@
     "Live recording requires administrator privileges. Saved history is still available.": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1739,
+        "line": 2077,
         "kind": "runtime:explicit"
       }
     ],
@@ -16960,7 +16972,7 @@
     "Log o&ff": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3670,
+        "line": 3693,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -17464,7 +17476,7 @@
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 460,
+        "line": 472,
         "kind": "runtime:explicit"
       }
     ],
@@ -17890,7 +17902,7 @@
       },
       {
         "source": "SystemInformer/sysinfo.c",
-        "line": 217,
+        "line": 220,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -17909,7 +17921,7 @@
       },
       {
         "source": "SystemInformer/sysinfo.c",
-        "line": 216,
+        "line": 219,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -18054,7 +18066,7 @@
     "N&otifications": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4130,
+        "line": 4153,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -18106,117 +18118,117 @@
       },
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1159,
+        "line": 1245,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1160,
+        "line": 1246,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1161,
+        "line": 1247,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1470,
+        "line": 1550,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1471,
+        "line": 1551,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1472,
+        "line": 1552,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1473,
+        "line": 1553,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1474,
+        "line": 1554,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1715,
+        "line": 1790,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1719,
+        "line": 1794,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1720,
+        "line": 1795,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1721,
+        "line": 1796,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1722,
+        "line": 1797,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1723,
+        "line": 1798,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1724,
+        "line": 1799,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1725,
+        "line": 1800,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1726,
+        "line": 1801,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1727,
+        "line": 1802,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1728,
+        "line": 1803,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1729,
+        "line": 1804,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1730,
+        "line": 1805,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1731,
+        "line": 1806,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1732,
+        "line": 1807,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
@@ -18297,17 +18309,42 @@
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 184,
+        "line": 220,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 222,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 223,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 282,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 284,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 285,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 40,
+        "line": 66,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 161,
+        "line": 295,
         "kind": "runtime:explicit"
       },
       {
@@ -18342,7 +18379,7 @@
       },
       {
         "source": "plugins/HardwareDevices/storage.c",
-        "line": 609,
+        "line": 616,
         "kind": "runtime:explicit"
       }
     ],
@@ -18393,7 +18430,7 @@
     "NPU ": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 60,
+        "line": 57,
         "kind": "runtime:explicit"
       },
       {
@@ -19150,7 +19187,7 @@
       },
       {
         "source": "plugins/ExtendedTools/etwsys.c",
-        "line": 1149,
+        "line": 1179,
         "kind": "runtime:explicit"
       }
     ],
@@ -19381,14 +19418,14 @@
     "New &processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4134,
+        "line": 4157,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "New &services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4136,
+        "line": 4159,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -19497,7 +19534,7 @@
       },
       {
         "source": "plugins/HardwareDevices/storage.c",
-        "line": 608,
+        "line": 615,
         "kind": "runtime:explicit"
       },
       {
@@ -19850,7 +19887,7 @@
     "Not capable": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1155,
+        "line": 1241,
         "kind": "runtime:explicit"
       }
     ],
@@ -20477,7 +20514,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1666,
+        "line": 2004,
         "kind": "runtime:explicit"
       }
     ],
@@ -20927,7 +20964,7 @@
       },
       {
         "source": "plugins/HardwareDevices/graphics.c",
-        "line": 1344,
+        "line": 1394,
         "kind": "runtime:explicit"
       }
     ],
@@ -20991,7 +21028,7 @@
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5075,
+        "line": 5110,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -21030,7 +21067,7 @@
     "PCI bus %lu, device %lu, function %lu": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 1119,
+        "line": 1185,
         "kind": "runtime:explicit"
       }
     ],
@@ -21575,12 +21612,12 @@
     "Parked\n": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1065,
+        "line": 1151,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1072,
+        "line": 1158,
         "kind": "runtime:explicit"
       }
     ],
@@ -21691,7 +21728,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1788,
+        "line": 2126,
         "kind": "runtime:explicit"
       },
       {
@@ -21829,13 +21866,23 @@
         "kind": "runtime:explicit"
       },
       {
-        "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 622,
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 999,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 624,
+        "line": 712,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/netgraph.c",
+        "line": 714,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/netgraph.c",
+        "line": 1032,
         "kind": "runtime:explicit"
       }
     ],
@@ -21995,7 +22042,7 @@
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1107,
+        "line": 1191,
         "kind": "runtime:explicit"
       },
       {
@@ -23227,7 +23274,7 @@
     "R&estart": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3678,
+        "line": 3701,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -23244,14 +23291,14 @@
     "R&estart (Critical)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3699,
+        "line": 3722,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "R&estart (Native)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3696,
+        "line": 3719,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -24309,7 +24356,7 @@
     "Refresh a&utomatically\bF6": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3776,
+        "line": 3799,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -24321,7 +24368,7 @@
     "Refresh i&nterval": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3768,
+        "line": 3791,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -24672,7 +24719,7 @@
     "Res&tart": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5066,
+        "line": 5101,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -24689,7 +24736,7 @@
     "Res&ume": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5064,
+        "line": 5099,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -24808,7 +24855,7 @@
     "Reset persistent layout": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4272,
+        "line": 4297,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -24991,7 +25038,7 @@
     "Restart to advanced options": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3679,
+        "line": 3702,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -25027,7 +25074,7 @@
     "Restart to boot options": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3680,
+        "line": 3703,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25041,7 +25088,7 @@
     "Restart to firmware options": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3681,
+        "line": 3704,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -25294,7 +25341,7 @@
     "Run &as...\bCtrl+Shift+R": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3719,
+        "line": 3742,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25317,7 +25364,7 @@
     "Run as &package...\bCtrl+Shift+P": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3720,
+        "line": 3743,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25468,19 +25515,19 @@
     "SSD / Disk": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1773,
+        "line": 2111,
         "kind": "runtime:explicit"
       }
     ],
     "SSD Writes": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1610,
+        "line": 1948,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1903,
+        "line": 2241,
         "kind": "runtime:PH_UI_TEXT"
       }
     ],
@@ -25643,7 +25690,7 @@
       },
       {
         "source": "plugins/HardwareDevices/graphics.c",
-        "line": 1342,
+        "line": 1392,
         "kind": "runtime:explicit"
       }
     ],
@@ -25790,7 +25837,7 @@
     "Search SSD Writes": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1904,
+        "line": 2242,
         "kind": "runtime:PH_UI_TEXT"
       }
     ],
@@ -26508,7 +26555,7 @@
     "Service Control Manager": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3813,
+        "line": 3836,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -26714,7 +26761,7 @@
     "Settings": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4266,
+        "line": 4289,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -26852,7 +26899,7 @@
     "Share (%)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1786,
+        "line": 2124,
         "kind": "runtime:explicit"
       }
     ],
@@ -27020,7 +27067,7 @@
     "Show &details for all processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3721,
+        "line": 3744,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -27186,7 +27233,7 @@
     "Shu&t down": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3691,
+        "line": 3714,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -27203,14 +27250,14 @@
     "Shu&t down (Critical)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3700,
+        "line": 3723,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Shu&t down (Native)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3697,
+        "line": 3720,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -27676,14 +27723,14 @@
     "St&arted services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4137,
+        "line": 4160,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "St&opped services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4138,
+        "line": 4161,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -27802,21 +27849,21 @@
     "Start &Performance Monitor": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3806,
+        "line": 3829,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Start &Resource Monitor": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3805,
+        "line": 3828,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Start &Task Manager": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3804,
+        "line": 3827,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -29629,14 +29676,14 @@
     "System &information": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4376,
+        "line": 4411,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "System &information\bCtrl+I": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3745,
+        "line": 3768,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -29648,7 +29695,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1412,
+        "line": 1750,
         "kind": "runtime:explicit"
       }
     ],
@@ -29719,7 +29766,7 @@
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 1320,
+        "line": 1342,
         "kind": "runtime:explicit"
       }
     ],
@@ -30039,7 +30086,7 @@
     "T&erminate": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5052,
+        "line": 5087,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -30063,14 +30110,14 @@
     "T&erminate WSL processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3808,
+        "line": 3831,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "T&erminated processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4135,
+        "line": 4158,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -30320,7 +30367,7 @@
     "Terminal Server Listener": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3814,
+        "line": 3837,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -30603,32 +30650,32 @@
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2543,
+        "line": 2566,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2723,
+        "line": 2746,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5124,
+        "line": 5159,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5145,
+        "line": 5180,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5164,
+        "line": 5199,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5436,
+        "line": 5471,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -30737,22 +30784,22 @@
     "The service does not exist.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2637,
+        "line": 2660,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2644,
+        "line": 2667,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2745,
+        "line": 2768,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5457,
+        "line": 5492,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -31403,7 +31450,7 @@
     "Today (%s)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1322,
+        "line": 1657,
         "kind": "runtime:explicit"
       }
     ],
@@ -31468,7 +31515,7 @@
     "Top App": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1776,
+        "line": 2114,
         "kind": "runtime:explicit"
       }
     ],
@@ -31583,7 +31630,7 @@
     "Total compressed: ": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1113,
+        "line": 1197,
         "kind": "runtime:explicit"
       }
     ],
@@ -31617,7 +31664,7 @@
     "Total memory saved: ": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1116,
+        "line": 1200,
         "kind": "runtime:explicit"
       }
     ],
@@ -31688,7 +31735,7 @@
     "Total written: %s (%s writes)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1584,
+        "line": 1922,
         "kind": "runtime:explicit"
       }
     ],
@@ -32298,7 +32345,7 @@
     "Unable to close the window.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2467,
+        "line": 2490,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -32408,7 +32455,7 @@
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 1369,
+        "line": 1391,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -32522,7 +32569,7 @@
       },
       {
         "source": "SystemInformer/sysinfo.c",
-        "line": 298,
+        "line": 301,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -32850,12 +32897,12 @@
     "Unable to export CSV.": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1605,
+        "line": 1943,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1644,
+        "line": 1982,
         "kind": "runtime:explicit"
       }
     ],
@@ -32952,17 +32999,17 @@
     "Unable to locate the file.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2497,
+        "line": 2520,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2677,
+        "line": 2700,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2684,
+        "line": 2707,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -33523,7 +33570,7 @@
     "Unable to read or save some write history.": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1743,
+        "line": 2081,
         "kind": "runtime:explicit"
       }
     ],
@@ -33753,7 +33800,7 @@
     "Unable to save application settings.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3416,
+        "line": 3439,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -33880,7 +33927,7 @@
     "Unable to shutdown WSL instances.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 1790,
+        "line": 1813,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -34077,17 +34124,17 @@
     "Undefined": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1489,
+        "line": 1569,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1494,
+        "line": 1574,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1499,
+        "line": 1579,
         "kind": "runtime:explicit"
       },
       {
@@ -34620,18 +34667,33 @@
         "kind": "runtime:explicit"
       },
       {
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 1004,
+        "kind": "runtime:explicit"
+      },
+      {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 1000,
+        "line": 791,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/gpugraph.c",
+        "line": 1066,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 629,
+        "line": 719,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 631,
+        "line": 721,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/netgraph.c",
+        "line": 1042,
         "kind": "runtime:explicit"
       },
       {
@@ -34817,7 +34879,7 @@
     "Update and restart": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3675,
+        "line": 3698,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -34834,7 +34896,7 @@
     "Update and shut down": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3676,
+        "line": 3699,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -35127,7 +35189,7 @@
     "User list...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3849,
+        "line": 3872,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -35728,7 +35790,7 @@
       },
       {
         "source": "plugins/HardwareDevices/graphics.c",
-        "line": 1339,
+        "line": 1389,
         "kind": "runtime:explicit"
       },
       {
@@ -35745,7 +35807,7 @@
       },
       {
         "source": "plugins/HardwareDevices/graphics.c",
-        "line": 1340,
+        "line": 1390,
         "kind": "runtime:explicit"
       },
       {
@@ -35762,7 +35824,7 @@
       },
       {
         "source": "plugins/HardwareDevices/graphics.c",
-        "line": 1341,
+        "line": 1391,
         "kind": "runtime:explicit"
       }
     ],
@@ -35819,7 +35881,7 @@
     "Virtual machine": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 1141,
+        "line": 1227,
         "kind": "runtime:explicit"
       }
     ],
@@ -36074,7 +36136,7 @@
     "WMI Root Namespace": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3815,
+        "line": 3838,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -36206,6 +36268,13 @@
         "resource": "IDD_CONFIG"
       }
     ],
+    "While app was closed (NVMe SMART)": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 737,
+        "kind": "runtime:explicit"
+      }
+    ],
     "Whois": [
       {
         "source": "plugins/NetworkTools/tracert.c",
@@ -36271,7 +36340,7 @@
     "Windows Defender Offline Scan": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3686,
+        "line": 3709,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -36685,12 +36754,12 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1775,
+        "line": 2113,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1787,
+        "line": 2125,
         "kind": "runtime:explicit"
       }
     ],
@@ -36711,14 +36780,14 @@
     "Written": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1785,
+        "line": 2123,
         "kind": "runtime:explicit"
       }
     ],
     "Written (GB)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1774,
+        "line": 2112,
         "kind": "runtime:explicit"
       }
     ],
@@ -36759,7 +36828,7 @@
       },
       {
         "source": "plugins/HardwareDevices/storage.c",
-        "line": 607,
+        "line": 614,
         "kind": "runtime:explicit"
       },
       {

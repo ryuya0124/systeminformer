@@ -710,6 +710,25 @@ VOID PhMwpInitializeControls(
     CurrentPage = PageList->Items[0];
 }
 
+static VOID PhpEnsureTrayIcon(
+    VOID
+    )
+{
+    PPH_NF_ICON icon;
+
+    if (PhNfIconsEnabled())
+        return;
+
+    icon = PhNfGetIconById(PH_TRAY_ICON_ID_PLAIN_ICON);
+
+    if (icon)
+    {
+        PhNfSetVisibleIcon(icon, TRUE);
+        // 閉じる時の判定では保存済みのアイコン設定を参照する。
+        PhNfSaveSettings();
+    }
+}
+
 /**
  * Worker routine for delayed stage 1 initialization.
  *
@@ -749,6 +768,9 @@ NTSTATUS PhMwpLoadStage1Worker(
     }
 
     PhNfLoadStage2();
+
+    if (PhGetIntegerSetting(SETTING_HIDE_ON_CLOSE))
+        PhpEnsureTrayIcon();
 
     if (PhGetIntegerSetting(SETTING_ENABLE_LAST_PROCESS_SHUTDOWN))
     {
@@ -1422,6 +1444,7 @@ VOID PhMwpOnCommand(
             PhMwpExecuteNotificationMenuCommand(WindowHandle, Id);
         }
         break;
+    case ID_NOTIFICATIONS_KEEPRUNNINGINTRAY:
     case ID_NOTIFICATIONS_RESETPERSISTLAYOUT:
     case ID_NOTIFICATIONS_ENABLEDELAYSTART:
     case ID_NOTIFICATIONS_ENABLEPERSISTLAYOUT:
@@ -4264,6 +4287,8 @@ PPH_EMENU PhpCreateNotificationSettingsMenu(
     PPH_EMENU_ITEM menuItem;
 
     menuItem = PhCreateEMenuItem(0, 0, L"Settings", NULL, NULL);
+    PhInsertEMenuItem(menuItem, PhCreateEMenuItem(PhGetIntegerSetting(SETTING_HIDE_ON_CLOSE) ? PH_EMENU_CHECKED : 0,
+        ID_NOTIFICATIONS_KEEPRUNNINGINTRAY, PH_UI_TEXT(L"Keep running in tray"), NULL, NULL), ULONG_MAX);
     PhInsertEMenuItem(menuItem, PhCreateEMenuItem(0, ID_NOTIFICATIONS_ENABLEDELAYSTART, L"Enable initialization delay", NULL, NULL), ULONG_MAX);
     PhInsertEMenuItem(menuItem, PhCreateEMenuItem(0, ID_NOTIFICATIONS_ENABLEPERSISTLAYOUT, L"Enable persistent layout", NULL, NULL), ULONG_MAX);
     PhInsertEMenuItem(menuItem, PhCreateEMenuItem(0, ID_NOTIFICATIONS_ENABLETRANSPARENTICONS, L"Enable transparent icons", NULL, NULL), ULONG_MAX);
@@ -4308,6 +4333,16 @@ BOOLEAN PhMwpExecuteNotificationSettingsMenuCommand(
 {
     switch (Id)
     {
+    case ID_NOTIFICATIONS_KEEPRUNNINGINTRAY:
+        {
+            BOOLEAN newValue = !PhGetIntegerSetting(SETTING_HIDE_ON_CLOSE);
+
+            PhSetIntegerSetting(SETTING_HIDE_ON_CLOSE, newValue);
+
+            if (newValue)
+                PhpEnsureTrayIcon();
+        }
+        return TRUE;
     case ID_NOTIFICATIONS_RESETPERSISTLAYOUT:
         {
             EXTERN_C VOID PhNfLoadGuids(VOID);

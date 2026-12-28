@@ -149,21 +149,32 @@ VOID DiskDeviceUpdateDeviceMountPoints(
     }
 }
 
-static VOID DiskDeviceInitializeHardware(
-    _In_ HWND WindowHandle,
-    _Inout_ PDV_DISK_ENTRY Entry
+#define WM_DV_DISK_HW_READY (WM_APP + 101)
+
+typedef struct _DV_DISK_HW_RESULT
+{
+    PDV_DISK_ENTRY Entry;
+    HWND WindowHandle;
+    PPH_STRING Capacity;
+    PCWSTR Type;
+    PCWSTR SystemDisk;
+    PCWSTR PageFile;
+} DV_DISK_HW_RESULT, *PDV_DISK_HW_RESULT;
+
+static NTSTATUS NTAPI DiskDeviceHardwareWorker(
+    _In_ PVOID Parameter
     )
 {
+    PDV_DISK_HW_RESULT result = Parameter;
+    PDV_DISK_ENTRY entry = result->Entry;
     HANDLE deviceHandle;
-    ULONG deviceNumber = Entry->DiskIndex;
-    PPH_STRING capacity = NULL;
-    PCWSTR type = ReadPointerAcquire(&Entry->DiskType);
-    PCWSTR systemDisk;
-    PCWSTR pageFile;
+    ULONG deviceNumber = entry->DiskIndex;
+    PCWSTR type = ReadPointerAcquire(&entry->DiskType);
 
-    if (!PhIsNullOrEmptyString(Entry->Id.DevicePath) && NT_SUCCESS(PhCreateFile(
+    // ディスクのジオメトリ・種別・ボリューム問い合わせを UI スレッドから完全分離する。
+    if (!PhIsNullOrEmptyString(entry->Id.DevicePath) && NT_SUCCESS(PhCreateFile(
         &deviceHandle,
-        &Entry->Id.DevicePath->sr,
+        &entry->Id.DevicePath->sr,
         FILE_READ_ATTRIBUTES | SYNCHRONIZE,
         FILE_ATTRIBUTE_NORMAL,
         FILE_SHARE_READ | FILE_SHARE_WRITE,
@@ -171,26 +182,52 @@ static VOID DiskDeviceInitializeHardware(
         FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT
         )))
     {
-        capacity = DiskDriveQueryGeometry(deviceHandle);
+        result->Capacity = DiskDriveQueryGeometry(deviceHandle);
         if (!type)
         {
             type = DiskDriveQueryType(deviceHandle);
             if (type)
-                InterlockedCompareExchangePointer(&Entry->DiskType, (PVOID)type, NULL);
+                InterlockedCompareExchangePointer(&entry->DiskType, (PVOID)type, NULL);
         }
         if (deviceNumber == ULONG_MAX)
             DiskDriveQueryDeviceTypeAndNumber(deviceHandle, &deviceNumber, NULL);
         NtClose(deviceHandle);
     }
 
-    DiskDriveQueryVolumeUsage(deviceNumber, &systemDisk, &pageFile);
+    result->Type = type;
+    DiskDriveQueryVolumeUsage(deviceNumber, &result->SystemDisk, &result->PageFile);
+    PhDereferenceObject(entry);
+    result->Entry = NULL;
 
-    // 静的な情報はコントロールに保持し、統計の更新時には再取得しない。
-    PhSetDialogItemText(WindowHandle, IDC_DISK_CAPACITY, PhIsNullOrEmptyString(capacity) ? PhTranslate(L"N/A") : capacity->Buffer);
-    PhSetDialogItemText(WindowHandle, IDC_DISK_TYPE, type ? type : PhTranslate(L"Disk"));
-    PhSetDialogItemText(WindowHandle, IDC_DISK_SYSTEM, systemDisk);
-    PhSetDialogItemText(WindowHandle, IDC_DISK_PAGEFILE, pageFile);
-    PhClearReference(&capacity);
+    if (!IsWindow(result->WindowHandle) || !PostMessage(result->WindowHandle, WM_DV_DISK_HW_READY, 0, (LPARAM)result))
+    {
+        PhClearReference(&result->Capacity);
+        PhFree(result);
+    }
+
+    return STATUS_SUCCESS;
+}
+
+static VOID DiskDeviceInitializeHardware(
+    _In_ HWND WindowHandle,
+    _Inout_ PDV_DISK_ENTRY Entry
+    )
+{
+    PCWSTR cachedType = ReadPointerAcquire(&Entry->DiskType);
+    PDV_DISK_HW_RESULT result;
+
+    // 既に判明済みの種別は即座に表示し、残りの I/O はバックグラウンドで取得する。
+    PhSetDialogItemText(WindowHandle, IDC_DISK_CAPACITY, PhTranslate(L"N/A"));
+    PhSetDialogItemText(WindowHandle, IDC_DISK_TYPE, cachedType ? cachedType : PhTranslate(L"Disk"));
+    PhSetDialogItemText(WindowHandle, IDC_DISK_SYSTEM, PhTranslate(L"N/A"));
+    PhSetDialogItemText(WindowHandle, IDC_DISK_PAGEFILE, PhTranslate(L"N/A"));
+
+    result = PhAllocateZero(sizeof(DV_DISK_HW_RESULT));
+    PhReferenceObject(Entry);
+    result->Entry = Entry;
+    result->WindowHandle = WindowHandle;
+
+    PhQueueItemWorkQueue(PhGetGlobalWorkQueue(), DiskDeviceHardwareWorker, result);
 }
 
 INT_PTR CALLBACK DiskDevicePanelDialogProc(
@@ -232,6 +269,21 @@ INT_PTR CALLBACK DiskDevicePanelDialogProc(
             DiskDeviceInitializeHardware(WindowHandle, context->DiskEntry);
         }
         break;
+    case WM_DV_DISK_HW_READY:
+        {
+            PDV_DISK_HW_RESULT result = (PDV_DISK_HW_RESULT)lParam;
+
+            if (result)
+            {
+                PhSetDialogItemText(WindowHandle, IDC_DISK_CAPACITY, PhIsNullOrEmptyString(result->Capacity) ? PhTranslate(L"N/A") : result->Capacity->Buffer);
+                PhSetDialogItemText(WindowHandle, IDC_DISK_TYPE, result->Type ? result->Type : PhTranslate(L"Disk"));
+                PhSetDialogItemText(WindowHandle, IDC_DISK_SYSTEM, result->SystemDisk ? result->SystemDisk : PhTranslate(L"N/A"));
+                PhSetDialogItemText(WindowHandle, IDC_DISK_PAGEFILE, result->PageFile ? result->PageFile : PhTranslate(L"N/A"));
+                PhClearReference(&result->Capacity);
+                PhFree(result);
+            }
+        }
+        return TRUE;
     case WM_NCDESTROY:
         {
             PhRemoveWindowContext(WindowHandle, PH_WINDOW_CONTEXT_DEFAULT);
@@ -815,7 +867,8 @@ BOOLEAN DiskDeviceSectionCallback(
                     DiskDeviceUpdateTitle(context);
                 }
 
-                DiskDeviceTickDialog(context);
+                if (IsWindowVisible(context->WindowHandle))
+                    DiskDeviceTickDialog(context);
             }
         }
         return TRUE;
@@ -827,18 +880,20 @@ BOOLEAN DiskDeviceSectionCallback(
             if (view == SysInfoSummaryView || section != Section)
                 return TRUE;
 
-            if (context->GraphReadHandle)
+            if (context->WindowHandle)
             {
+                // 読み取りと書き込みの描画処理は互いに逆の状態を参照するため、先に両方を無効化する。
                 context->GraphReadState.Valid = FALSE;
                 context->GraphReadState.TooltipIndex = ULONG_MAX;
-                Graph_Draw(context->GraphReadHandle);
-            }
-
-            if (context->GraphWriteHandle)
-            {
                 context->GraphWriteState.Valid = FALSE;
                 context->GraphWriteState.TooltipIndex = ULONG_MAX;
-                Graph_Draw(context->GraphWriteHandle);
+
+                if (context->GraphReadHandle)
+                    Graph_Draw(context->GraphReadHandle);
+                if (context->GraphWriteHandle)
+                    Graph_Draw(context->GraphWriteHandle);
+
+                DiskDeviceUpdatePanel(context);
             }
         }
         return TRUE;

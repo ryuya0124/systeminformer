@@ -119,7 +119,7 @@ BOOLEAN EtpDiskSysInfoSectionCallback(
         return TRUE;
     case SysInfoTick:
         {
-            if (DiskDialog)
+            if (DiskDialog && IsWindowVisible(DiskDialog))
             {
                 EtpTickDiskDialog();
             }
@@ -146,6 +146,9 @@ BOOLEAN EtpDiskSysInfoSectionCallback(
                 DiskWriteGraphState.TooltipIndex = ULONG_MAX;
                 Graph_Draw(DiskWriteGraphHandle);
             }
+
+            if (DiskDialog)
+                EtpUpdateDiskPanel();
         }
         return TRUE;
     case SysInfoCreateDialog:
@@ -1039,10 +1042,36 @@ BOOLEAN EtpNetworkSysInfoSectionCallback(
         return TRUE;
     case SysInfoTick:
         {
-            if (NetworkDialog)
+            if (NetworkDialog && IsWindowVisible(NetworkDialog))
             {
                 EtpTickNetworkDialog();
             }
+        }
+        return TRUE;
+    case SysInfoViewChanging:
+        {
+            PH_SYSINFO_VIEW_TYPE view = (PH_SYSINFO_VIEW_TYPE)PtrToUlong(Parameter1);
+            PPH_SYSINFO_SECTION section = (PPH_SYSINFO_SECTION)Parameter2;
+
+            if (view == SysInfoSummaryView || section != Section)
+                return TRUE;
+
+            if (NetworkReceiveGraphHandle)
+            {
+                NetworkReceiveGraphState.Valid = FALSE;
+                NetworkReceiveGraphState.TooltipIndex = ULONG_MAX;
+                Graph_Draw(NetworkReceiveGraphHandle);
+            }
+
+            if (NetworkSendGraphHandle)
+            {
+                NetworkSendGraphState.Valid = FALSE;
+                NetworkSendGraphState.TooltipIndex = ULONG_MAX;
+                Graph_Draw(NetworkSendGraphHandle);
+            }
+
+            if (NetworkDialog)
+                EtpUpdateNetworkPanel();
         }
         return TRUE;
     case SysInfoCreateDialog:

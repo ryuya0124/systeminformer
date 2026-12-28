@@ -295,6 +295,10 @@ typedef struct _DV_NETADAPTER_SYSINFO_CONTEXT
     HWND NetAdapterPanelBytesLabel;
     NDIS_MEDIA_CONNECT_STATE ConnectionState;
     BOOLEAN ConnectionInitialized;
+    LONG LinkQueryInFlight;
+    NDIS_MEDIA_CONNECT_STATE CachedMediaState;
+    ULONG64 CachedLinkSpeed;
+    BOOLEAN CachedLinkValid;
 } DV_NETADAPTER_SYSINFO_CONTEXT, *PDV_NETADAPTER_SYSINFO_CONTEXT;
 
 typedef struct _DV_NETADAPTER_DETAILS_CONTEXT

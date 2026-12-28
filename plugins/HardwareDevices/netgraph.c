@@ -22,161 +22,214 @@ BOOLEAN NetworkDeviceGraphMessageCallback(
     _In_ PVOID Context
     );
 
-static VOID NetworkDeviceUpdateConnection(
-    _Inout_ PDV_NETADAPTER_SYSINFO_CONTEXT Context,
-    _In_ NDIS_MEDIA_CONNECT_STATE MediaState
+#define WM_DV_NET_LINK_READY (WM_APP + 102)
+
+typedef struct _DV_NET_LINK_RESULT
+{
+    PDV_NETADAPTER_ENTRY AdapterEntry;
+    HWND PanelWindowHandle;
+    NDIS_MEDIA_CONNECT_STATE PreviousState;
+    BOOLEAN PreviousInitialized;
+    NDIS_MEDIA_CONNECT_STATE MediaState;
+    ULONG64 LinkSpeed;
+    BOOLEAN ConnectionUpdated;
+    DV_NETADAPTER_CONNECTION Connection;
+} DV_NET_LINK_RESULT, *PDV_NET_LINK_RESULT;
+
+static VOID NetworkDeviceApplyLinkState(
+    _In_ PDV_NETADAPTER_SYSINFO_CONTEXT Context
     )
 {
-    DV_NETADAPTER_CONNECTION connection;
-    PCWSTR unavailable;
+    PH_FORMAT format[2];
+    WCHAR formatBuffer[256];
 
-    // 初回とリンク状態の変化時だけ接続情報を取得し、次の変化まで表示を保持する。
-    if (Context->ConnectionInitialized && Context->ConnectionState == MediaState)
-        return;
+    if (Context->CachedMediaState == MediaConnectStateConnected)
+    {
+        PhSetWindowText(Context->NetAdapterPanelStateLabel, PhTranslate(L"Connected"));
 
-    Context->ConnectionState = MediaState;
-    Context->ConnectionInitialized = TRUE;
-    NetworkAdapterQueryConnection(&Context->AdapterEntry->AdapterId, MediaState, &connection);
+        PhInitFormatSize(&format[0], Context->CachedLinkSpeed / BITS_IN_ONE_BYTE);
+        PhInitFormatS(&format[1], L"/s");
 
-    unavailable = PhTranslate(L"N/A");
-    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_TYPE, PhGetStringOrDefault(connection.Type, unavailable));
-    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_IPV4, connection.Ipv4Address[0] ? connection.Ipv4Address : unavailable);
-    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_IPV6, connection.Ipv6Address[0] ? connection.Ipv6Address : unavailable);
-    PhClearReference(&connection.Type);
+        if (PhFormatToBuffer(format, 2, formatBuffer, sizeof(formatBuffer), NULL))
+            PhSetWindowText(Context->NetAdapterPanelSpeedLabel, formatBuffer);
+        else
+        {
+            PhSetWindowText(Context->NetAdapterPanelSpeedLabel, PhaConcatStrings2(
+                PhaFormatSize(Context->CachedLinkSpeed / BITS_IN_ONE_BYTE, ULONG_MAX)->Buffer,
+                L"/s"
+                )->Buffer);
+        }
+    }
+    else
+    {
+        PhSetWindowText(Context->NetAdapterPanelStateLabel, PhTranslate(L"Disconnected"));
+        PhSetWindowText(Context->NetAdapterPanelSpeedLabel, PhTranslate(L"N/A"));
+    }
 }
 
- VOID NetworkDeviceUpdatePanel(
-     _Inout_ PDV_NETADAPTER_SYSINFO_CONTEXT Context
-     )
- {
-     ULONG64 linkSpeedValue = 0;
-     NDIS_MEDIA_CONNECT_STATE mediaState = MediaConnectStateUnknown;
-     HANDLE deviceHandle = NULL;
-     PH_FORMAT format[2];
-     WCHAR formatBuffer[256];
- 
-     if (!Context->PanelWindowHandle)
-         return;
+static NTSTATUS NTAPI NetworkDeviceLinkWorker(
+    _In_ PVOID Parameter
+    )
+{
+    PDV_NET_LINK_RESULT result = Parameter;
+    PDV_NETADAPTER_ENTRY entry = result->AdapterEntry;
+    ULONG64 linkSpeedValue = 0;
+    NDIS_MEDIA_CONNECT_STATE mediaState = MediaConnectStateUnknown;
+    HANDLE deviceHandle = NULL;
 
-     if (NetAdapterEnableNdis)
-     {
-         if (NT_SUCCESS(PhCreateFile(
-             &deviceHandle,
-             &Context->AdapterEntry->AdapterId.InterfacePath->sr,
-             FILE_GENERIC_READ,
-             FILE_ATTRIBUTE_NORMAL,
-             FILE_SHARE_READ | FILE_SHARE_WRITE,
-             FILE_OPEN,
-             FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT
-             )))
-         {
-             if (!Context->AdapterEntry->CheckedDeviceSupport)
-             {
-                 if (NetworkAdapterQuerySupported(deviceHandle))
-                 {
-                     Context->AdapterEntry->DeviceSupported = TRUE;
-                 }
- 
-                 Context->AdapterEntry->CheckedDeviceSupport = TRUE;
-             }
- 
-             if (!Context->AdapterEntry->DeviceSupported)
-             {
-                 NtClose(deviceHandle);
-                 deviceHandle = NULL;
-             }
-         }
-     }
- 
-     if (deviceHandle)
-     {
-         NDIS_LINK_STATE interfaceState;
- 
-         if (NT_SUCCESS(NetworkAdapterQueryLinkState(deviceHandle, &interfaceState)))
-         {
-             mediaState = interfaceState.MediaConnectState;
-             linkSpeedValue = interfaceState.XmitLinkSpeed;
-         }
-         else
-         {
-             NetworkAdapterQueryLinkSpeed(deviceHandle, &linkSpeedValue);
-         }
- 
-         NtClose(deviceHandle);
-     }
-     else
-     {
-         MIB_IF_ROW2 interfaceRow;
- 
-         if (NetworkAdapterQueryInterfaceRow(&Context->AdapterEntry->AdapterId, MibIfEntryNormal, &interfaceRow))
-         {
-             mediaState = interfaceRow.MediaConnectState;
-             linkSpeedValue = interfaceRow.TransmitLinkSpeed;
-         }
-     }
- 
-     NetworkDeviceUpdateConnection(Context, mediaState);
-     PhInitFormatSize(&format[0], Context->AdapterEntry->NetworkSendDelta.Value);
- 
-     if (PhFormatToBuffer(format, 1, formatBuffer, sizeof(formatBuffer), NULL))
-         PhSetWindowText(Context->NetAdapterPanelSentLabel, formatBuffer);
-     else
-         PhSetWindowText(Context->NetAdapterPanelSentLabel, PhaFormatSize(Context->AdapterEntry->NetworkSendDelta.Value, ULONG_MAX)->Buffer);
- 
-     PhInitFormatSize(&format[0], Context->AdapterEntry->NetworkReceiveDelta.Value);
- 
-     if (PhFormatToBuffer(format, 1, formatBuffer, sizeof(formatBuffer), NULL))
-         PhSetWindowText(Context->NetAdapterPanelReceivedLabel, formatBuffer);
-     else
-         PhSetWindowText(Context->NetAdapterPanelReceivedLabel, PhaFormatSize(Context->AdapterEntry->NetworkReceiveDelta.Value, ULONG_MAX)->Buffer);
- 
-     PhInitFormatSize(&format[0], Context->AdapterEntry->NetworkReceiveDelta.Value + Context->AdapterEntry->NetworkSendDelta.Value);
- 
-     if (PhFormatToBuffer(format, 1, formatBuffer, sizeof(formatBuffer), NULL))
-         PhSetWindowText(Context->NetAdapterPanelTotalLabel, formatBuffer);
-     else
-         PhSetWindowText(Context->NetAdapterPanelTotalLabel, PhaFormatSize(Context->AdapterEntry->NetworkReceiveDelta.Value + Context->AdapterEntry->NetworkSendDelta.Value, ULONG_MAX)->Buffer);
- 
-     if (mediaState == MediaConnectStateConnected)
-     {
-         PhSetWindowText(Context->NetAdapterPanelStateLabel, PhTranslate(L"Connected"));
- 
-         //PhInitFormatSR(&format[0], PH_AUTO_T(PH_STRING, NetAdapterFormatBitratePrefix(linkSpeedValue))->sr);
-         PhInitFormatSize(&format[0], linkSpeedValue / BITS_IN_ONE_BYTE);
-         PhInitFormatS(&format[1], L"/s");
- 
-         if (PhFormatToBuffer(format, 2, formatBuffer, sizeof(formatBuffer), NULL))
-             PhSetWindowText(Context->NetAdapterPanelSpeedLabel, formatBuffer);
-         else
-         {
-             PhSetWindowText(Context->NetAdapterPanelSpeedLabel, PhaConcatStrings2(
-                 PhaFormatSize(linkSpeedValue / BITS_IN_ONE_BYTE, ULONG_MAX)->Buffer,
-                 L"/s"
-                 )->Buffer);
-             //PhSetWindowText(Context->NetAdapterPanelSpeedLabel, PH_AUTO_T(PH_STRING, NetAdapterFormatBitratePrefix(linkSpeedValue))->Buffer);
-         }
-     }
-     else
-     {
-         PhSetWindowText(Context->NetAdapterPanelStateLabel, PhTranslate(L"Disconnected"));
-         PhSetWindowText(Context->NetAdapterPanelSpeedLabel, PhTranslate(L"N/A"));
-     }
- 
-     //PhInitFormatSR(&format[0], PH_AUTO_T(PH_STRING, NetAdapterFormatBitratePrefix((Context->AdapterEntry->CurrentNetworkReceive + Context->AdapterEntry->CurrentNetworkSend) * BITS_IN_ONE_BYTE))->sr);
-     PhInitFormatSize(&format[0], Context->AdapterEntry->CurrentNetworkReceive + Context->AdapterEntry->CurrentNetworkSend);
-     PhInitFormatS(&format[1], L"/s");
- 
-     if (PhFormatToBuffer(format, 2, formatBuffer, sizeof(formatBuffer), NULL))
-         PhSetWindowText(Context->NetAdapterPanelBytesLabel, formatBuffer);
-     else
-     {
-         PhSetWindowText(Context->NetAdapterPanelBytesLabel, PhaFormatString(
-             L"%s/s",
-             PhaFormatSize(Context->AdapterEntry->CurrentNetworkReceive + Context->AdapterEntry->CurrentNetworkSend, ULONG_MAX)->Buffer)->Buffer
-             );
-         //PhSetWindowText(Context->NetAdapterPanelBytesLabel, PH_AUTO_T(PH_STRING, NetAdapterFormatBitratePrefix((Context->AdapterEntry->CurrentNetworkReceive + Context->AdapterEntry->CurrentNetworkSend)* BITS_IN_ONE_BYTE))->Buffer);
-     }
- }
+    // NDIS デバイス問い合わせと IP アドレス取得を UI スレッドから完全分離する。
+    if (NetAdapterEnableNdis)
+    {
+        if (NT_SUCCESS(PhCreateFile(
+            &deviceHandle,
+            &entry->AdapterId.InterfacePath->sr,
+            FILE_GENERIC_READ,
+            FILE_ATTRIBUTE_NORMAL,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            FILE_OPEN,
+            FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT
+            )))
+        {
+            if (!entry->CheckedDeviceSupport)
+            {
+                if (NetworkAdapterQuerySupported(deviceHandle))
+                {
+                    entry->DeviceSupported = TRUE;
+                }
+
+                entry->CheckedDeviceSupport = TRUE;
+            }
+
+            if (!entry->DeviceSupported)
+            {
+                NtClose(deviceHandle);
+                deviceHandle = NULL;
+            }
+        }
+    }
+
+    if (deviceHandle)
+    {
+        NDIS_LINK_STATE interfaceState;
+
+        if (NT_SUCCESS(NetworkAdapterQueryLinkState(deviceHandle, &interfaceState)))
+        {
+            mediaState = interfaceState.MediaConnectState;
+            linkSpeedValue = interfaceState.XmitLinkSpeed;
+        }
+        else
+        {
+            NetworkAdapterQueryLinkSpeed(deviceHandle, &linkSpeedValue);
+        }
+
+        NtClose(deviceHandle);
+    }
+    else
+    {
+        MIB_IF_ROW2 interfaceRow;
+
+        if (NetworkAdapterQueryInterfaceRow(&entry->AdapterId, MibIfEntryNormal, &interfaceRow))
+        {
+            mediaState = interfaceRow.MediaConnectState;
+            linkSpeedValue = interfaceRow.TransmitLinkSpeed;
+        }
+    }
+
+    result->MediaState = mediaState;
+    result->LinkSpeed = linkSpeedValue;
+
+    if (!result->PreviousInitialized || result->PreviousState != mediaState)
+    {
+        NetworkAdapterQueryConnection(&entry->AdapterId, mediaState, &result->Connection);
+        result->ConnectionUpdated = TRUE;
+    }
+
+    PhDereferenceObject(entry);
+    result->AdapterEntry = NULL;
+
+    if (!IsWindow(result->PanelWindowHandle) || !PostMessage(result->PanelWindowHandle, WM_DV_NET_LINK_READY, 0, (LPARAM)result))
+    {
+        PhClearReference(&result->Connection.Type);
+        PhFree(result);
+    }
+
+    return STATUS_SUCCESS;
+}
+
+static VOID NetworkDeviceQueueLinkQuery(
+    _Inout_ PDV_NETADAPTER_SYSINFO_CONTEXT Context
+    )
+{
+    PDV_NET_LINK_RESULT result;
+
+    if (!Context->PanelWindowHandle)
+        return;
+
+    if (InterlockedCompareExchange(&Context->LinkQueryInFlight, 1, 0) != 0)
+        return;
+
+    result = PhAllocateZero(sizeof(DV_NET_LINK_RESULT));
+    PhReferenceObject(Context->AdapterEntry);
+    result->AdapterEntry = Context->AdapterEntry;
+    result->PanelWindowHandle = Context->PanelWindowHandle;
+    result->PreviousState = Context->ConnectionState;
+    result->PreviousInitialized = Context->ConnectionInitialized;
+
+    PhQueueItemWorkQueue(PhGetGlobalWorkQueue(), NetworkDeviceLinkWorker, result);
+}
+
+VOID NetworkDeviceUpdatePanel(
+    _Inout_ PDV_NETADAPTER_SYSINFO_CONTEXT Context
+    )
+{
+    PH_FORMAT format[2];
+    WCHAR formatBuffer[256];
+
+    if (!Context->PanelWindowHandle)
+        return;
+
+    // UI スレッドではキャッシュ済みカウンタのみ整形し、NDIS/IP 問い合わせは非同期投入する。
+    NetworkDeviceQueueLinkQuery(Context);
+
+    PhInitFormatSize(&format[0], Context->AdapterEntry->NetworkSendDelta.Value);
+
+    if (PhFormatToBuffer(format, 1, formatBuffer, sizeof(formatBuffer), NULL))
+        PhSetWindowText(Context->NetAdapterPanelSentLabel, formatBuffer);
+    else
+        PhSetWindowText(Context->NetAdapterPanelSentLabel, PhaFormatSize(Context->AdapterEntry->NetworkSendDelta.Value, ULONG_MAX)->Buffer);
+
+    PhInitFormatSize(&format[0], Context->AdapterEntry->NetworkReceiveDelta.Value);
+
+    if (PhFormatToBuffer(format, 1, formatBuffer, sizeof(formatBuffer), NULL))
+        PhSetWindowText(Context->NetAdapterPanelReceivedLabel, formatBuffer);
+    else
+        PhSetWindowText(Context->NetAdapterPanelReceivedLabel, PhaFormatSize(Context->AdapterEntry->NetworkReceiveDelta.Value, ULONG_MAX)->Buffer);
+
+    PhInitFormatSize(&format[0], Context->AdapterEntry->NetworkReceiveDelta.Value + Context->AdapterEntry->NetworkSendDelta.Value);
+
+    if (PhFormatToBuffer(format, 1, formatBuffer, sizeof(formatBuffer), NULL))
+        PhSetWindowText(Context->NetAdapterPanelTotalLabel, formatBuffer);
+    else
+        PhSetWindowText(Context->NetAdapterPanelTotalLabel, PhaFormatSize(Context->AdapterEntry->NetworkReceiveDelta.Value + Context->AdapterEntry->NetworkSendDelta.Value, ULONG_MAX)->Buffer);
+
+    if (Context->CachedLinkValid)
+    {
+        NetworkDeviceApplyLinkState(Context);
+    }
+
+    PhInitFormatSize(&format[0], Context->AdapterEntry->CurrentNetworkReceive + Context->AdapterEntry->CurrentNetworkSend);
+    PhInitFormatS(&format[1], L"/s");
+
+    if (PhFormatToBuffer(format, 2, formatBuffer, sizeof(formatBuffer), NULL))
+        PhSetWindowText(Context->NetAdapterPanelBytesLabel, formatBuffer);
+    else
+    {
+        PhSetWindowText(Context->NetAdapterPanelBytesLabel, PhaFormatString(
+            L"%s/s",
+            PhaFormatSize(Context->AdapterEntry->CurrentNetworkReceive + Context->AdapterEntry->CurrentNetworkSend, ULONG_MAX)->Buffer)->Buffer
+            );
+    }
+}
 
 INT_PTR CALLBACK NetworkDevicePanelDialogProc(
     _In_ HWND WindowHandle,
@@ -215,8 +268,39 @@ INT_PTR CALLBACK NetworkDevicePanelDialogProc(
             context->NetAdapterPanelSpeedLabel = GetDlgItem(WindowHandle, IDC_LINK_SPEED);
             context->NetAdapterPanelBytesLabel = GetDlgItem(WindowHandle, IDC_STAT_BYTESDELTA);
             context->ConnectionInitialized = FALSE;
+            context->LinkQueryInFlight = 0;
+            context->CachedLinkValid = FALSE;
         }
         break;
+    case WM_DV_NET_LINK_READY:
+        {
+            PDV_NET_LINK_RESULT result = (PDV_NET_LINK_RESULT)lParam;
+
+            InterlockedExchange(&context->LinkQueryInFlight, 0);
+
+            if (result)
+            {
+                context->CachedMediaState = result->MediaState;
+                context->CachedLinkSpeed = result->LinkSpeed;
+                context->CachedLinkValid = TRUE;
+                NetworkDeviceApplyLinkState(context);
+
+                if (result->ConnectionUpdated)
+                {
+                    PCWSTR unavailable = PhTranslate(L"N/A");
+
+                    context->ConnectionState = result->MediaState;
+                    context->ConnectionInitialized = TRUE;
+                    PhSetDialogItemText(WindowHandle, IDC_NET_TYPE, PhGetStringOrDefault(result->Connection.Type, unavailable));
+                    PhSetDialogItemText(WindowHandle, IDC_NET_IPV4, result->Connection.Ipv4Address[0] ? result->Connection.Ipv4Address : unavailable);
+                    PhSetDialogItemText(WindowHandle, IDC_NET_IPV6, result->Connection.Ipv6Address[0] ? result->Connection.Ipv6Address : unavailable);
+                }
+
+                PhClearReference(&result->Connection.Type);
+                PhFree(result);
+            }
+        }
+        return TRUE;
     case WM_NCDESTROY:
         {
             PhRemoveWindowContext(WindowHandle, PH_WINDOW_CONTEXT_DEFAULT);
@@ -820,7 +904,8 @@ BOOLEAN NetworkDeviceSectionCallback(
                     NetworkDeviceUpdateTitle(context);
                 }
 
-                NetworkDeviceTickDialog(context);
+                if (IsWindowVisible(context->WindowHandle))
+                    NetworkDeviceTickDialog(context);
             }
         }
         return TRUE;
@@ -845,6 +930,9 @@ BOOLEAN NetworkDeviceSectionCallback(
                 context->GraphReceiveState.TooltipIndex = ULONG_MAX;
                 Graph_Draw(context->GraphReceiveHandle);
             }
+
+            if (context->WindowHandle)
+                NetworkDeviceUpdatePanel(context);
         }
         return TRUE;
     case SysInfoCreateDialog:

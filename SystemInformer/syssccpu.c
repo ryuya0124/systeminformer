@@ -19,6 +19,7 @@
 #include <phfirmware.h>
 #include <phintrin.h>
 #include <devguid.h>
+#include <workqueue.h>
 
 static PPH_SYSINFO_SECTION CpuSection;
 static HWND CpuDialog;
@@ -38,6 +39,18 @@ static ULONG NumberOfProcessors;
 static FLOAT CpuTimerResolution;
 static PFLOAT CpuFrequencyInformation;
 static FLOAT CpuCurrentFrequency;
+static PH_QUEUED_LOCK CpuWorkerLock = PH_QUEUED_LOCK_INIT;
+static LONG CpuQueryInFlight = 0;
+static BOOLEAN CpuWorkerEnabled = FALSE;
+static ULONG64 CpuCachedDpcCount = 0;
+
+static NTSTATUS NTAPI PhSipCpuQueryWorker(
+    _In_ PVOID Parameter
+    );
+
+static VOID PhSipQueueCpuQuery(
+    VOID
+    );
 static PSYSTEM_INTERRUPT_INFORMATION InterruptInformation;
 static PPROCESSOR_POWER_INFORMATION PowerInformation;
 static PSYSTEM_PROCESSOR_PERFORMANCE_DISTRIBUTION CurrentPerformanceDistribution;
@@ -99,6 +112,11 @@ BOOLEAN PhSipCpuSectionCallback(
             {
                 PhSipTickCpuDialog();
             }
+            else
+            {
+                // ダイアログ未生成でもサイドバーの GHz 表示用に非同期で周波数キャッシュを更新する。
+                PhSipQueueCpuQuery();
+            }
         }
         return TRUE;
     case SysInfoViewChanging:
@@ -129,6 +147,12 @@ BOOLEAN PhSipCpuSectionCallback(
                     CpuGraphState.TooltipIndex = ULONG_MAX;
                     Graph_Draw(CpuGraphHandle);
                 }
+            }
+
+            if (CpuDialog)
+            {
+                PhSipUpdateCpuPanel();
+                PhSipQueueCpuQuery();
             }
         }
         return TRUE;
@@ -276,10 +300,7 @@ VOID PhSipInitializeCpuDialog(
 
     CpuTicked = 0;
     CpuMaxMhz = 0;
-
-    PhSipUpdateTimerResolution();
-    PhSipUpdateProcessorInformation();
-    PhSipUpdateProcessorFrequency();
+    CpuCachedDpcCount = 0;
 
     if (PhSystemProcessorInformation.SingleProcessorGroup)
     {
@@ -298,6 +319,12 @@ VOID PhSipInitializeCpuDialog(
     }
 
     PhGetSystemLogicalProcessorRelationInformation(&LogicalProcessorInformation);
+
+    // 以降の毎秒カーネル問い合わせはバックグラウンドワーカーへ完全分離する。
+    PhAcquireQueuedLockExclusive(&CpuWorkerLock);
+    CpuWorkerEnabled = TRUE;
+    PhReleaseQueuedLockExclusive(&CpuWorkerLock);
+    PhSipQueueCpuQuery();
 }
 
 VOID PhSipUninitializeCpuDialog(
@@ -305,6 +332,11 @@ VOID PhSipUninitializeCpuDialog(
     )
 {
     ULONG i;
+
+    // 実行中のバックグラウンドワーカーが解放済みバッファを参照しないよう排他停止する。
+    PhAcquireQueuedLockExclusive(&CpuWorkerLock);
+    CpuWorkerEnabled = FALSE;
+    PhReleaseQueuedLockExclusive(&CpuWorkerLock);
 
     PhDeleteGraphState(&CpuGraphState);
 
@@ -367,32 +399,76 @@ VOID PhSipUninitializeCpuDialog(
     PhSetIntegerSetting(SETTING_SYSINFO_WINDOW_ONE_GRAPH_PER_CPU, OneGraphPerCpu);
 }
 
+static NTSTATUS NTAPI PhSipCpuQueryWorker(
+    _In_ PVOID Parameter
+    )
+{
+    ULONG64 dpcCount = 0;
+
+    UNREFERENCED_PARAMETER(Parameter);
+
+    // CPU 周波数・割り込み・タイマー解像度のカーネル問い合わせを UI スレッドから完全分離する。
+    PhAcquireQueuedLockExclusive(&CpuWorkerLock);
+
+    if (CpuWorkerEnabled)
+    {
+        PhSipUpdateInterruptInformation(&dpcCount);
+        CpuCachedDpcCount = dpcCount;
+        PhSipUpdateTimerResolution();
+        PhSipUpdateProcessorInformation();
+        if (CpuMaxMhz == 0)
+            PhSipUpdateProcessorFrequency();
+
+        if (PhSystemProcessorInformation.NumberOfProcessorGroups > 1)
+            PhSipUpdateProcessorPerformanceDistributionEx();
+        else
+            PhSipUpdateProcessorPerformanceDistribution();
+    }
+
+    PhReleaseQueuedLockExclusive(&CpuWorkerLock);
+    InterlockedExchange(&CpuQueryInFlight, 0);
+    return STATUS_SUCCESS;
+}
+
+static VOID PhSipQueueCpuQuery(
+    VOID
+    )
+{
+    if (!CpuWorkerEnabled)
+        return;
+
+    if (InterlockedCompareExchange(&CpuQueryInFlight, 1, 0) == 0)
+    {
+        PhQueueItemWorkQueue(PhGetGlobalWorkQueue(), PhSipCpuQueryWorker, NULL);
+    }
+}
+
 VOID PhSipTickCpuDialog(
     VOID
     )
 {
     ULONG64 dpcCount;
 
-    PhSipUpdateInterruptInformation(&dpcCount);
+    PhAcquireQueuedLockShared(&CpuWorkerLock);
+    dpcCount = CpuCachedDpcCount;
+    PhReleaseQueuedLockShared(&CpuWorkerLock);
 
     PhUpdateDelta(&ContextSwitchesDelta, PhPerfInformation.ContextSwitches);
     PhUpdateDelta(&InterruptsDelta, PhCpuTotals.InterruptCount);
     PhUpdateDelta(&DpcsDelta, dpcCount);
     PhUpdateDelta(&SystemCallsDelta, PhPerfInformation.SystemCalls);
 
-    PhSipUpdateTimerResolution();
-    PhSipUpdateProcessorInformation();
-    if (PhSystemProcessorInformation.NumberOfProcessorGroups > 1)
-        PhSipUpdateProcessorPerformanceDistributionEx();
-    else
-        PhSipUpdateProcessorPerformanceDistribution();
-    //PhGetSystemLogicalProcessorRelationInformation(&LogicalProcessorInformation);
+    PhSipQueueCpuQuery();
 
     if (CpuTicked < 2)
         CpuTicked++;
 
-    PhSipUpdateCpuGraphs();
-    PhSipUpdateCpuPanel();
+    // 非表示中はグラフ・パネルの UI 更新をスキップし、サイドバーの GHz キャッシュ更新のみ継続する。
+    if (CpuDialog && IsWindowVisible(CpuDialog))
+    {
+        PhSipUpdateCpuGraphs();
+        PhSipUpdateCpuPanel();
+    }
 }
 
 INT_PTR CALLBACK PhSipCpuDialogProc(
