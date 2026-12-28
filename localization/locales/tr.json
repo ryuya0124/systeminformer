@@ -2435,6 +2435,7 @@
     "Show >": "Gösterim >",
     "Show CPU &below 0.01": "Gösterim CPU aşağıda 0.01(&b)",
     "Show advanced options": "Gelişmiş seçenekleri göster",
+    "Show aggregate sections": "Birleşik bölümleri göster",
     "Show all-valid (no CFG) ranges": "Tümü geçerli aralıkları göster (CFG yok)",
     "Show allocations": "Ayırmaları göster",
     "Show commit charge instead of physical memory in summary view": "Özette fiziksel bellek yerine ayrılmış belleği göster",

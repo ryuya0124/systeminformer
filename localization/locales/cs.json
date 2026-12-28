@@ -2435,6 +2435,7 @@
     "Show >": "A show >",
     "Show CPU &below 0.01": "A show CPU pod 0,01(&b)",
     "Show advanced options": "Zobrazit pokročilé možnosti",
+    "Show aggregate sections": "Zobrazit souhrnné sekce",
     "Show all-valid (no CFG) ranges": "Zobrazit plně platné rozsahy (bez CFG)",
     "Show allocations": "Zobrazit alokace",
     "Show commit charge instead of physical memory in summary view": "V souhrnu zobrazit potvrzenou paměť místo fyzické",

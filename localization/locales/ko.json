@@ -2435,6 +2435,7 @@
     "Show >": "쇼 >",
     "Show CPU &below 0.01": "쇼 CPU 아래 0.01(&b)",
     "Show advanced options": "고급 옵션을 표시",
+    "Show aggregate sections": "통합 섹션 표시",
     "Show all-valid (no CFG) ranges": "전체 유효 (CFG 없음) 범위 표시",
     "Show allocations": "할당을 보여주기",
     "Show commit charge instead of physical memory in summary view": "요약 보기에서 실제 메모리 대신 커밋 사용량 표시",

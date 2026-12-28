@@ -3291,6 +3291,22 @@
         }
       ]
     },
+    "SysInfoShowAggregateSections": {
+      "description": "Shows the aggregate I/O, Disk, Network and GPU sections in System Information. When disabled, I/O is hidden and each other aggregate is shown only if its category has no individual devices.",
+      "default": "0",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
     "SysInfoShowCpuSpeedMhz": {
       "description": "Boolean-like flag stored as '0' or '1'.\n\nSetting: Displays CPU speed in MHz in the system information window.",
       "anyOf": [

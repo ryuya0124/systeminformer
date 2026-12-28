@@ -1027,7 +1027,6 @@ VOID DiskDeviceSysInfoInitializing(
     _In_ _Assume_refs_(1) PDV_DISK_ENTRY DiskEntry
     )
 {
-    static CONST PH_STRINGREF text = PH_STRINGREF_INIT(L"Unknown");
     PDV_DISK_SYSINFO_CONTEXT context;
     PH_SYSINFO_SECTION section;
 
@@ -1039,7 +1038,8 @@ VOID DiskDeviceSysInfoInitializing(
     memset(&section, 0, sizeof(PH_SYSINFO_SECTION));
     section.Context = context;
     section.Callback = DiskDeviceSectionCallback;
-    section.Name = text;
+    section.Name = PhGetStringRef(context->DiskEntry->Id.DevicePath);
+    section.Flags = PH_SYSINFO_SECTION_CATEGORY_DISK;
 
     context->SysinfoSection = Pointers->CreateSection(&section);
 }

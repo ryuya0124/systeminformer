@@ -1056,7 +1056,6 @@ VOID NetworkDeviceSysInfoInitializing(
     _In_ _Assume_refs_(1) PDV_NETADAPTER_ENTRY AdapterEntry
     )
 {
-    static PH_STRINGREF text = PH_STRINGREF_INIT(L"Unknown");
     PDV_NETADAPTER_SYSINFO_CONTEXT context;
     PH_SYSINFO_SECTION section;
 
@@ -1068,7 +1067,8 @@ VOID NetworkDeviceSysInfoInitializing(
     memset(&section, 0, sizeof(PH_SYSINFO_SECTION));
     section.Context = context;
     section.Callback = NetworkDeviceSectionCallback;
-    section.Name = text;
+    section.Name = PhGetStringRef(context->AdapterEntry->AdapterId.InterfaceGuidString);
+    section.Flags = PH_SYSINFO_SECTION_CATEGORY_NETWORK;
 
     context->SysinfoSection = Pointers->CreateSection(&section);
 }

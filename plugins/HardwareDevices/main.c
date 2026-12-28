@@ -263,28 +263,7 @@ VOID NTAPI SystemInformationInitializingCallback(
 {
     PPH_PLUGIN_SYSINFO_POINTERS pluginEntry = (PPH_PLUGIN_SYSINFO_POINTERS)Parameter;
 
-    // GPU Devices
-
-    PhAcquireQueuedLockShared(&GraphicsDevicesListLock);
-
-    for (ULONG i = 0; i < GraphicsDevicesList->Count; i++)
-    {
-        PDV_GPU_ENTRY entry = PhReferenceObjectUnsafe(GraphicsDevicesList->Items[i]);
-
-        if (!entry)
-            continue;
-
-        if (entry->DevicePresent)
-        {
-            GraphicsDeviceSysInfoInitializing(pluginEntry, entry);
-        }
-
-        PhDereferenceObjectDeferDelete(entry);
-    }
-
-    PhReleaseQueuedLockShared(&GraphicsDevicesListLock);
-
-    // Disk Devices
+    // ディスク
 
     PhAcquireQueuedLockShared(&DiskDevicesListLock);
 
@@ -305,7 +284,7 @@ VOID NTAPI SystemInformationInitializingCallback(
 
     PhReleaseQueuedLockShared(&DiskDevicesListLock);
 
-    // Network Devices
+    // ネットワーク
 
     PhAcquireQueuedLockShared(&NetworkDevicesListLock);
 
@@ -325,6 +304,27 @@ VOID NTAPI SystemInformationInitializingCallback(
     }
 
     PhReleaseQueuedLockShared(&NetworkDevicesListLock);
+
+    // GPU デバイス
+
+    PhAcquireQueuedLockShared(&GraphicsDevicesListLock);
+
+    for (ULONG i = 0; i < GraphicsDevicesList->Count; i++)
+    {
+        PDV_GPU_ENTRY entry = PhReferenceObjectUnsafe(GraphicsDevicesList->Items[i]);
+
+        if (!entry)
+            continue;
+
+        if (entry->DevicePresent)
+        {
+            GraphicsDeviceSysInfoInitializing(pluginEntry, entry);
+        }
+
+        PhDereferenceObjectDeferDelete(entry);
+    }
+
+    PhReleaseQueuedLockShared(&GraphicsDevicesListLock);
 
     // RAPL Devices
 

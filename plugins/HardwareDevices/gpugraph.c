@@ -101,6 +101,7 @@ VOID GraphicsDeviceSysInfoInitializing(
     section.Context = context;
     section.Callback = GraphicsDeviceSectionCallback;
     section.Name = PhGetStringRef(context->DeviceEntry->Id.DevicePath);
+    section.Flags = PH_SYSINFO_SECTION_CATEGORY_GPU;
 
     context->SysinfoSection = Pointers->CreateSection(&section);
 }

@@ -2435,6 +2435,7 @@
     "Show >": "Hiển thị >",
     "Show CPU &below 0.01": "Hiển thị CPU dưới 0,01(&b)",
     "Show advanced options": "Hiển thị các tùy chọn tiên tiến",
+    "Show aggregate sections": "Hiển thị các mục tổng hợp",
     "Show all-valid (no CFG) ranges": "Hiện vùng hợp lệ hoàn toàn (không có CFG)",
     "Show allocations": "Hiển thị phân bổ",
     "Show commit charge instead of physical memory in summary view": "Hiện bộ nhớ cam kết thay cho bộ nhớ vật lý trong chế độ tóm tắt",

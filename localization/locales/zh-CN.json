@@ -2435,6 +2435,7 @@
     "Show >": "展示 >",
     "Show CPU &below 0.01": "展示 CPU 低于 0.01(&b)",
     "Show advanced options": "展示先进选项",
+    "Show aggregate sections": "显示汇总部分",
     "Show all-valid (no CFG) ranges": "显示全部有效 (无 CFG) 的范围",
     "Show allocations": "展示分配",
     "Show commit charge instead of physical memory in summary view": "在摘要视图中显示提交量而非物理内存",

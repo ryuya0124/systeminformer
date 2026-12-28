@@ -2435,6 +2435,7 @@
     "Show >": "表示 >",
     "Show CPU &below 0.01": "0.01 未満の CPU 使用率を表示(&b)",
     "Show advanced options": "高度なオプションを表示する",
+    "Show aggregate sections": "合算セクションを表示",
     "Show all-valid (no CFG) ranges": "すべて有効な (CFG なしの) 範囲を表示",
     "Show allocations": "割り当てを表示",
     "Show commit charge instead of physical memory in summary view": "概要表示で物理メモリの代わりにコミットチャージを表示する",

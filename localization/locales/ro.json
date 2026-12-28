@@ -2435,6 +2435,7 @@
     "Show >": "Afișează >",
     "Show CPU &below 0.01": "Afișează CPU sub 0.01(&b)",
     "Show advanced options": "Arătați opțiuni avansate",
+    "Show aggregate sections": "Afișează secțiunile agregate",
     "Show all-valid (no CFG) ranges": "Afișează intervalele complet valide (fără CFG)",
     "Show allocations": "afișează alocările",
     "Show commit charge instead of physical memory in summary view": "Afișează memoria angajată în locul memoriei fizice în rezumat",

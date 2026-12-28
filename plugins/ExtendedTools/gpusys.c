@@ -36,7 +36,7 @@ VOID EtGpuSystemInformationInitializing(
 
     memset(&section, 0, sizeof(PH_SYSINFO_SECTION));
     section.Name = string;
-    section.Flags = 0;
+    section.Flags = PH_SYSINFO_SECTION_AGGREGATE | PH_SYSINFO_SECTION_CATEGORY_GPU;
     section.Callback = EtpGpuSysInfoSectionCallback;
 
     GpuSection = Pointers->CreateSection(&section);

@@ -54,6 +54,8 @@ static RECT MinimumSize;
 static PH_CALLBACK_REGISTRATION ProcessesUpdatedRegistration;
 static PH_CALLBACK_REGISTRATION SettingsUpdatedRegistration;
 
+// 全セクションの所有権と保存順は AllSectionList に集約し、表示と更新には SectionList を使う。
+static PPH_LIST AllSectionList;
 static PPH_LIST SectionList;
 static PH_SYSINFO_PARAMETERS CurrentParameters = {0};
 static PH_SYSINFO_VIEW_TYPE CurrentView;
@@ -83,6 +85,7 @@ static LONG SummaryGraphSpacing;
 
 static BOOLEAN PhSipHandleSectionMouseWheel(_In_ WPARAM wParam, _In_ LPARAM lParam);
 static VOID PhSipPaintSidebar(_In_ HWND WindowHandle);
+static VOID PhSipFocusSection(_In_ PPH_SYSINFO_SECTION Section);
 
 static VOID PhSipFillContainerBackground(
     _In_ HDC hdc,
@@ -114,11 +117,11 @@ VOID PhSipSaveSectionOrder(
 
     PhInitializeStringBuilder(&sb, 128);
 
-    for (i = 0; i < SectionList->Count; i++)
+    for (i = 0; i < AllSectionList->Count; i++)
     {
-        section = SectionList->Items[i];
+        section = AllSectionList->Items[i];
         PhAppendStringBuilder(&sb, &section->Name);
-        if (i < SectionList->Count - 1)
+        if (i < AllSectionList->Count - 1)
             PhAppendCharStringBuilder(&sb, L',');
     }
 
@@ -127,65 +130,157 @@ VOID PhSipSaveSectionOrder(
     PhDereferenceObject(orderString);
 }
 
+static BOOLEAN PhSipMatchesSectionName(
+    _In_ PPH_SYSINFO_SECTION Section,
+    _In_ PPH_STRINGREF Name
+    )
+{
+    if (PhEqualStringRef(&Section->Name, Name, TRUE))
+        return TRUE;
+
+    // 旧設定では個別ディスクとネットワークの名前がすべて同じだった。
+    return !FlagOn(Section->Flags, PH_SYSINFO_SECTION_AGGREGATE) &&
+        FlagOn(Section->Flags, PH_SYSINFO_SECTION_CATEGORY_DISK | PH_SYSINFO_SECTION_CATEGORY_NETWORK) &&
+        PhEqualStringRef2(Name, L"Unknown", TRUE);
+}
+
+static ULONG PhSipSectionSortKey(
+    _In_ PPH_SYSINFO_SECTION Section
+    )
+{
+    if (Section->Callback == PhSipCpuSectionCallback)
+        return 0;
+    if (Section->Callback == PhSipMemorySectionCallback)
+        return 1;
+    if (Section->Callback == PhSipIoSectionCallback)
+        return 2;
+    if (FlagOn(Section->Flags, PH_SYSINFO_SECTION_CATEGORY_DISK))
+        return 3;
+    if (FlagOn(Section->Flags, PH_SYSINFO_SECTION_CATEGORY_NETWORK))
+        return 4;
+    if (FlagOn(Section->Flags, PH_SYSINFO_SECTION_CATEGORY_GPU))
+        return 5;
+
+    return 6;
+}
+
 VOID PhSipLoadSectionOrder(
     VOID
     )
 {
-    PPH_STRING orderSetting;
-    PH_STRINGREF remainingPart;
+    PH_STRINGREF remainingPart = PhGetStringRef(PhaGetStringSetting(SETTING_SYSINFO_SECTION_ORDER));
     PH_STRINGREF part;
-    PPH_LIST newSectionList;
-    ULONG i;
-    PPH_SYSINFO_SECTION section;
-
-    orderSetting = PhaGetStringSetting(SETTING_SYSINFO_SECTION_ORDER);
-    if (PhIsNullOrEmptyString(orderSetting))
-        return;
-
-    newSectionList = PhCreateList(SectionList->Count);
-    remainingPart = orderSetting->sr;
+    PPH_LIST ordered = PhCreateList(AllSectionList->Count);
 
     while (remainingPart.Length != 0)
     {
-        if (!PhSplitStringRefAtChar(&remainingPart, L',', &part, &remainingPart))
-        {
-            part = remainingPart;
-            remainingPart.Length = 0;
-        }
+        PhSplitStringRefAtChar(&remainingPart, L',', &part, &remainingPart);
 
-        for (i = 0; i < SectionList->Count; i++)
+        for (ULONG i = 0; i < AllSectionList->Count; i++)
         {
-            section = SectionList->Items[i];
+            PPH_SYSINFO_SECTION section = AllSectionList->Items[i];
 
-            if (PhEqualStringRef(&section->Name, &part, TRUE))
+            if (PhSipMatchesSectionName(section, &part) && PhFindItemList(ordered, section) == ULONG_MAX)
             {
-                if (PhFindItemList(newSectionList, section) == ULONG_MAX)
-                {
-                    PhAddItemList(newSectionList, section);
-                }
+                PhAddItemList(ordered, section);
                 break;
             }
         }
     }
 
-    for (i = 0; i < SectionList->Count; i++)
+    // 保存済みの相対順は変えず、新規項目だけをカテゴリ順、同一カテゴリ内は登録順に挿入する。
+    for (ULONG i = 0; i < AllSectionList->Count; i++)
     {
-        section = SectionList->Items[i];
-        if (PhFindItemList(newSectionList, section) == ULONG_MAX)
+        PPH_SYSINFO_SECTION section = AllSectionList->Items[i];
+        ULONG index = ordered->Count;
+        ULONG key;
+
+        if (PhFindItemList(ordered, section) != ULONG_MAX)
+            continue;
+
+        key = PhSipSectionSortKey(section);
+        while (index && PhSipSectionSortKey(ordered->Items[index - 1]) > key)
+            index--;
+
+        PhInsertItemList(ordered, index, section);
+    }
+
+    PhMoveReference(&AllSectionList, ordered);
+}
+
+static VOID PhSipRebuildVisibleSections(
+    VOID
+    )
+{
+    BOOLEAN showAggregate = !!PhGetIntegerSetting(SETTING_SYSINFO_SHOW_AGGREGATE_SECTIONS);
+    BOOLEAN hasDisk = FALSE;
+    BOOLEAN hasNetwork = FALSE;
+    BOOLEAN hasGpu = FALSE;
+    PPH_LIST visibleSections = PhCreateList(AllSectionList->Count);
+
+    for (ULONG i = 0; i < AllSectionList->Count; i++)
+    {
+        PPH_SYSINFO_SECTION section = AllSectionList->Items[i];
+
+        if (FlagOn(section->Flags, PH_SYSINFO_SECTION_AGGREGATE))
+            continue;
+
+        if (FlagOn(section->Flags, PH_SYSINFO_SECTION_CATEGORY_DISK))
+            hasDisk = TRUE;
+        if (FlagOn(section->Flags, PH_SYSINFO_SECTION_CATEGORY_NETWORK))
+            hasNetwork = TRUE;
+        if (FlagOn(section->Flags, PH_SYSINFO_SECTION_CATEGORY_GPU))
+            hasGpu = TRUE;
+    }
+
+    for (ULONG i = 0; i < AllSectionList->Count; i++)
+    {
+        PPH_SYSINFO_SECTION section = AllSectionList->Items[i];
+
+        // 個別表示がないカテゴリは合算を残す。カテゴリのない I/O は常に設定に従う。
+        BOOLEAN visible = showAggregate || !FlagOn(section->Flags, PH_SYSINFO_SECTION_AGGREGATE) ||
+            (!hasDisk && FlagOn(section->Flags, PH_SYSINFO_SECTION_CATEGORY_DISK)) ||
+            (!hasNetwork && FlagOn(section->Flags, PH_SYSINFO_SECTION_CATEGORY_NETWORK)) ||
+            (!hasGpu && FlagOn(section->Flags, PH_SYSINFO_SECTION_CATEGORY_GPU));
+
+        if (!visible)
         {
-            PhAddItemList(newSectionList, section);
+            section->GraphHot = FALSE;
+            section->PanelHot = FALSE;
+            ShowWindow(section->GraphHandle, SW_HIDE);
+            ShowWindow(section->PanelHandle, SW_HIDE);
+            if (section->DialogHandle)
+                ShowWindow(section->DialogHandle, SW_HIDE);
+
+            continue;
+        }
+
+        PhAddItemList(visibleSections, section);
+
+        if (FlagOn(section->Flags, PH_SYSINFO_SECTION_AGGREGATE) && PhFindItemList(SectionList, section) == ULONG_MAX)
+        {
+            ULONG style = GC_STYLE_FADEOUT | GC_STYLE_DRAW_PANEL;
+
+            section->GraphState.Valid = FALSE;
+            section->GraphState.TooltipIndex = ULONG_MAX;
+            section->Callback(section, SysInfoViewChanging, UlongToPtr(CurrentView), CurrentSection);
+            PhSetWindowStyle(section->GraphHandle, style, CurrentView == SysInfoSummaryView ? style : 0);
+
+            // 詳細表示ではスクロール位置に応じてカードの配置時に表示する。
+            if (CurrentView == SysInfoSummaryView)
+                ShowWindow(section->GraphHandle, SW_SHOW);
         }
     }
 
-    if (newSectionList->Count == SectionList->Count)
-    {
-        for (i = 0; i < SectionList->Count; i++)
-        {
-            SectionList->Items[i] = newSectionList->Items[i];
-        }
-    }
+    PhMoveReference(&SectionList, visibleSections);
 
-    PhDereferenceObject(newSectionList);
+    if (CurrentSection && PhFindItemList(SectionList, CurrentSection) == ULONG_MAX)
+    {
+        if (SectionList->Count)
+            PhSipEnterSectionView(SectionList->Items[0]);
+        else
+            PhSipRestoreSummaryView();
+    }
 }
 
 VOID PhSipShowSectionContextMenu(
@@ -200,17 +295,7 @@ VOID PhSipShowSectionContextMenu(
     PPH_EMENU_ITEM moveUpItem;
     PPH_EMENU_ITEM moveDownItem;
     PPH_EMENU_ITEM selectedItem;
-    ULONG index = ULONG_MAX;
-    ULONG i;
-
-    for (i = 0; i < SectionList->Count; i++)
-    {
-        if (SectionList->Items[i] == Section)
-        {
-            index = i;
-            break;
-        }
-    }
+    ULONG index = PhFindItemList(SectionList, Section);
 
     if (index == ULONG_MAX)
         return;
@@ -226,6 +311,10 @@ VOID PhSipShowSectionContextMenu(
 
     PhInsertEMenuItem(menu, moveUpItem, ULONG_MAX);
     PhInsertEMenuItem(menu, moveDownItem, ULONG_MAX);
+    PhInsertEMenuItem(menu, PhCreateEMenuSeparator(), ULONG_MAX);
+    PhInsertEMenuItem(menu, PhCreateEMenuItem(
+        PhGetIntegerSetting(SETTING_SYSINFO_SHOW_AGGREGATE_SECTIONS) ? PH_EMENU_CHECKED : 0,
+        3, PH_UI_TEXT(L"Show aggregate sections"), NULL, NULL), ULONG_MAX);
 
     if (X == -1 && Y == -1)
     {
@@ -244,31 +333,38 @@ VOID PhSipShowSectionContextMenu(
         Y
         );
 
-    if (selectedItem)
+    if (selectedItem && SectionList)
     {
-        if (selectedItem->Id == 1) // Move Up
+        if ((selectedItem->Id == 1 && index > 0) || (selectedItem->Id == 2 && index + 1 < SectionList->Count))
         {
-            SectionList->Items[index] = SectionList->Items[index - 1];
-            SectionList->Items[index - 1] = Section;
+            ULONG otherIndex = selectedItem->Id == 1 ? index - 1 : index + 1;
+            PPH_SYSINFO_SECTION other = SectionList->Items[otherIndex];
+            ULONG allIndex = PhFindItemList(AllSectionList, Section);
+            ULONG otherAllIndex = PhFindItemList(AllSectionList, other);
+
+            // 非表示の項目を元の位置に残し、表示中の隣り合う二項目だけを交換する。
+            AllSectionList->Items[allIndex] = other;
+            AllSectionList->Items[otherAllIndex] = Section;
+            SectionList->Items[index] = other;
+            SectionList->Items[otherIndex] = Section;
             PhSipSaveSectionOrder();
 
-            if (CurrentView == SysInfoSummaryView)
-                PhSipLayoutSummaryView();
-            else
-                PhSipLayoutSectionView();
-
+            PhSipOnSize(PhSipWindow, 0, 0, 0);
             InvalidateRect(PhSipWindow, NULL, TRUE);
         }
-        else if (selectedItem->Id == 2) // Move Down
+        else if (selectedItem->Id == 3)
         {
-            SectionList->Items[index] = SectionList->Items[index + 1];
-            SectionList->Items[index + 1] = Section;
-            PhSipSaveSectionOrder();
+            HWND focus = GetFocus();
 
-            if (CurrentView == SysInfoSummaryView)
-                PhSipLayoutSummaryView();
-            else
-                PhSipLayoutSectionView();
+            PhSetIntegerSetting(SETTING_SYSINFO_SHOW_AGGREGATE_SECTIONS,
+                !PhGetIntegerSetting(SETTING_SYSINFO_SHOW_AGGREGATE_SECTIONS));
+            PhSipRebuildVisibleSections();
+
+            // 非表示中に変わった配色や DPI も反映して再配置する。
+            PhSipOnUserMessage(SI_MSG_SYSINFO_CHANGE_SETTINGS, 0, 0);
+
+            if (focus && IsChild(PhSipWindow, focus) && !IsWindowVisible(focus) && SectionList->Count)
+                PhSipFocusSection(CurrentSection ? CurrentSection : SectionList->Items[0]);
 
             InvalidateRect(PhSipWindow, NULL, TRUE);
         }
@@ -688,14 +784,16 @@ VOID PhSipOnInitDialog(
         NULL
         );
 
-    SectionList = PhCreateList(8);
+    // 登録中はプラグインの FindSection から先に登録された項目を参照できるようにする。
+    AllSectionList = PhCreateList(8);
+    SectionList = PhReferenceObject(AllSectionList);
     PhSipInitializeParameters();
     CurrentView = SysInfoSummaryView;
     CurrentSection = NULL;
 
     PhSipCreateInternalSection(L"CPU", 0, PhSipCpuSectionCallback);
     PhSipCreateInternalSection(L"Memory", 0, PhSipMemorySectionCallback);
-    PhSipCreateInternalSection(L"I/O", 0, PhSipIoSectionCallback);
+    PhSipCreateInternalSection(L"I/O", PH_SYSINFO_SECTION_AGGREGATE, PhSipIoSectionCallback);
 
     if (PhPluginsEnabled)
     {
@@ -710,6 +808,7 @@ VOID PhSipOnInitDialog(
     }
 
     PhSipLoadSectionOrder();
+    PhSipRebuildVisibleSections();
 
     SeparatorControl = PhCreateWindow(
         WC_STATIC,
@@ -835,14 +934,15 @@ VOID PhSipOnNcDestroy(
     ULONG i;
     PPH_SYSINFO_SECTION section;
 
-    for (i = 0; i < SectionList->Count; i++)
+    for (i = 0; i < AllSectionList->Count; i++)
     {
-        section = SectionList->Items[i];
+        section = AllSectionList->Items[i];
         PhSipDestroySection(section);
     }
 
-    PhDereferenceObject(SectionList);
-    SectionList = NULL;
+    CurrentSection = NULL;
+    PhClearReference(&SectionList);
+    PhClearReference(&AllSectionList);
     PhSipDeleteParameters();
 
     // Publish the window teardown last so the main thread's
@@ -1797,7 +1897,7 @@ PPH_SYSINFO_SECTION PhSipCreateSection(
     if (PhEnableTooltipSupport) Graph_SetTooltip(section->GraphHandle, TRUE);
     section->Parameters = &CurrentParameters;
 
-    section->PanelId = IDDYNAMIC + SectionList->Count * 2 + 2;
+    section->PanelId = IDDYNAMIC + AllSectionList->Count * 2 + 2;
     section->PanelHandle = PhCreateWindow(
         WC_STATIC,
         NULL,
@@ -1821,7 +1921,7 @@ PPH_SYSINFO_SECTION PhSipCreateSection(
     PhSetWindowProcedure(section->GraphHandle, PhSipGraphHookWndProc);
     PhSetWindowProcedure(section->PanelHandle, PhSipPanelHookWndProc);
 
-    PhAddItemList(SectionList, section);
+    PhAddItemList(AllSectionList, section);
 
     section->Callback(section, SysInfoCreate, NULL, NULL);
 
@@ -1850,7 +1950,7 @@ PPH_SYSINFO_SECTION PhSipFindSection(
     {
         section = SectionList->Items[i];
 
-        if (PhEqualStringRef(&section->Name, Name, TRUE))
+        if (PhSipMatchesSectionName(section, Name))
             return section;
     }
 
@@ -2748,13 +2848,17 @@ VOID PhSipEnterSectionView(
     )
 {
     ULONG i;
+    ULONG index = PhFindItemList(SectionList, NewSection);
     PPH_SYSINFO_SECTION section;
     BOOLEAN fromSummaryView;
     HDWP containerDeferHandle;
 
+    if (index == ULONG_MAX)
+        return;
+
     if (CurrentSection == NewSection)
     {
-        PhSipSetSectionScrollOffset(PhSipVisibleSectionOffset(PhFindItemList(SectionList, NewSection)));
+        PhSipSetSectionScrollOffset(PhSipVisibleSectionOffset(index));
         return;
     }
 
@@ -2889,6 +2993,17 @@ VOID PhSipCreateSectionDialog(
     }
 }
 
+static VOID PhSipFocusSection(
+    _In_ PPH_SYSINFO_SECTION Section
+    )
+{
+#if defined(SYSINFO_SCROLL_ANCHOR)
+    if (CurrentView == SysInfoSummaryView)
+        PhSipEnsureSummarySectionVisible(Section);
+#endif
+    SetFocus(Section->GraphHandle);
+}
+
 static VOID PhSipMoveSectionFocus(
     _In_opt_ PPH_SYSINFO_SECTION Section,
     _In_ WPARAM Key
@@ -2920,19 +3035,9 @@ static VOID PhSipMoveSectionFocus(
         PhSipSetSectionScrollOffset(PhSipVisibleSectionOffset(index));
 
     if (index < SectionList->Count)
-    {
-        PPH_SYSINFO_SECTION target = SectionList->Items[index];
-
-#if defined(SYSINFO_SCROLL_ANCHOR)
-        if (CurrentView == SysInfoSummaryView)
-            PhSipEnsureSummarySectionVisible(target);
-#endif
-        SetFocus(target->GraphHandle);
-    }
+        PhSipFocusSection(SectionList->Items[index]);
     else if (CurrentView == SysInfoSectionView)
-    {
         SetFocus(RestoreSummaryControl);
-    }
 }
 
 static VOID PhSipInvalidateCard(
@@ -2944,7 +3049,7 @@ static VOID PhSipInvalidateCard(
         InvalidateRect(Section ? Section->PanelHandle : RestoreSummaryControl, NULL, FALSE);
         PhSipInvalidateSidebar();
     }
-    else if (Section)
+    else if (Section && IsWindowVisible(Section->GraphHandle))
     {
         Graph_Draw(Section->GraphHandle);
         InvalidateRect(Section->GraphHandle, NULL, FALSE);

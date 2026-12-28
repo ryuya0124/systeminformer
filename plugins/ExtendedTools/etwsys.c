@@ -76,14 +76,14 @@ VOID EtEtwSystemInformationInitializing(
 
     memset(&section, 0, sizeof(PH_SYSINFO_SECTION));
     PhInitializeStringRef(&section.Name, L"Disk");
-    section.Flags = 0;
+    section.Flags = PH_SYSINFO_SECTION_AGGREGATE | PH_SYSINFO_SECTION_CATEGORY_DISK;
     section.Callback = EtpDiskSysInfoSectionCallback;
 
     DiskSection = Pointers->CreateSection(&section);
 
     memset(&section, 0, sizeof(PH_SYSINFO_SECTION));
     PhInitializeStringRef(&section.Name, L"Network");
-    section.Flags = 0;
+    section.Flags = PH_SYSINFO_SECTION_AGGREGATE | PH_SYSINFO_SECTION_CATEGORY_NETWORK;
     section.Callback = EtpNetworkSysInfoSectionCallback;
 
     NetworkSection = Pointers->CreateSection(&section);

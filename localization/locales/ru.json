@@ -2435,6 +2435,7 @@
     "Show >": "шоу >",
     "Show CPU &below 0.01": "шоу CPU Ниже 0,01(&b)",
     "Show advanced options": "Показать передовые варианты",
+    "Show aggregate sections": "Показывать сводные разделы",
     "Show all-valid (no CFG) ranges": "Показать полностью допустимые диапазоны (без CFG)",
     "Show allocations": "Показать выделения",
     "Show commit charge instead of physical memory in summary view": "Показывать выделенную память вместо физической в сводке",

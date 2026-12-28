@@ -115,7 +115,7 @@
     "\nCommit: ": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 373,
+        "line": 374,
         "kind": "runtime:explicit"
       }
     ],
@@ -236,7 +236,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 375,
+        "line": 376,
         "kind": "runtime:explicit"
       }
     ],
@@ -419,7 +419,7 @@
     " GHz": [
       {
         "source": "SystemInformer/syssccpu.c",
-        "line": 261,
+        "line": 262,
         "kind": "runtime:explicit"
       },
       {
@@ -492,7 +492,7 @@
     " MT/s": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1582,
+        "line": 1581,
         "kind": "runtime:explicit"
       }
     ],
@@ -557,12 +557,12 @@
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 596,
+        "line": 597,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 687,
+        "line": 688,
         "kind": "runtime:explicit"
       }
     ],
@@ -780,7 +780,7 @@
     " of ": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1562,
+        "line": 1561,
         "kind": "runtime:explicit"
       },
       {
@@ -5354,7 +5354,7 @@
     "Back": [
       {
         "source": "SystemInformer/sysinfo.c",
-        "line": 1997,
+        "line": 2097,
         "kind": "runtime:explicit"
       }
     ],
@@ -8263,7 +8263,7 @@
     "Compressed memory: ": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1194,
+        "line": 1193,
         "kind": "runtime:explicit"
       }
     ],
@@ -9670,7 +9670,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 727,
+        "line": 728,
         "kind": "runtime:explicit"
       }
     ],
@@ -10320,7 +10320,7 @@
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 283,
+        "line": 279,
         "kind": "runtime:explicit"
       }
     ],
@@ -17902,7 +17902,7 @@
       },
       {
         "source": "SystemInformer/sysinfo.c",
-        "line": 220,
+        "line": 305,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -17921,7 +17921,7 @@
       },
       {
         "source": "SystemInformer/sysinfo.c",
-        "line": 219,
+        "line": 304,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -18133,6 +18133,11 @@
       },
       {
         "source": "SystemInformer/sysscmem.c",
+        "line": 1549,
+        "kind": "runtime:PhSetDialogItemText"
+      },
+      {
+        "source": "SystemInformer/sysscmem.c",
         "line": 1550,
         "kind": "runtime:PhSetDialogItemText"
       },
@@ -18153,12 +18158,12 @@
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1554,
+        "line": 1789,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1790,
+        "line": 1793,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
@@ -18224,11 +18229,6 @@
       {
         "source": "SystemInformer/sysscmem.c",
         "line": 1806,
-        "kind": "runtime:PhSetDialogItemText"
-      },
-      {
-        "source": "SystemInformer/sysscmem.c",
-        "line": 1807,
         "kind": "runtime:PhSetDialogItemText"
       },
       {
@@ -18324,17 +18324,17 @@
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 282,
+        "line": 278,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 284,
+        "line": 280,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 285,
+        "line": 281,
         "kind": "runtime:explicit"
       },
       {
@@ -18344,7 +18344,7 @@
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 295,
+        "line": 290,
         "kind": "runtime:explicit"
       },
       {
@@ -21067,7 +21067,7 @@
     "PCI bus %lu, device %lu, function %lu": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 1185,
+        "line": 1186,
         "kind": "runtime:explicit"
       }
     ],
@@ -21867,22 +21867,22 @@
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 999,
+        "line": 995,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 712,
+        "line": 707,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 714,
+        "line": 709,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 1032,
+        "line": 1027,
         "kind": "runtime:explicit"
       }
     ],
@@ -22042,7 +22042,7 @@
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1191,
+        "line": 1190,
         "kind": "runtime:explicit"
       },
       {
@@ -27007,7 +27007,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 735,
+        "line": 736,
         "kind": "runtime:explicit"
       }
     ],
@@ -27030,7 +27030,7 @@
     "Shared: ": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 371,
+        "line": 372,
         "kind": "runtime:explicit"
       }
     ],
@@ -27097,6 +27097,13 @@
         "source": "SystemInformer/options.c",
         "line": 1631,
         "kind": "runtime:explicit"
+      }
+    ],
+    "Show aggregate sections": [
+      {
+        "source": "SystemInformer/sysinfo.c",
+        "line": 317,
+        "kind": "runtime:PH_UI_TEXT"
       }
     ],
     "Show all-valid (no CFG) ranges": [
@@ -31630,7 +31637,7 @@
     "Total compressed: ": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1197,
+        "line": 1196,
         "kind": "runtime:explicit"
       }
     ],
@@ -31664,7 +31671,7 @@
     "Total memory saved: ": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1200,
+        "line": 1199,
         "kind": "runtime:explicit"
       }
     ],
@@ -32569,7 +32576,7 @@
       },
       {
         "source": "SystemInformer/sysinfo.c",
-        "line": 301,
+        "line": 397,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -34124,17 +34131,17 @@
     "Undefined": [
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1569,
+        "line": 1568,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1574,
+        "line": 1573,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/sysscmem.c",
-        "line": 1579,
+        "line": 1578,
         "kind": "runtime:explicit"
       },
       {
@@ -34668,32 +34675,32 @@
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 1004,
+        "line": 1000,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 791,
+        "line": 792,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 1066,
+        "line": 1067,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 719,
+        "line": 714,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 721,
+        "line": 716,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 1042,
+        "line": 1037,
         "kind": "runtime:explicit"
       },
       {

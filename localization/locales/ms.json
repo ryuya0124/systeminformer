@@ -2435,6 +2435,7 @@
     "Show >": "Pameran >",
     "Show CPU &below 0.01": "Pameran CPU di bawah 0.01(&b)",
     "Show advanced options": "Tunjukkan pilihan lanjutan",
+    "Show aggregate sections": "Tunjukkan bahagian gabungan",
     "Show all-valid (no CFG) ranges": "Tunjukkan julat semua sah (tanpa CFG)",
     "Show allocations": "Tunjukkan peruntukan",
     "Show commit charge instead of physical memory in summary view": "Tunjukkan ingatan dikomit menggantikan ingatan fizikal dalam paparan ringkasan",

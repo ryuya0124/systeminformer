@@ -2435,6 +2435,7 @@
     "Show >": "عرض >",
     "Show CPU &below 0.01": "عرض CPU أقل من 0.01(&b)",
     "Show advanced options": "عرض الخيارات المتقدمة",
+    "Show aggregate sections": "إظهار الأقسام المجمعة",
     "Show all-valid (no CFG) ranges": "إظهار النطاقات الصالحة بالكامل (دون CFG)",
     "Show allocations": "إظهار التخصيصات",
     "Show commit charge instead of physical memory in summary view": "عرض الذاكرة الملتزم بها بدلاً من الذاكرة الفعلية في الملخص",

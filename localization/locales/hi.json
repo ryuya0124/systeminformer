@@ -2435,6 +2435,7 @@
     "Show >": "शो >",
     "Show CPU &below 0.01": "शो CPU 0.01 के नीचे(&b)",
     "Show advanced options": "उन्नत विकल्प दिखाएं",
+    "Show aggregate sections": "संयुक्त अनुभाग दिखाएं",
     "Show all-valid (no CFG) ranges": "सभी-मान्य रेंज दिखाएँ (CFG नहीं)",
     "Show allocations": "आवंटन दिखाएँ",
     "Show commit charge instead of physical memory in summary view": "सारांश में भौतिक मेमोरी के बजाय कमिट मेमोरी दिखाएँ",
