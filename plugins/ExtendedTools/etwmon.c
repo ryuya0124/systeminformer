@@ -255,6 +255,14 @@ ULONG NTAPI EtpEtwBufferCallback(
     return !EtpEtwExiting;
 }
 
+static VOID EtpDispatchNetworkEvent(
+    _In_ PET_ETW_NETWORK_EVENT Event
+    )
+{
+    EtProcessNetworkEvent(Event);
+    EtAppHistoryProcessNetworkEvent(Event);
+}
+
 VOID NTAPI EtpEtwEventCallback(
     _In_ PEVENT_RECORD EventRecord
     )
@@ -318,6 +326,7 @@ VOID NTAPI EtpEtwEventCallback(
 
             EtProcessDiskEvent(&diskEvent);
             EtDiskProcessDiskEvent(&diskEvent);
+            EtAppHistoryProcessDiskEvent(&diskEvent);
 
             if (diskEvent.Type == EtEtwDiskWriteType && diskEvent.TransferSize > 0)
                 EtSsdWriteProcessDiskEvent(&diskEvent);
@@ -415,7 +424,7 @@ VOID NTAPI EtpEtwEventCallback(
                 networkEvent.LocalEndpoint = source;
                 networkEvent.RemoteEndpoint = destination;
 
-                EtProcessNetworkEvent(&networkEvent);
+                EtpDispatchNetworkEvent(&networkEvent);
             }
             break;
         case EVENT_TRACE_TYPE_RECEIVE:
@@ -441,7 +450,7 @@ VOID NTAPI EtpEtwEventCallback(
                 networkEvent.LocalEndpoint = source;
                 networkEvent.RemoteEndpoint = destination;
 
-                EtProcessNetworkEvent(&networkEvent);
+                EtpDispatchNetworkEvent(&networkEvent);
             }
             break;
         case EVENT_TRACE_TYPE_TCPIP_SEND_IPV6:
@@ -467,7 +476,7 @@ VOID NTAPI EtpEtwEventCallback(
                 networkEvent.LocalEndpoint = source;
                 networkEvent.RemoteEndpoint = destination;
 
-                EtProcessNetworkEvent(&networkEvent);
+                EtpDispatchNetworkEvent(&networkEvent);
             }
             break;
         case EVENT_TRACE_TYPE_TCPIP_RECEIVE_IPV6:
@@ -493,7 +502,7 @@ VOID NTAPI EtpEtwEventCallback(
                 networkEvent.LocalEndpoint = source;
                 networkEvent.RemoteEndpoint = destination;
 
-                EtProcessNetworkEvent(&networkEvent);
+                EtpDispatchNetworkEvent(&networkEvent);
             }
             break;
         }
@@ -524,7 +533,7 @@ VOID NTAPI EtpEtwEventCallback(
                 networkEvent.LocalEndpoint = source;
                 //networkEvent.RemoteEndpoint = destination;
 
-                EtProcessNetworkEvent(&networkEvent);
+                EtpDispatchNetworkEvent(&networkEvent);
             }
             break;
         case EVENT_TRACE_TYPE_RECEIVE:
@@ -551,7 +560,7 @@ VOID NTAPI EtpEtwEventCallback(
                 networkEvent.LocalEndpoint = source;
                 //networkEvent.RemoteEndpoint = destination;
 
-                EtProcessNetworkEvent(&networkEvent);
+                EtpDispatchNetworkEvent(&networkEvent);
             }
             break;
         case EVENT_TRACE_TYPE_TCPIP_SEND_IPV6:
@@ -576,7 +585,7 @@ VOID NTAPI EtpEtwEventCallback(
                 networkEvent.LocalEndpoint = source;
                 //networkEvent.RemoteEndpoint = destination;
 
-                EtProcessNetworkEvent(&networkEvent);
+                EtpDispatchNetworkEvent(&networkEvent);
             }
             break;
         case EVENT_TRACE_TYPE_TCPIP_RECEIVE_IPV6:
@@ -603,7 +612,7 @@ VOID NTAPI EtpEtwEventCallback(
                 networkEvent.LocalEndpoint = source;
                 //networkEvent.RemoteEndpoint = destination;
 
-                EtProcessNetworkEvent(&networkEvent);
+                EtpDispatchNetworkEvent(&networkEvent);
             }
             break;
         }

@@ -427,13 +427,20 @@
 #define IDC_GPU_DRIVER_VERSION          61083
 #define IDC_GPU_DRIVER_DATE             61084
 
+#define IDD_APP_HISTORY                 61085
+#define IDC_HISTORY_SINCE               61086
+#define IDC_HISTORY_FILTER              61087
+#define IDC_HISTORY_DELETE              61088
+#define IDC_HISTORY_REFRESH             61089
+#define IDC_HISTORY_LIST                61090
+
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        61085
-#define _APS_NEXT_COMMAND_VALUE         61085
-#define _APS_NEXT_CONTROL_VALUE         61085
+#define _APS_NEXT_RESOURCE_VALUE        61091
+#define _APS_NEXT_COMMAND_VALUE         61091
+#define _APS_NEXT_CONTROL_VALUE         61091
 #define _APS_NEXT_SYMED_VALUE           135
 #endif
 #endif

@@ -120,6 +120,14 @@ VOID EtProcessNetworkEvent(
     _In_ PET_ETW_NETWORK_EVENT Event
     );
 
+VOID EtAppHistoryProcessDiskEvent(
+    _In_ PET_ETW_DISK_EVENT Event
+    );
+
+VOID EtAppHistoryProcessNetworkEvent(
+    _In_ PET_ETW_NETWORK_EVENT Event
+    );
+
 HANDLE EtThreadIdToProcessId(
     _In_ HANDLE ThreadId
     );

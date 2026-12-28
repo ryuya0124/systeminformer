@@ -24,6 +24,7 @@
 
 #include "resource.h"
 
+#include "apphistory.h"
 #include "ssdwrite.h"
 #include "startuptab.h"
 #include "framemon.h"
@@ -57,6 +58,7 @@ typedef D3DKMT_HANDLE* PD3DKMT_HANDLE;
 
 EXTERN_C PPH_PLUGIN PluginInstance;
 EXTERN_C LIST_ENTRY EtProcessBlockListHead;
+EXTERN_C PH_QUEUED_LOCK EtProcessBlockListLock;
 EXTERN_C LIST_ENTRY EtNetworkBlockListHead;
 EXTERN_C HWND ProcessTreeNewHandle;
 EXTERN_C HWND NetworkTreeNewHandle;
@@ -466,6 +468,9 @@ typedef struct _ET_PROCESS_BLOCK
 
     BOOLEAN HaveDiskSample;
     BOOLEAN HaveNetworkSample;
+    BOOLEAN HaveHistorySample;
+    ULONG HistorySequence;
+    struct _ET_HISTORY_APP *HistoryApp;
 
     // Disk/Network
 

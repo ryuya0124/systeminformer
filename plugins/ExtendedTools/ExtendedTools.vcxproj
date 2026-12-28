@@ -140,6 +140,7 @@
     <ClCompile Include="reparse.c" />
     <ClCompile Include="acpitable.c" />
     <ClCompile Include="smbios.c" />
+    <ClCompile Include="apphistory.c" />
     <ClCompile Include="ssdwrite.c" />
     <ClCompile Include="startuptab.c" />
     <ClCompile Include="svcext.c" />
@@ -184,6 +185,7 @@
     <ClInclude Include="PresentMon\PresentMonTraceConsumer.hpp" />
     <ClInclude Include="PresentMon\TraceConsumer.hpp" />
     <ClInclude Include="resource.h" />
+    <ClInclude Include="apphistory.h" />
     <ClInclude Include="ssdwrite.h" />
     <ClInclude Include="startuptab.h" />
     <ClInclude Include="tpm.h" />

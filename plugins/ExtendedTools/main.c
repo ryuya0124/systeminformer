@@ -17,6 +17,7 @@ PPH_PLUGIN PluginInstance = NULL;
 HWND ProcessTreeNewHandle = NULL;
 HWND NetworkTreeNewHandle = NULL;
 RTL_STATIC_LIST_HEAD(EtProcessBlockListHead);
+PH_QUEUED_LOCK EtProcessBlockListLock = PH_QUEUED_LOCK_INIT;
 RTL_STATIC_LIST_HEAD(EtNetworkBlockListHead);
 PH_CALLBACK_REGISTRATION PluginLoadCallbackRegistration;
 PH_CALLBACK_REGISTRATION PluginUnloadCallbackRegistration;
@@ -96,6 +97,7 @@ VOID NTAPI LoadCallback(
 
     EtLoadSettings();
     EtSsdWriteInitialization();
+    EtAppHistoryInitialization();
     EtEtwStatisticsInitialization();
 
     // The GPU and NPU monitors synchronously consume this transient discovery
@@ -131,6 +133,7 @@ VOID NTAPI UnloadCallback(
 {
     BOOLEAN SessionEnding = (BOOLEAN)PtrToUlong(Parameter);
 
+    EtAppHistoryUninitialization();
     EtSsdWriteUninitialization();
 
     // Skip ETW when the system is shutting down. (dmex)
@@ -361,6 +364,7 @@ VOID NTAPI MainWindowShowingCallback(
 {
     EtInitializeDiskTab();
     EtInitializeFirewallTab();
+    EtInitializeAppHistoryTab();
     EtInitializeSsdWriteTab();
     EtInitializeStartupTab();
 
@@ -376,6 +380,7 @@ VOID NTAPI ProcessesUpdatedCallback(
     )
 {
     ProcessesUpdatedCount = PtrToUlong(Parameter);
+    EtAppHistoryProcessesUpdated();
     EtSsdWriteProcessesUpdated();
 }
 
@@ -1441,13 +1446,20 @@ VOID EtInitializeProcessBlock(
         Block->GpuNodesTextCache = PhAllocateZero(sizeof(WCHAR) * 64 * gpuColumnCount);
     }
 
+    // メインスレッドのアプリ履歴が走査している間はリストを変更しない。
+    PhAcquireQueuedLockExclusive(&EtProcessBlockListLock);
     InsertTailList(&EtProcessBlockListHead, &Block->ListEntry);
+    PhReleaseQueuedLockExclusive(&EtProcessBlockListLock);
 }
 
 VOID EtDeleteProcessBlock(
     _In_ PET_PROCESS_BLOCK Block
     )
 {
+    PhAcquireQueuedLockExclusive(&EtProcessBlockListLock);
+    RemoveEntryList(&Block->ListEntry);
+    PhReleaseQueuedLockExclusive(&EtProcessBlockListLock);
+
     PhDeleteCircularBuffer_ULONG64(&Block->DiskReadHistory);
     PhDeleteCircularBuffer_ULONG64(&Block->DiskWriteHistory);
     PhDeleteCircularBuffer_ULONG64(&Block->NetworkSendHistory);
@@ -1481,8 +1493,6 @@ VOID EtDeleteProcessBlock(
         PhDeleteCircularBuffer_FLOAT(&Block->FramesMsUntilRenderCompleteHistory);
         PhDeleteCircularBuffer_FLOAT(&Block->FramesMsUntilDisplayedHistory);
     }
-
-    RemoveEntryList(&Block->ListEntry);
 }
 
 VOID EtInitializeNetworkBlock(

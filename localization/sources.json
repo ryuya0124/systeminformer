@@ -23,7 +23,7 @@
     },
     {
       "source": "plugins/ExtendedTools/ExtendedTools.rc",
-      "blocks": 62
+      "blocks": 63
     },
     {
       "source": "plugins/HardwareDevices/HardwareDevices.rc",
@@ -963,13 +963,18 @@
         "kind": "runtime:PhShowError"
       },
       {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1288,
+        "kind": "runtime:PhShowError"
+      },
+      {
         "source": "plugins/ExtendedTools/ssdwrite.c",
         "line": 1588,
         "kind": "runtime:PhShowError"
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 897,
+        "line": 892,
         "kind": "runtime:PhShowError"
       },
       {
@@ -4574,7 +4579,7 @@
     "Administrator privileges are required.": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 897,
+        "line": 892,
         "kind": "runtime:explicit"
       }
     ],
@@ -4676,6 +4681,13 @@
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
         "line": 1311,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "All apps": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1206,
         "kind": "runtime:explicit"
       }
     ],
@@ -4813,6 +4825,13 @@
         "source": "SystemInformer/proctree.c",
         "line": 320,
         "kind": "runtime:PhAddTreeNewColumn"
+      }
+    ],
+    "App history": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1358,
+        "kind": "runtime:PH_UI_TEXT"
       }
     ],
     "AppDomain: ": [
@@ -6406,6 +6425,13 @@
         "resource": "IDD_RAPLDEVICE_PANEL"
       }
     ],
+    "CPU time": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1216,
+        "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
     "CPU usage: ": [
       {
         "source": "SystemInformer/notifico.c",
@@ -7722,7 +7748,7 @@
     "Command": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 1068,
+        "line": 1063,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -8306,6 +8332,11 @@
         "line": 82,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OPTIONS_AGENTS"
+      },
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1060,
+        "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
@@ -9419,6 +9450,19 @@
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
+    "Delete usage history": [
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1070,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_APP_HISTORY"
+      },
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1210,
+        "kind": "runtime:explicit"
+      }
+    ],
     "Deleting a service can prevent the system from starting or functioning properly.": [
       {
         "source": "SystemInformer/actions.c",
@@ -9516,6 +9560,13 @@
         "source": "plugins/WindowExplorer/main.c",
         "line": 105,
         "kind": "runtime:PhaChoiceDialog"
+      }
+    ],
+    "Desktop app": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 881,
+        "kind": "runtime:explicit"
       }
     ],
     "Desktop heap": [
@@ -9759,7 +9810,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1084,
+        "line": 1096,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       },
@@ -9800,7 +9851,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 761,
+        "line": 756,
         "kind": "runtime:explicit"
       }
     ],
@@ -9961,11 +10012,25 @@
         "kind": "runtime:display-table"
       }
     ],
+    "Disk read": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1218,
+        "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
     "Disk reads": [
       {
         "source": "plugins/HardwareDevices/diskdetails.c",
         "line": 48,
         "kind": "runtime:explicit"
+      }
+    ],
+    "Disk write": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1219,
+        "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Disk writes": [
@@ -10596,7 +10661,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1083,
+        "line": 1095,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       },
@@ -10960,7 +11025,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 761,
+        "line": 756,
         "kind": "runtime:explicit"
       },
       {
@@ -11555,7 +11620,7 @@
     "Export CSV": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1070,
+        "line": 1082,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SSD_WRITES"
       }
@@ -15505,7 +15570,7 @@
     "Last BIOS time: N/A": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1088,
+        "line": 1100,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       },
@@ -17768,6 +17833,11 @@
         "kind": "runtime:PhAddListViewColumn"
       },
       {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1215,
+        "kind": "runtime:PhAddListViewColumn"
+      },
+      {
         "source": "plugins/ExtendedTools/disktab.c",
         "line": 311,
         "kind": "runtime:PhAddTreeNewColumn"
@@ -17819,7 +17889,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 1063,
+        "line": 1058,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -18157,6 +18227,11 @@
         "line": 618,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET"
+      },
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1217,
+        "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Network\nR: ": [
@@ -19311,9 +19386,14 @@
     "Open file location": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1085,
+        "line": 1097,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
+      },
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1059,
+        "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
@@ -20496,6 +20576,11 @@
         "source": "SystemInformer/informerwnd.c",
         "line": 3047,
         "kind": "runtime:PhAddTreeNewColumn"
+      },
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1221,
+        "kind": "runtime:PhAddListViewColumn"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
@@ -21694,7 +21779,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1086,
+        "line": 1098,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       },
@@ -21905,7 +21990,7 @@
     "Publisher": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 1064,
+        "line": 1059,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -22927,7 +23012,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1071,
+        "line": 1083,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SSD_WRITES"
       },
@@ -22971,9 +23056,20 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1087,
+        "line": 1071,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_APP_HISTORY"
+      },
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1099,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
+      },
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1211,
+        "kind": "runtime:explicit"
       }
     ],
     "Refresh a&utomatically\bF6": [
@@ -23557,6 +23653,13 @@
         "source": "plugins/HardwareDevices/deviceprops.c",
         "line": 1028,
         "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
+    "Resource usage since %s": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 907,
+        "kind": "runtime:explicit"
       }
     ],
     "Resources": [
@@ -24355,6 +24458,13 @@
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
+    "Search App history": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1359,
+        "kind": "runtime:PH_UI_TEXT"
+      }
+    ],
     "Search Assemblies (Ctrl+K)": [
       {
         "source": "plugins/DotNetTools/asmpage.c",
@@ -24433,7 +24543,7 @@
     "Search Startup": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 1180,
+        "line": 1175,
         "kind": "runtime:PH_UI_TEXT"
       }
     ],
@@ -26480,14 +26590,14 @@
     "Startup": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 1179,
+        "line": 1174,
         "kind": "runtime:PH_UI_TEXT"
       }
     ],
     "Startup Folder": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 533,
+        "line": 528,
         "kind": "runtime:explicit"
       }
     ],
@@ -26502,7 +26612,7 @@
     "Startup impact": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 1066,
+        "line": 1061,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -27713,7 +27823,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 1065,
+        "line": 1060,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -27778,7 +27888,21 @@
     "Store App": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 697,
+        "line": 692,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Store app": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 881,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Store apps only": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1207,
         "kind": "runtime:explicit"
       }
     ],
@@ -29496,6 +29620,13 @@
         "resource": "IDD_WELCOME"
       }
     ],
+    "This will permanently delete the recorded usage history.": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1285,
+        "kind": "runtime:PhShowConfirmMessage"
+      }
+    ],
     "This will uninstall System Informer from your computer. System Informer helps you monitor system resources, debug software, and detect malware.": [
       {
         "source": "tools/CustomSetupTool/resource.rc",
@@ -30293,6 +30424,11 @@
         "resource": "IDD_DISKDRIVE_PANEL"
       },
       {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1220,
+        "kind": "runtime:PhAddListViewColumn"
+      },
+      {
         "source": "plugins/ExtendedTools/firmware_cert.c",
         "line": 965,
         "kind": "runtime:PhAddListViewColumn"
@@ -30314,7 +30450,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 1067,
+        "line": 1062,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -30623,7 +30759,7 @@
     "Unable to change startup status.": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 901,
+        "line": 896,
         "kind": "runtime:explicit"
       }
     ],
@@ -30897,6 +31033,13 @@
         "source": "SystemInformer/usrlist.c",
         "line": 1348,
         "kind": "runtime:PhShowStatus"
+      }
+    ],
+    "Unable to delete app history.": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1288,
+        "kind": "runtime:explicit"
       }
     ],
     "Unable to delete firmware variable.": [
@@ -31842,6 +31985,13 @@
         "source": "SystemInformer/memedit.c",
         "line": 538,
         "kind": "runtime:PhShowStatus"
+      }
+    ],
+    "Unable to read or save app history.": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 911,
+        "kind": "runtime:explicit"
       }
     ],
     "Unable to read or save some write history.": [
@@ -35258,6 +35408,11 @@
         "source": "SystemInformer/prpgenv.c",
         "line": 1980,
         "kind": "runtime:PhShowConfirmMessage"
+      },
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1284,
+        "kind": "runtime:PhShowConfirmMessage"
       }
     ],
     "device %s": [
@@ -36017,6 +36172,13 @@
       {
         "source": "SystemInformer/actions.c",
         "line": 953,
+        "kind": "runtime:PhShowConfirmMessage"
+      }
+    ],
+    "usage history for all apps": [
+      {
+        "source": "plugins/ExtendedTools/apphistory.c",
+        "line": 1284,
         "kind": "runtime:PhShowConfirmMessage"
       }
     ],
