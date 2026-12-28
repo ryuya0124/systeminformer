@@ -229,6 +229,7 @@ VOID PhInitializeProcessTreeList(
 
     TreeNew_SetRedraw(hwnd, FALSE);
     TreeNew_SetExtendedFlags(hwnd, TN_FLAG_ITEM_DRAG_SELECT, TN_FLAG_ITEM_DRAG_SELECT);
+    TreeNew_SetExtendedFlags(hwnd, TN_FLAG_FLAT_ROWS, PhCsTaskManagerColors ? TN_FLAG_FLAT_ROWS : 0);
     TreeNew_SetCallback(hwnd, PhpProcessTreeNewCallback, NULL);
     TreeNew_SetImageList(hwnd, PhProcessSmallImageList);
     TreeNew_SetMaxId(hwnd, PHPRTLC_MAXIMUM - 1);
@@ -4170,6 +4171,19 @@ static BOOLEAN PhpHandleProcessSectionMessage(
         TreeNew_SetNodeExpanded(WindowHandle, &Header->Node, !Header->Node.Expanded);
         return TRUE;
     case TreeNewGetNodeColor:
+        {
+            PPH_TREENEW_GET_NODE_COLOR color = Parameter;
+            BOOLEAN dark;
+
+            if (!PhCsTaskManagerColors)
+                return FALSE;
+
+            // 見出しは通常行のキャッシュ無効化の対象外なので、描画時のテーマに合わせる。
+            dark = PhThemeWindowUseDarkBackground();
+            color->BackColor = dark ? RGB(24, 44, 68) : RGB(232, 243, 255);
+            color->ForeColor = dark ? RGB(135, 200, 255) : RGB(0, 90, 158);
+        }
+        return TRUE;
     case TreeNewGetNodeIcon:
     case TreeNewGetCellTooltip:
         return FALSE;
@@ -5986,6 +6000,13 @@ BOOLEAN NTAPI PhpProcessTreeNewCallback(
             PPH_TREENEW_GET_NODE_COLOR getNodeColor = Parameter1;
             PPH_PROCESS_ITEM processItem;
 
+            if (PhCsTaskManagerColors)
+            {
+                // 通常行は既定の背景を使い、保存済みのプロセス別配色は変更しない。
+                getNodeColor->Flags = TN_CACHE;
+                return TRUE;
+            }
+
             node = (PPH_PROCESS_NODE)getNodeColor->Node;
             processItem = node->ProcessItem;
 
@@ -7400,6 +7421,8 @@ VOID PhInvalidateAllProcessNodes(
     )
 {
     ULONG i;
+
+    TreeNew_SetExtendedFlags(ProcessTreeListHandle, TN_FLAG_FLAT_ROWS, PhCsTaskManagerColors ? TN_FLAG_FLAT_ROWS : 0);
 
     for (i = 0; i < ProcessNodeList->Count; i++)
     {

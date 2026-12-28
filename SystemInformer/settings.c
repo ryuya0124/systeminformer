@@ -77,7 +77,7 @@ VOID PhAddDefaultSettings(
     PhpAddIntegerSetting(SETTING_ENABLE_SHUTDOWN_CRITICAL_MENU, L"0");
     PhpAddIntegerSetting(SETTING_ENABLE_SHUTDOWN_BOOT_MENU, L"1");
     PhpAddIntegerSetting(SETTING_ENABLE_SILENT_CRASH_NOTIFY, L"0");
-    PhpAddIntegerSetting(SETTING_ENABLE_THEME_SUPPORT, L"0");
+    PhpAddIntegerSetting(SETTING_ENABLE_THEME_SUPPORT, L"1");
     PhpAddIntegerSetting(SETTING_THEME_MODE, L"0"); // PhThemeModeAutomatic
     PhpAddIntegerSetting(SETTING_ENABLE_THEME_ACRYLIC_SUPPORT, L"0");
     PhpAddIntegerSetting(SETTING_ENABLE_THEME_ACRYLIC_WINDOW_SUPPORT, L"0");
@@ -273,6 +273,7 @@ VOID PhAddDefaultSettings(
     PhpAddStringSetting(SETTING_PROGRAM_INSPECT_EXECUTABLES, L"peview.exe \"%s\"");
     PhpAddIntegerSetting(SETTING_GROUP_PROCESSES, L"1");
     PhpAddIntegerSetting(SETTING_GROUP_PROCESSES_BY_CATEGORY, L"1");
+    PhpAddIntegerSetting(SETTING_TASK_MANAGER_COLORS, L"1");
     PhpAddIntegerSetting(SETTING_PROPAGATE_CPU_USAGE, L"0");
     PhpAddIntegerSetting(SETTING_RELEASE_CHANNEL, L"0"); // PhReleaseChannel
     PhpAddStringSetting(SETTING_CLIENT_ID, L"");
@@ -555,6 +556,7 @@ VOID PhUpdateCachedSettings(
     PH_GET_INTEGER_CACHED_SETTING(HighlightingDuration);
     PH_GET_INTEGER_CACHED_SETTING(GroupProcesses);
     PH_GET_INTEGER_CACHED_SETTING(GroupProcessesByCategory);
+    PH_GET_INTEGER_CACHED_SETTING(TaskManagerColors);
     PH_GET_INTEGER_CACHED_SETTING(PropagateCpuUsage);
     PH_GET_INTEGER_CACHED_SETTING(ScrollToNewProcesses);
     PH_GET_INTEGER_CACHED_SETTING(ScrollToRemovedProcesses);

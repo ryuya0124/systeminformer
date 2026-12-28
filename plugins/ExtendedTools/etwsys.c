@@ -249,7 +249,7 @@ BOOLEAN EtpDiskSysInfoSectionCallback(
             PPH_SYSINFO_DRAW_PANEL drawPanel = Parameter1;
             PH_FORMAT format[4];
 
-            drawPanel->Title = PhCreateString(L"Disk");
+            drawPanel->Title = PhCreateString(PhTranslate(L"Disk"));
 
             // R: %s\nW: %s
             PhInitFormatS(&format[0], L"R: ");
@@ -1146,7 +1146,7 @@ BOOLEAN EtpNetworkSysInfoSectionCallback(
             PPH_SYSINFO_DRAW_PANEL drawPanel = Parameter1;
             PH_FORMAT format[4];
 
-            drawPanel->Title = PhCreateString(L"Network");
+            drawPanel->Title = PhCreateString(PhTranslate(L"Network"));
 
             // R: %s\nS: %s
             PhInitFormatS(&format[0], L"R: ");

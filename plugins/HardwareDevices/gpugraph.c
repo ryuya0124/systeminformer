@@ -1064,11 +1064,59 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
         return HANDLE_WM_CTLCOLORBTN(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     case WM_CTLCOLORDLG:
         return HANDLE_WM_CTLCOLORDLG(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
+    case WM_CTLCOLORLISTBOX:
+        return HANDLE_WM_CTLCOLORLISTBOX(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     case WM_CTLCOLORSTATIC:
         return HANDLE_WM_CTLCOLORSTATIC(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     }
 
     return FALSE;
+}
+
+static PPH_STRING GraphicsDeviceFormatPciLocation(
+    _In_ PCPH_STRINGREF Location
+    )
+{
+    static const WCHAR prefix[] = L"PCI bus %1, device %2, function %3;(";
+    SIZE_T offset = RTL_NUMBER_OF(prefix) - 1;
+    SIZE_T length = Location->Length / sizeof(WCHAR);
+    ULONG values[3];
+
+    // 未展開の PCI 書式だけを認識し、プロパティ自体は書式文字列に使わない。
+    if (Location->Length % sizeof(WCHAR) || length < offset ||
+        memcmp(Location->Buffer, prefix, offset * sizeof(WCHAR)) != 0)
+    {
+        return NULL;
+    }
+
+    for (ULONG i = 0; i < RTL_NUMBER_OF(values); i++)
+    {
+        SIZE_T start = offset;
+        ULONG value = 0;
+        WCHAR delimiter = i == 2 ? L')' : L',';
+
+        while (offset < length && Location->Buffer[offset] >= L'0' && Location->Buffer[offset] <= L'9')
+        {
+            ULONG digit = (ULONG)(Location->Buffer[offset] - L'0');
+
+            if (value > (ULONG_MAX - digit) / 10)
+                return NULL;
+
+            value = value * 10 + digit;
+            offset++;
+        }
+
+        if (offset == start || offset == length || Location->Buffer[offset] != delimiter)
+            return NULL;
+
+        values[i] = value;
+        offset++;
+    }
+
+    if (offset != length)
+        return NULL;
+
+    return PhFormatString(PhTranslate(L"PCI bus %lu, device %lu, function %lu"), values[0], values[1], values[2]);
 }
 
 static VOID GraphicsDeviceInitializeDriver(
@@ -1096,7 +1144,12 @@ static VOID GraphicsDeviceInitializeDriver(
         if (!PhIsNullOrEmptyString(driverDate))
             PhSetDialogItemText(WindowHandle, IDC_GPU_DRIVER_DATE, driverDate->Buffer);
         if (!PhIsNullOrEmptyString(location))
-            PhSetDialogItemText(WindowHandle, IDC_GPU_LOCATION, location->Buffer);
+        {
+            PPH_STRING formatted = GraphicsDeviceFormatPciLocation(&location->sr);
+
+            PhSetDialogItemText(WindowHandle, IDC_GPU_LOCATION, PhGetStringOrDefault(formatted, location->Buffer));
+            PhClearReference(&formatted);
+        }
     }
 
     PhClearReference(&driverDate);
@@ -1131,6 +1184,7 @@ INT_PTR CALLBACK GraphicsDevicePanelDialogProc(
     {
     case WM_INITDIALOG:
         {
+            PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
             PhInitializeThemeWindowGroupBoxes(WindowHandle);
 
             context->GpuPanelDedicatedUsageLabel = GetDlgItem(WindowHandle, IDC_ZDEDICATEDCURRENT_V);

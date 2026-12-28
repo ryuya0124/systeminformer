@@ -542,7 +542,7 @@ VOID NpuPropCreateGraphs(
 
     Context->MemGroupBox = PhCreateWindow(
         WC_BUTTON,
-        L"Dedicated memory",
+        PhTranslate(L"Dedicated memory"),
         WS_VISIBLE | WS_CHILD | WS_CLIPSIBLINGS | BS_GROUPBOX,
         groupRects[1].left,
         groupRects[1].top,
@@ -557,7 +557,7 @@ VOID NpuPropCreateGraphs(
 
     Context->SharedGroupBox = PhCreateWindow(
         WC_BUTTON,
-        L"Shared memory",
+        PhTranslate(L"Shared memory"),
         WS_VISIBLE | WS_CHILD | WS_CLIPSIBLINGS | BS_GROUPBOX,
         groupRects[2].left,
         groupRects[2].top,
@@ -572,7 +572,7 @@ VOID NpuPropCreateGraphs(
 
     Context->CommittedGroupBox = PhCreateWindow(
         WC_BUTTON,
-        L"Commit memory",
+        PhTranslate(L"Commit memory"),
         WS_VISIBLE | WS_CHILD | WS_CLIPSIBLINGS | BS_GROUPBOX,
         groupRects[3].left,
         groupRects[3].top,

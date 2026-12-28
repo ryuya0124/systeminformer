@@ -718,7 +718,7 @@ VOID StatusBarResetSettings(
     VOID
     );
 
-PWSTR StatusBarGetText(
+PCWSTR StatusBarGetText(
     _In_ ULONG CommandID
     );
 

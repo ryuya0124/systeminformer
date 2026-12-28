@@ -220,7 +220,7 @@ BOOLEAN EtpNpuNodesGraphMessageCallback(
                             }
                             else
                             {
-                                adapterDescription = PhCreateString(L"Unknown Adapter");
+                                adapterDescription = PhCreateString(PhTranslate(L"Unknown Adapter"));
                             }
 
                             if (!PhIsNullOrEmptyString(adapterEngineName))
@@ -363,7 +363,7 @@ VOID EtShowNpuNodesDialog(
     {
         if (!NT_SUCCESS(PhCreateThreadEx(&EtNpuNodesThreadHandle, EtpNpuNodesDialogThreadStart, ParentWindowHandle)))
         {
-            PhShowError2(ParentWindowHandle, L"Unable to create the window.", L"%s", L"");
+            PhShowError2(ParentWindowHandle, PhTranslate(L"Unable to create the window."), L"%s", L"");
             return;
         }
 

@@ -106,9 +106,9 @@ VOID DiskDeviceUpdateTitle(
     else
     {
         if (Context->DiskPathLabel)
-            PhSetWindowText(Context->DiskPathLabel, PhGetStringOrDefault(Context->DiskEntry->DiskIndexName, L"Unknown"));
+            PhSetWindowText(Context->DiskPathLabel, PhGetStringOrDefault(Context->DiskEntry->DiskIndexName, PhTranslate(L"Unknown")));
         if (Context->DiskNameLabel)
-            PhSetWindowText(Context->DiskNameLabel, PhGetStringOrDefault(Context->DiskEntry->DiskName, L"Unknown"));
+            PhSetWindowText(Context->DiskNameLabel, PhGetStringOrDefault(Context->DiskEntry->DiskName, PhTranslate(L"Unknown")));
     }
 }
 
@@ -157,7 +157,7 @@ static VOID DiskDeviceInitializeHardware(
     HANDLE deviceHandle;
     ULONG deviceNumber = Entry->DiskIndex;
     PPH_STRING capacity = NULL;
-    PCWSTR type = L"Disk";
+    PCWSTR type = PhTranslate(L"Disk");
     PCWSTR systemDisk;
     PCWSTR pageFile;
 
@@ -181,7 +181,7 @@ static VOID DiskDeviceInitializeHardware(
     DiskDriveQueryVolumeUsage(deviceNumber, &systemDisk, &pageFile);
 
     // 静的な情報はコントロールに保持し、統計の更新時には再取得しない。
-    PhSetDialogItemText(WindowHandle, IDC_DISK_CAPACITY, PhIsNullOrEmptyString(capacity) ? L"N/A" : capacity->Buffer);
+    PhSetDialogItemText(WindowHandle, IDC_DISK_CAPACITY, PhIsNullOrEmptyString(capacity) ? PhTranslate(L"N/A") : capacity->Buffer);
     PhSetDialogItemText(WindowHandle, IDC_DISK_TYPE, type);
     PhSetDialogItemText(WindowHandle, IDC_DISK_SYSTEM, systemDisk);
     PhSetDialogItemText(WindowHandle, IDC_DISK_PAGEFILE, pageFile);
@@ -215,7 +215,9 @@ INT_PTR CALLBACK DiskDevicePanelDialogProc(
     {
     case WM_INITDIALOG:
         {
+            PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
             PhInitializeThemeWindowGroupBoxes(WindowHandle);
+
             context->DiskDevicePanelReadLabel = GetDlgItem(WindowHandle, IDC_STAT_BREAD);
             context->DiskDevicePanelWriteLabel = GetDlgItem(WindowHandle, IDC_STAT_BWRITE);
             context->DiskDevicePanelTotalLabel = GetDlgItem(WindowHandle, IDC_STAT_BTOTAL);
@@ -255,7 +257,11 @@ VOID DiskDeviceUpdateDialogDpi(
     _In_ PDV_DISK_SYSINFO_CONTEXT Context
     )
 {
-    Context->GraphPadding = PhScaleToDisplay(RAPL_GRAPH_PADDING, Context->SysinfoSection->Parameters->WindowDpi);
+    PPH_SYSINFO_PARAMETERS parameters = Context->SysinfoSection->Parameters;
+
+    Context->GraphPadding = PhScaleToDisplay(RAPL_GRAPH_PADDING, parameters->WindowDpi);
+    SetWindowFont(Context->LabelReadHandle, parameters->Font, FALSE);
+    SetWindowFont(Context->LabelWriteHandle, parameters->Font, FALSE);
 }
 
 VOID DiskDeviceGetGraphRects(
@@ -265,8 +271,8 @@ VOID DiskDeviceGetGraphRects(
     )
 {
     RECT clientRect;
-    RECT labelRect;
     RECT marginRect;
+    LONG labelHeight = Context->SysinfoSection->Parameters->FontHeight;
     LONG graphWidth;
     LONG graphHeight;
     LONG graphPadding;
@@ -276,18 +282,17 @@ VOID DiskDeviceGetGraphRects(
     graphPadding = Context->GraphPadding;
 
     PhGetClientRect(Context->WindowHandle, &clientRect);
-    PhGetClientRect(Context->LabelWriteHandle, &labelRect);
-    graphWidth = clientRect.right - marginRect.left - marginRect.right;
-    graphHeight = (clientRect.bottom - marginRect.top - marginRect.bottom - labelRect.bottom * 2 - graphPadding * 3) / 2;
+    graphWidth = max(0, clientRect.right - marginRect.left - marginRect.right);
+    graphHeight = max(0, clientRect.bottom - marginRect.top - marginRect.bottom - labelHeight * 2 - graphPadding * 3) / 2;
     y = marginRect.top;
 
     for (ULONG i = 0; i < 2; i++)
     {
         LabelRects[i].left = marginRect.left;
         LabelRects[i].top = y;
-        LabelRects[i].right = marginRect.left + labelRect.right;
-        LabelRects[i].bottom = y + labelRect.bottom;
-        y += labelRect.bottom + graphPadding;
+        LabelRects[i].right = marginRect.left + graphWidth;
+        LabelRects[i].bottom = y + labelHeight;
+        y += labelHeight + graphPadding;
 
         GraphRects[i].left = marginRect.left;
         GraphRects[i].top = y;
@@ -304,9 +309,6 @@ VOID DiskDeviceCreateGraphs(
     PH_GRAPH_CREATEPARAMS graphCreateParams;
     RECT labelRects[2];
     RECT graphRects[2];
-
-    Context->LabelReadHandle = GetDlgItem(Context->WindowHandle, IDC_UP_L);
-    Context->LabelWriteHandle = GetDlgItem(Context->WindowHandle, IDC_DOWN_L);
 
     DiskDeviceGetGraphRects(Context, labelRects, graphRects);
 
@@ -385,9 +387,9 @@ VOID DiskDeviceLayoutGraphs(
         NULL,
         labelRects[0].left,
         labelRects[0].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
+        labelRects[0].right - labelRects[0].left,
+        labelRects[0].bottom - labelRects[0].top,
+        SWP_NOACTIVATE | SWP_NOZORDER
         );
     deferHandle = DeferWindowPos(
         deferHandle,
@@ -406,9 +408,9 @@ VOID DiskDeviceLayoutGraphs(
         NULL,
         labelRects[1].left,
         labelRects[1].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
+        labelRects[1].right - labelRects[1].left,
+        labelRects[1].bottom - labelRects[1].top,
+        SWP_NOACTIVATE | SWP_NOZORDER
         );
     deferHandle = DeferWindowPos(
         deferHandle,
@@ -658,6 +660,8 @@ INT_PTR CALLBACK DiskDeviceDialogProc(
             context->WindowHandle = WindowHandle;
             context->DiskPathLabel = GetDlgItem(WindowHandle, IDC_TITLE);
             context->DiskNameLabel = GetDlgItem(WindowHandle, IDC_DEVICENAME);
+            context->LabelReadHandle = GetDlgItem(WindowHandle, IDC_UP_L);
+            context->LabelWriteHandle = GetDlgItem(WindowHandle, IDC_DOWN_L);
 
             PhInitializeLayoutManager(&context->LayoutManager, WindowHandle);
             PhAddLayoutItem(&context->LayoutManager, context->DiskPathLabel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
@@ -665,8 +669,7 @@ INT_PTR CALLBACK DiskDeviceDialogProc(
 
             SetWindowFont(context->DiskPathLabel, context->SysinfoSection->Parameters->LargeFont, FALSE);
             SetWindowFont(context->DiskNameLabel, context->SysinfoSection->Parameters->MediumFont, FALSE);
-            PhSetWindowText(context->DiskPathLabel, PhGetStringOrDefault(context->DiskEntry->DiskIndexName, L"Unknown"));
-            PhSetWindowText(context->DiskNameLabel, PhGetStringOrDefault(context->DiskEntry->DiskName, L"Unknown"));
+            DiskDeviceUpdateTitle(context);
 
             context->PanelWindowHandle = HardwareDeviceCreatePanel(
                 &context->LayoutManager,
@@ -679,10 +682,12 @@ INT_PTR CALLBACK DiskDeviceDialogProc(
             PhGetMarginDpiValue(&context->GraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
             DiskDeviceUpdateDialogDpi(context);
-            DiskDeviceUpdateTitle(context);
             DiskDeviceCreateGraphs(context);
+            DiskDeviceLayoutGraphs(context);
             DiskDeviceUpdateGraphs(context);
             DiskDeviceUpdatePanel(context);
+
+            PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
         }
         break;
     case WM_DESTROY:

@@ -757,7 +757,8 @@
       ]
     },
     "EnableThemeSupport": {
-      "description": "Boolean-like flag stored as '0' or '1'.\n\nSetting: Enables support for custom themes (e.g. Dark Mode).",
+      "description": "Enables application themes. By default, Automatic mode (ThemeMode 0) follows the Windows light or dark app setting from startup.",
+      "default": "1",
       "anyOf": [
         {
           "type": "string",
@@ -2830,6 +2831,22 @@
     },
     "GroupProcessesByCategory": {
       "description": "Groups process rows into Apps, Background processes and Windows processes. With GroupProcesses enabled, each group appears once and a visible app window in any member puts the group in Apps.",
+      "default": "1",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "TaskManagerColors": {
+      "description": "Uses a flat process list with blue category headers and selection highlights. Turn off Task Manager blue style under View > Processes to restore the configured process colors.",
       "default": "1",
       "anyOf": [
         {

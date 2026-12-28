@@ -19,7 +19,7 @@ static BOOLEAN DiskTreeNewCreated = FALSE;
 static HWND DiskTreeNewHandle = NULL;
 static ULONG DiskTreeNewSortColumn = 0;
 static PH_SORT_ORDER DiskTreeNewSortOrder = NoSortOrder;
-static CONST PH_STRINGREF DiskPageText = PH_STRINGREF_INIT(L"Disk");
+static CONST PH_STRINGREF DiskPageText = PH_STRINGREF_INIT(PH_UI_TEXT(L"Disk"));
 static CONST PH_STRINGREF DiskBannerText = PH_STRINGREF_INIT(L"Search Disk");
 static CONST PH_STRINGREF DiskTreeEmptyText = PH_STRINGREF_INIT(L"Disk monitoring requires System Informer to be restarted with administrative privileges.");
 static PPH_STRING DiskTreeErrorText = NULL;
@@ -148,7 +148,7 @@ BOOLEAN EtpDiskPageCallback(
                     {
                         DiskTreeErrorText = PhFormatString(
                             L"%s %s (%lu)",
-                            L"Unable to start the kernel event tracing session: ",
+                            PhTranslate(L"Unable to start the kernel event tracing session: "),
                             statusMessage->Buffer,
                             EtEtwStatus
                             );
@@ -158,7 +158,7 @@ BOOLEAN EtpDiskPageCallback(
                     {
                         DiskTreeErrorText = PhFormatString(
                             L"%s (%lu)",
-                            L"Unable to start the kernel event tracing session: ",
+                            PhTranslate(L"Unable to start the kernel event tracing session: "),
                             EtEtwStatus
                             );
                     }
@@ -945,22 +945,22 @@ BOOLEAN NTAPI EtpDiskTreeNewCallback(
                 switch (diskItem->IoPriority)
                 {
                 case IoPriorityVeryLow:
-                    PhInitializeStringRef(&getCellText->Text, L"Very Low");
+                    PhInitializeStringRef(&getCellText->Text, PhTranslate(L"Very Low"));
                     break;
                 case IoPriorityLow:
-                    PhInitializeStringRef(&getCellText->Text, L"Low");
+                    PhInitializeStringRef(&getCellText->Text, PhTranslate(L"Low"));
                     break;
                 case IoPriorityNormal:
-                    PhInitializeStringRef(&getCellText->Text, L"Normal");
+                    PhInitializeStringRef(&getCellText->Text, PhTranslate(L"Normal"));
                     break;
                 case IoPriorityHigh:
-                    PhInitializeStringRef(&getCellText->Text, L"High");
+                    PhInitializeStringRef(&getCellText->Text, PhTranslate(L"High"));
                     break;
                 case IoPriorityCritical:
-                    PhInitializeStringRef(&getCellText->Text, L"Critical");
+                    PhInitializeStringRef(&getCellText->Text, PhTranslate(L"Critical"));
                     break;
                 default:
-                    PhInitializeStringRef(&getCellText->Text, L"Unknown");
+                    PhInitializeStringRef(&getCellText->Text, PhTranslate(L"Unknown"));
                     break;
                 }
                 break;
@@ -1327,7 +1327,7 @@ VOID EtHandleDiskCommand(
                 }
                 else
                 {
-                    PhShowError2(WindowHandle, L"Unable to select the process.", L"%s", L"The process does not exist.");
+                    PhShowError2(WindowHandle, PhTranslate(L"Unable to select the process."), L"%s", PhTranslate(L"The process does not exist."));
                 }
 
                 PhDereferenceObject(diskItem);
@@ -1387,7 +1387,7 @@ VOID EtHandleDiskCommand(
                         SETTING_PROGRAM_INSPECT_EXECUTABLES,
                         fileName->Buffer,
                         FALSE,
-                        L"Make sure the PE Viewer executable file is present."
+                        PhTranslate(L"Make sure the PE Viewer executable file is present.")
                         );
                 }
 
@@ -1456,7 +1456,7 @@ VOID EtpInitializeDiskMenu(
             {
                 if (item = PhFindEMenuItem(Menu, 0, NULL, ID_DISK_GOTOPROCESS))
                 {
-                    item->Text = L"Process Properties";
+                    item->Text = (PWSTR)PhTranslate(L"Process Properties");
                     item->Flags &= ~PH_EMENU_TEXT_OWNED;
                 }
             }

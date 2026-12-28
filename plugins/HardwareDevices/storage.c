@@ -475,7 +475,7 @@ PCWSTR DiskDriveQueryType(
         return penalty.IncursSeekPenalty ? L"HDD" : L"SSD";
     }
 
-    return L"Disk";
+    return PhTranslate(L"Disk");
 }
 
 static BOOLEAN DiskDriveCheckVolume(
@@ -604,21 +604,24 @@ VOID DiskDriveQueryVolumeUsage(
     PH_STRINGREF systemRoot;
     PVOID pagefiles = NULL;
     BOOLEAN matches;
+    PCWSTR yes = PhTranslate(L"Yes");
+    PCWSTR no = PhTranslate(L"No");
+    PCWSTR unavailable = PhTranslate(L"N/A");
 
-    *SystemDisk = L"N/A";
-    *PageFile = L"N/A";
+    *SystemDisk = unavailable;
+    *PageFile = unavailable;
 
     if (DeviceNumber == ULONG_MAX)
         return;
 
     PhGetSystemRoot(&systemRoot);
     if (DiskDriveCheckPath(&systemRoot, DeviceNumber, &matches))
-        *SystemDisk = matches ? L"Yes" : L"No";
+        *SystemDisk = matches ? yes : no;
 
     // SystemPageFileInformation の取得はパネル作成時だけ行う。
     if (NT_SUCCESS(PhEnumPagefiles(&pagefiles)) && pagefiles)
     {
-        *PageFile = L"No";
+        *PageFile = no;
 
         for (PSYSTEM_PAGEFILE_INFORMATION page = PH_FIRST_PAGEFILE(pagefiles); page; page = PH_NEXT_PAGEFILE(page))
         {
@@ -627,11 +630,11 @@ VOID DiskDriveQueryVolumeUsage(
             PhUnicodeStringToStringRef(&page->PageFileName, &path);
             if (!DiskDriveCheckPath(&path, DeviceNumber, &matches))
             {
-                *PageFile = L"N/A";
+                *PageFile = unavailable;
             }
             else if (matches)
             {
-                *PageFile = L"Yes";
+                *PageFile = yes;
                 break;
             }
         }

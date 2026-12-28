@@ -871,7 +871,17 @@ VOID PhMwpOnSettingChange(
         // The user toggled the Windows light/dark preference. In Automatic mode
         // re-theme all open windows live to match.
         if (PhEnableThemeSupport && PhGetIntegerSetting(SETTING_THEME_MODE) == PhThemeModeAutomatic)
+        {
+            HMENU menuHandle = GetMenu(WindowHandle);
+
             PhApplyThemeMode(PhThemeModeAutomatic, WindowHandle);
+
+            // パレットの切り替えで背景ブラシが作り直されるので、既存のメニューにも反映する。
+            if (menuHandle)
+                PhInitializeWindowThemeMainMenu(menuHandle);
+
+            RedrawWindow(WindowHandle, NULL, NULL, RDW_INVALIDATE | RDW_FRAME | RDW_ALLCHILDREN);
+        }
     }
 
     //if (Action == SPI_SETNONCLIENTMETRICS && Metric && PhEqualStringZ(Metric, L"WindowMetrics", TRUE))
@@ -1461,6 +1471,12 @@ VOID PhMwpOnCommand(
         {
             PH_SET_INTEGER_CACHED_SETTING(GroupProcessesByCategory, !PhCsGroupProcessesByCategory);
             PhReloadSettingsProcessTreeList();
+        }
+        break;
+    case ID_VIEW_TASKMANAGERCOLORS:
+        {
+            PH_SET_INTEGER_CACHED_SETTING(TaskManagerColors, !PhCsTaskManagerColors);
+            PhInvalidateAllProcessNodes();
         }
         break;
     case ID_VIEW_SORTCHILDPROCESSES:

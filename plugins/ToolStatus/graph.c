@@ -122,7 +122,7 @@ VOID ToolbarGraphsInitialize(
     ToolbarRegisterGraph(
         PluginInstance,
         1,
-        L"CPU history",
+        PH_UI_TEXT(L"CPU history"),
         0,
         NULL,
         CpuHistoryGraphMessageCallback
@@ -131,7 +131,7 @@ VOID ToolbarGraphsInitialize(
     ToolbarRegisterGraph(
         PluginInstance,
         2,
-        L"Physical memory history",
+        PH_UI_TEXT(L"Physical memory history"),
         0,
         NULL,
         PhysicalHistoryGraphMessageCallback
@@ -140,7 +140,7 @@ VOID ToolbarGraphsInitialize(
     ToolbarRegisterGraph(
         PluginInstance,
         3,
-        L"Commit charge history",
+        PH_UI_TEXT(L"Commit charge history"),
         0,
         NULL,
         CommitHistoryGraphMessageCallback
@@ -149,7 +149,7 @@ VOID ToolbarGraphsInitialize(
     ToolbarRegisterGraph(
         PluginInstance,
         4,
-        L"I/O history",
+        PH_UI_TEXT(L"I/O history"),
         0,
         NULL,
         IoHistoryGraphMessageCallback
@@ -503,7 +503,7 @@ VOID ToolbarGraphCreateMenu(
         PPH_EMENU menuItem;
 
         graph = PhpToolbarGraphList->Items[i];
-        menuItem = PhCreateEMenuItem(0, MenuId, graph->Text, NULL, graph);
+        menuItem = PhCreateEMenuItem(0, MenuId, PhTranslate(graph->Text), NULL, graph);
 
         if (FlagOn(graph->Flags, TOOLSTATUS_GRAPH_ENABLED))
         {
@@ -514,7 +514,7 @@ VOID ToolbarGraphCreateMenu(
         {
             PPH_STRING newText;
 
-            newText = PhaConcatStrings2(graph->Text, L" (Unavailable)");
+            newText = PhaFormatString(PhTranslate(L"%s (Unavailable)"), menuItem->Text);
             PhModifyEMenuItem(menuItem, PH_EMENU_MODIFY_TEXT, PH_EMENU_TEXT_OWNED,
                 PhAllocateCopy(newText->Buffer, newText->Length + sizeof(UNICODE_NULL)), NULL);
         }
@@ -534,7 +534,7 @@ VOID ToolbarGraphCreatePluginMenu(
         PPH_EMENU menuItem;
 
         graph = PhpToolbarGraphList->Items[i];
-        menuItem = PhPluginCreateEMenuItem(PluginInstance, 0, MenuId, graph->Text, graph);
+        menuItem = PhPluginCreateEMenuItem(PluginInstance, 0, MenuId, PhTranslate(graph->Text), graph);
 
         if (FlagOn(graph->Flags, TOOLSTATUS_GRAPH_ENABLED))
         {
@@ -545,7 +545,7 @@ VOID ToolbarGraphCreatePluginMenu(
         {
             PPH_STRING newText;
 
-            newText = PhaConcatStrings2(graph->Text, L" (Unavailable)");
+            newText = PhaFormatString(PhTranslate(L"%s (Unavailable)"), menuItem->Text);
             PhModifyEMenuItem(menuItem, PH_EMENU_MODIFY_TEXT, PH_EMENU_TEXT_OWNED,
                 PhAllocateCopy(newText->Buffer, newText->Length + sizeof(UNICODE_NULL)), NULL);
         }

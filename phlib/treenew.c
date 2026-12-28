@@ -176,6 +176,26 @@ BOOLEAN PhpTnpInvalidateRows(
     return TRUE;
 }
 
+static VOID PhpTnpSetFocusNode(
+    _In_ PPH_TREENEW_CONTEXT Context,
+    _In_opt_ PPH_TREENEW_NODE Node
+    )
+{
+    PPH_TREENEW_NODE previous = Context->FocusNode;
+
+    Context->FocusNode = Node;
+
+    // Ctrl + 矢印キーなど、選択状態を変えずにフォーカスだけが移る場合も再描画する。
+    if ((Context->ExtendedFlags & TN_FLAG_FLAT_ROWS) && Context->HasFocus &&
+        !Context->SuspendUpdateStructure && previous != Node)
+    {
+        if (previous && !previous->Selected)
+            PhpTnpInvalidateRows(Context, previous->Index, previous->Index);
+        if (Node && !Node->Selected)
+            PhpTnpInvalidateRows(Context, Node->Index, Node->Index);
+    }
+}
+
 VOID PhpTnpInvalidateSelectedRows(
     _In_ PPH_TREENEW_CONTEXT Context
     )
@@ -191,6 +211,9 @@ VOID PhpTnpInvalidateSelectedRows(
         PhpTnpInvalidateContent(Context);
         return;
     }
+
+    if ((Context->ExtendedFlags & TN_FLAG_FLAT_ROWS) && Context->FocusNode && !Context->FocusNode->Selected)
+        PhpTnpInvalidateRows(Context, Context->FocusNode->Index, Context->FocusNode->Index);
 
 #if defined(PH_TREENEW_OPTIMIZE_SPARSE_SELECTION)
 
@@ -509,7 +532,6 @@ LRESULT CALLBACK PhTnpWndProc(
         {
             context->HasFocus = TRUE;
 
-            // Only selected rows change appearance with the focus state. (dmex)
             PhpTnpInvalidateSelectedRows(context);
         }
         return 0;
@@ -523,7 +545,6 @@ LRESULT CALLBACK PhTnpWndProc(
             // Immediately hide tooltip on focus loss.
             PhTnpPopTooltip(context);
 
-            // Only selected rows change appearance with the focus state. (dmex)
             PhpTnpInvalidateSelectedRows(context);
         }
         return 0;
@@ -1706,7 +1727,7 @@ VOID PhTnpOnXxxButtonXxx(
         if (hitTest.Flags & TN_HIT_ITEM)
         {
             allowDragSelect = FALSE;
-            Context->FocusNode = hitTest.Node;
+            PhpTnpSetFocusNode(Context, hitTest.Node);
 
             if (Context->ExtendedFlags & TN_FLAG_ITEM_DRAG_SELECT)
             {
@@ -2991,7 +3012,7 @@ LRESULT PhTnpOnUserMessage(
     case TNM_GETFIRSTCOLUMN:
         return (LRESULT)Context->FirstColumn;
     case TNM_SETFOCUSNODE:
-        Context->FocusNode = (PPH_TREENEW_NODE)LParam;
+        PhpTnpSetFocusNode(Context, (PPH_TREENEW_NODE)LParam);
         return TRUE;
     case TNM_SETMARKNODE:
         Context->MarkNodeIndex = ((PPH_TREENEW_NODE)LParam)->Index;
@@ -3215,7 +3236,7 @@ LRESULT PhTnpOnUserMessage(
 
             SetFocus(WindowHandle);
 
-            Context->FocusNode = node; // TNM_SETFOCUSNODE
+            PhpTnpSetFocusNode(Context, node);
             Context->MarkNodeIndex = node->Index; // TNM_SETMARKNODE
             PhTnpOnUserMessage(WindowHandle, Context, TNM_DESELECTRANGE, 0, -1);
             PhTnpOnUserMessage(WindowHandle, Context, TNM_SELECTRANGE, node->Index, node->Index);
@@ -3243,7 +3264,7 @@ LRESULT PhTnpOnUserMessage(
                 {
                     SetFocus(WindowHandle);
 
-                    Context->FocusNode = node; // TNM_SETFOCUSNODE
+                    PhpTnpSetFocusNode(Context, node);
                     Context->MarkNodeIndex = node->Index; // TNM_SETMARKNODE
                     PhTnpOnUserMessage(WindowHandle, Context, TNM_DESELECTRANGE, 0, -1);
                     PhTnpOnUserMessage(WindowHandle, Context, TNM_SELECTRANGE, node->Index, node->Index);
@@ -6700,7 +6721,7 @@ BOOLEAN PhTnpProcessFocusKey(
     controlKey = GetKeyState(VK_CONTROL) < 0;
     shiftKey = GetKeyState(VK_SHIFT) < 0;
 
-    Context->FocusNode = Context->FlatList->Items[index];
+    PhpTnpSetFocusNode(Context, Context->FlatList->Items[index]);
     PhTnpSetHotNode(Context, Context->FocusNode, FALSE);
 
     if (shiftKey && Context->MarkNodeIndex != ULONG_MAX)
@@ -6844,7 +6865,7 @@ BOOLEAN PhTnpProcessNodeKey(
 
                     if (newNode->Level == targetLevel)
                     {
-                        Context->FocusNode = newNode;
+                        PhpTnpSetFocusNode(Context, newNode);
                         Context->MarkNodeIndex = newNode->Index;
                         PhTnpEnsureVisibleNode(Context, i);
                         PhTnpSetHotNode(Context, newNode, FALSE);
@@ -6882,7 +6903,7 @@ BOOLEAN PhTnpProcessNodeKey(
 
                         if (newNode->Level == Context->FocusNode->Level + 1)
                         {
-                            Context->FocusNode = newNode;
+                            PhpTnpSetFocusNode(Context, newNode);
                             Context->MarkNodeIndex = newNode->Index;
                             PhTnpEnsureVisibleNode(Context, Context->FocusNode->Index);
                             PhTnpSetHotNode(Context, newNode, FALSE);
@@ -7069,7 +7090,7 @@ VOID PhTnpProcessSearchKey(
         return;
 
     foundNode = Context->FlatList->Items[searchEvent.FoundIndex];
-    Context->FocusNode = foundNode;
+    PhpTnpSetFocusNode(Context, foundNode);
     PhTnpEnsureVisibleNode(Context, searchEvent.FoundIndex);
     PhTnpSetHotNode(Context, foundNode, FALSE);
     PhTnpSelectRange(Context, searchEvent.FoundIndex, searchEvent.FoundIndex, TN_SELECT_RESET, &changedStart, &changedEnd);
@@ -7676,6 +7697,38 @@ VOID PhTnpDestroyBufferedContext(
     }
 }
 
+// 選択色と明示的な行色はそのまま描画し、通常行と一時的な状態色には従来の描画を使う。
+static BOOLEAN PhpTnpApplyFlatRowColors(
+    _In_ PPH_TREENEW_CONTEXT Context,
+    _Inout_ PPH_TREENEW_NODE Node
+    )
+{
+    BOOLEAN dark;
+    BOOLEAN focused;
+
+    if (!(Context->ExtendedFlags & TN_FLAG_FLAT_ROWS))
+        return FALSE;
+
+    focused = Context->HasFocus && Context->FocusNode == Node && !Node->Unselectable;
+
+    if (!Node->Selected && !focused)
+        return !Node->UseTempBackColor && Node->s.DrawBackColor != Context->DefaultBackColor;
+
+    dark = Context->ThemeSupport && PhThemeWindowUseDarkBackground();
+
+    if (Node->Selected && Context->HasFocus)
+    {
+        Node->s.DrawBackColor = dark ? RGB(0, 96, 176) : GetSysColor(COLOR_HIGHLIGHT);
+        Node->s.DrawForeColor = dark ? RGB(255, 255, 255) : GetSysColor(COLOR_HIGHLIGHTTEXT);
+    }
+    else
+    {
+        Node->s.DrawBackColor = dark ? RGB(20, 44, 72) : RGB(228, 242, 255);
+        Node->s.DrawForeColor = dark ? RGB(255, 255, 255) : RGB(0, 0, 0);
+    }
+
+    return TRUE;
+}
 
 /**
  * Paints the tree view control.
@@ -7759,7 +7812,9 @@ VOID PhTnpPaint(
     // The bar is a theme accent rather than a row color, so the palette accent wins over the
     // custom row colors. PhThemeWindowHighlightColor is a grey and doesn't show up here. (dmex)
 
-    if (Context->ThemeSupport)
+    if (Context->ExtendedFlags & TN_FLAG_FLAT_ROWS)
+        selectionBarColor = Context->ThemeSupport && PhThemeWindowUseDarkBackground() ? RGB(96, 186, 255) : GetSysColor(COLOR_HOTLIGHT);
+    else if (Context->ThemeSupport)
         selectionBarColor = PhThemeWindowFocusBorderColor;
     else if (Context->CustomColors)
         selectionBarColor = Context->CustomFocusColor;
@@ -7821,6 +7876,8 @@ VOID PhTnpPaint(
 
     for (i = firstRowToUpdate; i <= lastRowToUpdate; i++)
     {
+        BOOLEAN flatRow;
+
         node = Context->FlatList->Items[i];
 
         // PaintRect is only the bounding box of the update region. When rows are invalidated in
@@ -7837,8 +7894,15 @@ VOID PhTnpPaint(
         // Prepare the row for drawing.
 
         PhTnpPrepareRowForDraw(Context, hdc, node);
+        flatRow = PhpTnpApplyFlatRowColors(Context, node);
 
-        if (Context->ThemeSupport)
+        if (flatRow)
+        {
+            SetTextColor(hdc, node->s.DrawForeColor);
+            SetDCBrushColor(hdc, node->s.DrawBackColor);
+            FillRect(hdc, &rowRect, PhGetStockBrush(DC_BRUSH));
+        }
+        else if (Context->ThemeSupport)
         {
             SetTextColor(hdc, PhThemeWindowTextColor);
 
@@ -7910,7 +7974,7 @@ VOID PhTnpPaint(
             }
         }
 
-        if (!Context->CustomColors && Context->ThemeHasItemBackground)
+        if (!flatRow && !Context->CustomColors && Context->ThemeHasItemBackground)
         {
             INT stateId;
 

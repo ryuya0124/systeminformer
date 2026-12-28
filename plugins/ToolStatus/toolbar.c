@@ -1116,30 +1116,30 @@ PCWSTR ToolbarGetText(
     switch (CommandID)
     {
     case PHAPP_ID_VIEW_REFRESH:
-        return L"Refresh";
+        return PhTranslate(L"Refresh");
     case PHAPP_ID_HACKER_OPTIONS:
-        return L"Options";
+        return PhTranslate(L"Options");
     case PHAPP_ID_HACKER_FINDHANDLESORDLLS:
-        return L"Find handles or DLLs";
+        return PhTranslate(L"Find handles or DLLs");
     case PHAPP_ID_VIEW_SYSTEMINFORMATION:
-        return L"System information";
+        return PhTranslate(L"System information");
     case TIDC_FINDWINDOW:
-        return L"Find window";
+        return PhTranslate(L"Find window");
     case TIDC_FINDWINDOWTHREAD:
-        return L"Find window and thread";
+        return PhTranslate(L"Find window and thread");
     case TIDC_FINDWINDOWKILL:
-        return L"Find window and kill";
+        return PhTranslate(L"Find window and kill");
     case PHAPP_ID_VIEW_ALWAYSONTOP:
-        return L"Always on top";
+        return PhTranslate(L"Always on top");
     case TIDC_POWERMENUDROPDOWN:
-        return L"Computer";
+        return PhTranslate(L"Computer");
     case PHAPP_ID_HACKER_SHOWDETAILSFORALLPROCESSES:
-        return L"Show details for all processes";
+        return PhTranslate(L"Show details for all processes");
     case TIDC_FINDDIALOG:
-        return L"Find";
+        return PhTranslate(L"Find");
     }
 
-    return L"ERROR";
+    return PhTranslate(L"ERROR");
 }
 
 /**

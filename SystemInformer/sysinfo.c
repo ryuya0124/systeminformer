@@ -1772,6 +1772,7 @@ VOID PhSipDrawRestoreSummaryPanel(
     _In_ PDRAWITEMSTRUCT DrawItemStruct
     )
 {
+    PCWSTR backText = PhTranslate(L"Back");
     HDC bufferDc;
     HBITMAP bufferBitmap;
     HBITMAP oldBufferBitmap;
@@ -1830,8 +1831,12 @@ VOID PhSipDrawRestoreSummaryPanel(
         }
     }
 
+    // 旧カタログにはウィザード用の「< &Back」しかないため、単独の訳がない場合に補う。
+    if (PRIMARYLANGID(PhGetUILanguageId()) == LANG_JAPANESE && PhEqualStringZ(backText, L"Back", FALSE))
+        backText = L"戻る";
+
     SelectFont(bufferDc, CurrentParameters.MediumFont);
-    DrawText(bufferDc, L"Back", 4, &bufferRect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    DrawText(bufferDc, backText, (INT)PhCountStringZ(backText), &bufferRect, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
     BitBlt(
         DrawItemStruct->hDC,

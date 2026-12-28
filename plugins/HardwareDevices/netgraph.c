@@ -27,6 +27,7 @@ static VOID NetworkDeviceUpdateConnection(
     )
 {
     DV_NETADAPTER_CONNECTION connection;
+    PCWSTR unavailable;
 
     // 初回とリンク状態の変化時だけ接続情報を取得し、次の変化まで表示を保持する。
     if (Context->ConnectionInitialized && Context->ConnectionState == MediaState)
@@ -36,9 +37,10 @@ static VOID NetworkDeviceUpdateConnection(
     Context->ConnectionInitialized = TRUE;
     NetworkAdapterQueryConnection(&Context->AdapterEntry->AdapterId, MediaState, &connection);
 
-    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_TYPE, PhGetStringOrDefault(connection.Type, L"N/A"));
-    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_IPV4, connection.Ipv4Address[0] ? connection.Ipv4Address : L"N/A");
-    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_IPV6, connection.Ipv6Address[0] ? connection.Ipv6Address : L"N/A");
+    unavailable = PhTranslate(L"N/A");
+    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_TYPE, PhGetStringOrDefault(connection.Type, unavailable));
+    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_IPV4, connection.Ipv4Address[0] ? connection.Ipv4Address : unavailable);
+    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_IPV6, connection.Ipv6Address[0] ? connection.Ipv6Address : unavailable);
     PhClearReference(&connection.Type);
 }
 
@@ -156,7 +158,7 @@ static VOID NetworkDeviceUpdateConnection(
      else
      {
          PhSetWindowText(Context->NetAdapterPanelStateLabel, PhTranslate(L"Disconnected"));
-         PhSetWindowText(Context->NetAdapterPanelSpeedLabel, L"N/A");
+         PhSetWindowText(Context->NetAdapterPanelSpeedLabel, PhTranslate(L"N/A"));
      }
  
      //PhInitFormatSR(&format[0], PH_AUTO_T(PH_STRING, NetAdapterFormatBitratePrefix((Context->AdapterEntry->CurrentNetworkReceive + Context->AdapterEntry->CurrentNetworkSend) * BITS_IN_ONE_BYTE))->sr);
@@ -202,7 +204,9 @@ INT_PTR CALLBACK NetworkDevicePanelDialogProc(
     {
     case WM_INITDIALOG:
         {
+            PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
             PhInitializeThemeWindowGroupBoxes(WindowHandle);
+
             context->NetAdapterPanelSentLabel = GetDlgItem(WindowHandle, IDC_STAT_BSENT);
             context->NetAdapterPanelReceivedLabel = GetDlgItem(WindowHandle, IDC_STAT_BRECEIVED);
             context->NetAdapterPanelTotalLabel = GetDlgItem(WindowHandle, IDC_STAT_BTOTAL);
@@ -242,7 +246,11 @@ VOID NetworkDeviceInitializeDialogDpi(
     _In_ PDV_NETADAPTER_SYSINFO_CONTEXT Context
     )
 {
-    Context->GraphPadding = PhScaleToDisplay(RAPL_GRAPH_PADDING, Context->SysinfoSection->Parameters->WindowDpi);
+    PPH_SYSINFO_PARAMETERS parameters = Context->SysinfoSection->Parameters;
+
+    Context->GraphPadding = PhScaleToDisplay(RAPL_GRAPH_PADDING, parameters->WindowDpi);
+    SetWindowFont(Context->LabelSendHandle, parameters->Font, FALSE);
+    SetWindowFont(Context->LabelReceiveHandle, parameters->Font, FALSE);
 }
 
 VOID NetworkDeviceGetGraphRects(
@@ -252,8 +260,8 @@ VOID NetworkDeviceGetGraphRects(
     )
 {
     RECT clientRect;
-    RECT labelRect;
     RECT marginRect;
+    LONG labelHeight = Context->SysinfoSection->Parameters->FontHeight;
     LONG graphWidth;
     LONG graphHeight;
     LONG graphPadding;
@@ -263,18 +271,17 @@ VOID NetworkDeviceGetGraphRects(
     graphPadding = Context->GraphPadding;
 
     PhGetClientRect(Context->WindowHandle, &clientRect);
-    PhGetClientRect(Context->LabelSendHandle, &labelRect);
-    graphWidth = clientRect.right - marginRect.left - marginRect.right;
-    graphHeight = (clientRect.bottom - marginRect.top - marginRect.bottom - labelRect.bottom * 2 - graphPadding * 3) / 2;
+    graphWidth = max(0, clientRect.right - marginRect.left - marginRect.right);
+    graphHeight = max(0, clientRect.bottom - marginRect.top - marginRect.bottom - labelHeight * 2 - graphPadding * 3) / 2;
     y = marginRect.top;
 
     for (ULONG i = 0; i < 2; i++)
     {
         LabelRects[i].left = marginRect.left;
         LabelRects[i].top = y;
-        LabelRects[i].right = marginRect.left + labelRect.right;
-        LabelRects[i].bottom = y + labelRect.bottom;
-        y += labelRect.bottom + graphPadding;
+        LabelRects[i].right = marginRect.left + graphWidth;
+        LabelRects[i].bottom = y + labelHeight;
+        y += labelHeight + graphPadding;
 
         GraphRects[i].left = marginRect.left;
         GraphRects[i].top = y;
@@ -291,9 +298,6 @@ VOID NetworkDeviceCreateGraphs(
     PH_GRAPH_CREATEPARAMS graphCreateParams;
     RECT labelRects[2];
     RECT graphRects[2];
-
-    Context->LabelSendHandle = GetDlgItem(Context->WindowHandle, IDC_UP_L);
-    Context->LabelReceiveHandle = GetDlgItem(Context->WindowHandle, IDC_DOWN_L);
 
     NetworkDeviceGetGraphRects(Context, labelRects, graphRects);
 
@@ -371,9 +375,9 @@ VOID NetworkDeviceLayoutGraphs(
         NULL,
         labelRects[0].left,
         labelRects[0].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
+        labelRects[0].right - labelRects[0].left,
+        labelRects[0].bottom - labelRects[0].top,
+        SWP_NOACTIVATE | SWP_NOZORDER
         );
     deferHandle = DeferWindowPos(
         deferHandle,
@@ -392,9 +396,9 @@ VOID NetworkDeviceLayoutGraphs(
         NULL,
         labelRects[1].left,
         labelRects[1].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
+        labelRects[1].right - labelRects[1].left,
+        labelRects[1].bottom - labelRects[1].top,
+        SWP_NOACTIVATE | SWP_NOZORDER
         );
     deferHandle = DeferWindowPos(
         deferHandle,
@@ -622,9 +626,9 @@ VOID NetworkDeviceUpdateTitle(
     else
     {
         if (Context->AdapterTextLabel)
-            PhSetWindowText(Context->AdapterTextLabel, PhGetStringOrDefault(Context->AdapterEntry->AdapterAlias, L"Unknown"));
+            PhSetWindowText(Context->AdapterTextLabel, PhGetStringOrDefault(Context->AdapterEntry->AdapterAlias, PhTranslate(L"Unknown")));
         if (Context->AdapterNameLabel)
-            PhSetWindowText(Context->AdapterNameLabel, PhGetStringOrDefault(Context->AdapterEntry->AdapterName, L"Unknown"));
+            PhSetWindowText(Context->AdapterNameLabel, PhGetStringOrDefault(Context->AdapterEntry->AdapterName, PhTranslate(L"Unknown")));
     }
 }
 
@@ -694,6 +698,8 @@ INT_PTR CALLBACK NetworkDeviceDialogProc(
             context->WindowHandle = WindowHandle;
             context->AdapterTextLabel = GetDlgItem(WindowHandle, IDC_TITLE);
             context->AdapterNameLabel = GetDlgItem(WindowHandle, IDC_DEVICENAME);
+            context->LabelSendHandle = GetDlgItem(WindowHandle, IDC_UP_L);
+            context->LabelReceiveHandle = GetDlgItem(WindowHandle, IDC_DOWN_L);
 
             PhInitializeLayoutManager(&context->LayoutManager, WindowHandle);
             PhAddLayoutItem(&context->LayoutManager, context->AdapterTextLabel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
@@ -701,7 +707,7 @@ INT_PTR CALLBACK NetworkDeviceDialogProc(
 
             SetWindowFont(context->AdapterTextLabel, context->SysinfoSection->Parameters->LargeFont, FALSE);
             SetWindowFont(context->AdapterNameLabel, context->SysinfoSection->Parameters->MediumFont, FALSE);
-            PhSetWindowText(context->AdapterNameLabel, PhGetStringOrDefault(context->AdapterEntry->AdapterName, L"Unknown"));
+            NetworkDeviceUpdateTitle(context);
 
             context->PanelWindowHandle = HardwareDeviceCreatePanel(
                 &context->LayoutManager,
@@ -714,10 +720,12 @@ INT_PTR CALLBACK NetworkDeviceDialogProc(
             PhGetMarginDpiValue(&context->GraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
             NetworkDeviceInitializeDialogDpi(context);
-            NetworkDeviceUpdateTitle(context);
             NetworkDeviceCreateGraphs(context);
+            NetworkDeviceLayoutGraphs(context);
             NetworkDeviceUpdateGraphs(context);
             NetworkDeviceUpdatePanel(context);
+
+            PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
         }
         break;
     case WM_DESTROY:

@@ -61,6 +61,7 @@ EXT ULONG PhCsForceNoParent;
 EXT ULONG PhCsHighlightingDuration;
 EXT ULONG PhCsGroupProcesses;
 EXT ULONG PhCsGroupProcessesByCategory;
+EXT ULONG PhCsTaskManagerColors;
 EXT ULONG PhCsPropagateCpuUsage;
 EXT ULONG PhCsScrollToNewProcesses;
 EXT ULONG PhCsScrollToRemovedProcesses;
@@ -478,6 +479,7 @@ EXT ULONG PhCsProcessMonitorCacheLimit;
 #define SETTING_PROGRAM_INSPECT_EXECUTABLES                         L"ProgramInspectExecutables"
 #define SETTING_GROUP_PROCESSES                                     L"GroupProcesses"
 #define SETTING_GROUP_PROCESSES_BY_CATEGORY                         L"GroupProcessesByCategory"
+#define SETTING_TASK_MANAGER_COLORS                                 L"TaskManagerColors"
 #define SETTING_PROPAGATE_CPU_USAGE                                 L"PropagateCpuUsage"
 #define SETTING_RELEASE_CHANNEL                                     L"ReleaseChannel"
 #define SETTING_CLIENT_ID                                           L"ClientId"

@@ -110,6 +110,11 @@ BOOLEAN PhMwpProcessesPageCallback(
             PPH_EMENU menu;
             PPH_EMENU_ITEM menuItem;
             PPH_EMENU_ITEM columnSetMenuItem;
+            PCWSTR taskManagerColorsText = PH_UI_TEXT(L"Task Manager blue style");
+
+            // 既存の日本語カタログに項目がない場合だけ表示名を補う。
+            if (PRIMARYLANGID(PhGetUILanguageId()) == LANG_JAPANESE && PhTranslate(taskManagerColorsText) == taskManagerColorsText)
+                taskManagerColorsText = L"タスクマネージャー風カラー (青)";
 
             menu = PhCreateEMenuItem(0, 0, L"Processes", NULL, NULL);
             PhInsertEMenuItem(menuInfo->Menu, menu, menuInfo->StartIndex);
@@ -125,6 +130,8 @@ BOOLEAN PhMwpProcessesPageCallback(
                 L"&Group processes by application", NULL, NULL), ULONG_MAX);
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_GROUPPROCESSESBYCATEGORY,
                 L"Group by Apps / Background / Windows", NULL, NULL), ULONG_MAX);
+            PhInsertEMenuItem(menu, PhCreateEMenuItem(PhCsTaskManagerColors ? PH_EMENU_CHECKED : 0,
+                ID_VIEW_TASKMANAGERCOLORS, taskManagerColorsText, NULL, NULL), ULONG_MAX);
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_SORTCHILDPROCESSES, L"Sort &child processes", NULL, NULL), ULONG_MAX);
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_SORTROOTPROCESSES, L"Sort &root processes", NULL, NULL), ULONG_MAX);
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_SHOWCPUBELOW001, L"Show CPU &below 0.01", NULL, NULL), ULONG_MAX);

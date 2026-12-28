@@ -89,9 +89,9 @@ static PCWSTR EtpStartupImpactText(
     if (TotalTime < 50 ||
         (TotalTime < mediumThreshold && mediumThreshold - TotalTime <= 50) ||
         (TotalTime < highThreshold && highThreshold - TotalTime <= 50))
-        return PhGetStringOrDefault(PhaFormatString(L"%ls (%u ms)", rank, (UINT)TotalTime), rank);
+        return PhGetStringOrDefault(PhaFormatString(PhTranslate(L"%ls (%u ms)"), rank, (UINT)TotalTime), rank);
 
-    return PhGetStringOrDefault(PhaFormatString(L"%ls (%.1f s)", rank, TotalTime / 1000.0), rank);
+    return PhGetStringOrDefault(PhaFormatString(PhTranslate(L"%ls (%.1f s)"), rank, TotalTime / 1000.0), rank);
 }
 
 static PPH_STRING EtpStartupExecutableName(
@@ -843,10 +843,10 @@ static VOID EtpRefreshStartup(
             EtpReadStartupImpacts();
     }
 
-    EtpEnumRunKey(HKEY_CURRENT_USER, run, ET_APPROVED_KEY L"Run", L"HKCU Run");
-    EtpEnumRunKey(HKEY_LOCAL_MACHINE, run, ET_APPROVED_KEY L"Run", L"HKLM Run");
+    EtpEnumRunKey(HKEY_CURRENT_USER, run, ET_APPROVED_KEY L"Run", PhTranslate(L"HKCU Run"));
+    EtpEnumRunKey(HKEY_LOCAL_MACHINE, run, ET_APPROVED_KEY L"Run", PhTranslate(L"HKLM Run"));
     EtpEnumRunKey(HKEY_LOCAL_MACHINE, L"Software\\WOW6432Node\\Microsoft\\Windows\\CurrentVersion\\Run",
-        ET_APPROVED_KEY L"Run32", L"HKLM Run32");
+        ET_APPROVED_KEY L"Run32", PhTranslate(L"HKLM Run32"));
     EtpEnumStartupFolder(&FOLDERID_Startup, HKEY_CURRENT_USER);
     EtpEnumStartupFolder(&FOLDERID_CommonStartup, HKEY_LOCAL_MACHINE);
     EtpEnumStoreTasks();
@@ -934,8 +934,9 @@ static VOID EtpStartupMenu(
         PPH_STRING text = PhGetWindowText(button);
         ULONG flags = IsWindowEnabled(button) ? 0 : PH_EMENU_DISABLED;
 
+        // 文言はダイアログのボタンから抽出する。メニューには解放可能なコピーを渡す。
         PhInsertEMenuItem(menu, PhCreateEMenuItem(flags | PH_EMENU_TEXT_OWNED, buttons[i],
-            PhDuplicateStringZ(text->Buffer), NULL, NULL), ULONG_MAX);
+            PhDuplicateStringZ(PhTranslate(text->Buffer)), NULL, NULL), ULONG_MAX);
         PhDereferenceObject(text);
     }
 
@@ -1055,12 +1056,12 @@ static INT_PTR CALLBACK EtpStartupDialogProc(
             PhSetListViewStyle(EtpStartupList, TRUE, TRUE);
             PhSetControlTheme(EtpStartupList, L"explorer");
             ListView_SetImageList(EtpStartupList, PhGetProcessSmallImageList(), LVSIL_SMALL);
-            PhAddListViewColumn(EtpStartupList, 0, 0, 0, LVCFMT_LEFT, 205, L"Name");
-            PhAddListViewColumn(EtpStartupList, 1, 1, 1, LVCFMT_LEFT, 180, L"Publisher");
-            PhAddListViewColumn(EtpStartupList, 2, 2, 2, LVCFMT_LEFT, 95, L"Status");
-            PhAddListViewColumn(EtpStartupList, 3, 3, 3, LVCFMT_LEFT, 150, L"Startup impact");
-            PhAddListViewColumn(EtpStartupList, 4, 4, 4, LVCFMT_LEFT, 145, L"Type");
-            PhAddListViewColumn(EtpStartupList, 5, 5, 5, LVCFMT_LEFT, 500, L"Command");
+            PhAddListViewColumn(EtpStartupList, 0, 0, 0, LVCFMT_LEFT, 205, PhTranslate(L"Name"));
+            PhAddListViewColumn(EtpStartupList, 1, 1, 1, LVCFMT_LEFT, 180, PhTranslate(L"Publisher"));
+            PhAddListViewColumn(EtpStartupList, 2, 2, 2, LVCFMT_LEFT, 95, PhTranslate(L"Status"));
+            PhAddListViewColumn(EtpStartupList, 3, 3, 3, LVCFMT_LEFT, 150, PhTranslate(L"Startup impact"));
+            PhAddListViewColumn(EtpStartupList, 4, 4, 4, LVCFMT_LEFT, 145, PhTranslate(L"Type"));
+            PhAddListViewColumn(EtpStartupList, 5, 5, 5, LVCFMT_LEFT, 500, PhTranslate(L"Command"));
             PhSetExtendedListView(EtpStartupList);
             PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
 

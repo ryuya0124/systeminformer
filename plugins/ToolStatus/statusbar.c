@@ -150,49 +150,49 @@ VOID StatusBarResetSettings(
     StatusBarLoadDefault();
 }
 
-PWSTR StatusBarGetText(
+PCWSTR StatusBarGetText(
     _In_ ULONG CommandID
     )
 {
     switch (CommandID)
     {
     case ID_STATUS_CPUUSAGE:
-        return L"CPU usage";
+        return PhTranslate(L"CPU usage");
     case ID_STATUS_PHYSICALMEMORY:
-        return L"Physical memory";
+        return PhTranslate(L"Physical memory");
     case ID_STATUS_NUMBEROFPROCESSES:
-        return L"Number of processes";
+        return PhTranslate(L"Number of processes");
     case ID_STATUS_COMMITCHARGE:
-        return L"Commit charge";
+        return PhTranslate(L"Commit charge");
     case ID_STATUS_FREEMEMORY:
-        return L"Free physical memory";
+        return PhTranslate(L"Free physical memory");
     case ID_STATUS_NUMBEROFTHREADS:
-        return L"Number of threads";
+        return PhTranslate(L"Number of threads");
     case ID_STATUS_NUMBEROFHANDLES:
-        return L"Number of handles";
+        return PhTranslate(L"Number of handles");
     case ID_STATUS_NUMBEROFVISIBLEITEMS:
-        return L"Number of visible items";
+        return PhTranslate(L"Number of visible items");
     case ID_STATUS_NUMBEROFSELECTEDITEMS:
-        return L"Number of selected items";
+        return PhTranslate(L"Number of selected items");
     case ID_STATUS_INTERVALSTATUS:
-        return L"Interval status";
+        return PhTranslate(L"Interval status");
     case ID_STATUS_IO_RO:
-        return L"I/O read+other";
+        return PhTranslate(L"I/O read+other");
     case ID_STATUS_IO_W:
-        return L"I/O write";
+        return PhTranslate(L"I/O write");
     case ID_STATUS_MAX_CPU_PROCESS:
-        return L"Max. CPU process";
+        return PhTranslate(L"Max. CPU process");
     case ID_STATUS_MAX_IO_PROCESS:
-        return L"Max. I/O process";
+        return PhTranslate(L"Max. I/O process");
     case ID_STATUS_SELECTEDWORKINGSET:
-        return L"Selected process WS";
+        return PhTranslate(L"Selected process WS");
     case ID_STATUS_SELECTEDPRIVATEBYTES:
-        return L"Selected process private bytes";
+        return PhTranslate(L"Selected process private bytes");
     case ID_STATUS_KSICOUNTER:
-        return L"KSI status";
+        return PhTranslate(L"KSI status");
     }
 
-    return L"ERROR";
+    return PhTranslate(L"ERROR");
 }
 
 VOID StatusBarShowMenu(
@@ -208,7 +208,7 @@ VOID StatusBarShowMenu(
         return;
 
     menu = PhCreateEMenu();
-    menuItem = PhCreateEMenuItem(0, COMMAND_ID_ENABLE_SEARCHBOX, L"Customize...", NULL, NULL);
+    menuItem = PhCreateEMenuItem(0, COMMAND_ID_ENABLE_SEARCHBOX, PhTranslate(L"Customize..."), NULL, NULL);
     PhInsertEMenuItem(menu, menuItem, ULONG_MAX);
 
     selectedItem = PhShowEMenu(

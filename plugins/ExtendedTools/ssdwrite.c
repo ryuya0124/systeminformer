@@ -1295,6 +1295,23 @@ static VOID EtpAddFilter(
     }
 }
 
+static PCWSTR EtpWriteDiskLabel(
+    _In_ PPH_STRING Label
+    )
+{
+    static const WCHAR prefix[] = L"Disk ";
+
+    // 保存済みのラベルは変更せず、ディスク番号とドライブ文字、機種名をそのまま表示する。
+    if (PhStartsWithString2(Label, prefix, FALSE))
+    {
+        PCWSTR suffix = &Label->Buffer[RTL_NUMBER_OF(prefix) - 1];
+
+        return PhGetStringOrDefault(PhaFormatString(PhTranslate(L"Disk %s"), suffix), Label->Buffer);
+    }
+
+    return Label->Buffer;
+}
+
 static VOID EtpPopulateFilters(VOID)
 {
     HWND disks = GetDlgItem(EtpWriteWindow, IDC_SSD_DISK);
@@ -1312,7 +1329,7 @@ static VOID EtpPopulateFilters(VOID)
     for (i = 0; i < ET_DISK_LIMIT; i++)
     {
         if (EtpDiskLabels[i])
-            EtpAddFilter(disks, EtpDiskLabels[i]->Buffer, i, selectedDisk);
+            EtpAddFilter(disks, EtpWriteDiskLabel(EtpDiskLabels[i]), i, selectedDisk);
     }
 
     EtpAddFilter(periods, today->Buffer, ET_TODAY, selectedDate);
@@ -1343,7 +1360,7 @@ static VOID EtpPopulateFilters(VOID)
                     break;
             }
             if (index < 0)
-                EtpAddFilter(disks, disk->Label->Buffer, disk->Number, selectedDisk);
+                EtpAddFilter(disks, EtpWriteDiskLabel(disk->Label), disk->Number, selectedDisk);
         }
     }
 
@@ -1543,7 +1560,7 @@ static VOID EtpRefreshWrites(VOID)
             }
             size = PhFormatString(L"%.2f", (DOUBLE)disk->Bytes / 1073741824.0);
             amount = PhFormatUInt64(disk->Writes, TRUE);
-            PhSetListViewSubItem(EtpDayList, index, 1, disk->Label->Buffer);
+            PhSetListViewSubItem(EtpDayList, index, 1, EtpWriteDiskLabel(disk->Label));
             PhSetListViewSubItem(EtpDayList, index, 2, size->Buffer);
             PhSetListViewSubItem(EtpDayList, index, 3, amount->Buffer);
             PhSetListViewSubItem(EtpDayList, index, 4, EtpWriteAppName(disk->TopApp));
@@ -1580,7 +1597,7 @@ static VOID EtpRefreshWrites(VOID)
 
 static VOID EtpExportWrites(VOID)
 {
-    PH_FILETYPE_FILTER filters[] = { { L"CSV (*.csv)", L"*.csv" } };
+    PH_FILETYPE_FILTER filters[] = { { (PWSTR)PhTranslate(L"CSV (*.csv)"), L"*.csv" } };
     PVOID dialog = PhCreateSaveFileDialog();
 
     if (!dialog)
@@ -1590,7 +1607,7 @@ static VOID EtpExportWrites(VOID)
     }
 
     PhSetFileDialogFilter(dialog, filters, RTL_NUMBER_OF(filters));
-    PhSetFileDialogFileName(dialog, L"SSD Writes.csv");
+    PhSetFileDialogFileName(dialog, PhaConcatStrings2(PhTranslate(L"SSD Writes"), L".csv")->Buffer);
     if (PhShowFileDialog(EtpWriteWindow, dialog))
     {
         PPH_STRING file = PhGetFileDialogFileName(dialog);
@@ -1645,8 +1662,9 @@ static VOID EtpWriteMenu(
         PhGetListViewContextMenuPoint(EtpAppList, &point);
 
     menu = PhCreateEMenu();
-    PhInsertEMenuItem(menu, PhCreateEMenuItem(app->Path->Length ? 0 : PH_EMENU_DISABLED, 1, L"Open file location", NULL, NULL), ULONG_MAX);
-    PhInsertEMenuItem(menu, PhCreateEMenuItem(0, 2, L"Copy", NULL, NULL), ULONG_MAX);
+    PhInsertEMenuItem(menu, PhCreateEMenuItem(app->Path->Length ? 0 : PH_EMENU_DISABLED,
+        1, PhTranslate(L"Open file location"), NULL, NULL), ULONG_MAX);
+    PhInsertEMenuItem(menu, PhCreateEMenuItem(0, 2, PhTranslate(L"Copy"), NULL, NULL), ULONG_MAX);
     item = PhShowEMenu(menu, EtpWriteWindow, PH_EMENU_SHOW_LEFTRIGHT, PH_ALIGN_LEFT | PH_ALIGN_TOP, point.x, point.y);
     if (item)
     {
@@ -1751,11 +1769,11 @@ static INT_PTR CALLBACK EtpWriteDialogProc(
 
             PhSetListViewStyle(EtpDayList, TRUE, TRUE);
             PhSetControlTheme(EtpDayList, L"explorer");
-            PhAddListViewColumn(EtpDayList, 0, 0, 0, LVCFMT_LEFT, 115, L"Date");
-            PhAddListViewColumn(EtpDayList, 1, 1, 1, LVCFMT_LEFT, 300, L"SSD / Disk");
-            PhAddListViewColumn(EtpDayList, 2, 2, 2, LVCFMT_RIGHT, 130, L"Written (GB)");
-            PhAddListViewColumn(EtpDayList, 3, 3, 3, LVCFMT_RIGHT, 110, L"Writes");
-            PhAddListViewColumn(EtpDayList, 4, 4, 4, LVCFMT_LEFT, 180, L"Top App");
+            PhAddListViewColumn(EtpDayList, 0, 0, 0, LVCFMT_LEFT, 115, PhTranslate(L"Date"));
+            PhAddListViewColumn(EtpDayList, 1, 1, 1, LVCFMT_LEFT, 300, PhTranslate(L"SSD / Disk"));
+            PhAddListViewColumn(EtpDayList, 2, 2, 2, LVCFMT_RIGHT, 130, PhTranslate(L"Written (GB)"));
+            PhAddListViewColumn(EtpDayList, 3, 3, 3, LVCFMT_RIGHT, 110, PhTranslate(L"Writes"));
+            PhAddListViewColumn(EtpDayList, 4, 4, 4, LVCFMT_LEFT, 180, PhTranslate(L"Top App"));
 
             PhSetExtendedListView(EtpDayList);
             ExtendedListView_SetSort(EtpDayList, 0, NoSortOrder);
@@ -1763,11 +1781,11 @@ static INT_PTR CALLBACK EtpWriteDialogProc(
             PhSetListViewStyle(EtpAppList, TRUE, TRUE);
             PhSetControlTheme(EtpAppList, L"explorer");
             ListView_SetImageList(EtpAppList, PhGetProcessSmallImageList(), LVSIL_SMALL);
-            PhAddListViewColumn(EtpAppList, 0, 0, 0, LVCFMT_LEFT, 210, L"Application");
-            PhAddListViewColumn(EtpAppList, 1, 1, 1, LVCFMT_RIGHT, 110, L"Written");
-            PhAddListViewColumn(EtpAppList, 2, 2, 2, LVCFMT_RIGHT, 90, L"Share (%)");
-            PhAddListViewColumn(EtpAppList, 3, 3, 3, LVCFMT_RIGHT, 110, L"Writes");
-            PhAddListViewColumn(EtpAppList, 4, 4, 4, LVCFMT_LEFT, 450, L"Path");
+            PhAddListViewColumn(EtpAppList, 0, 0, 0, LVCFMT_LEFT, 210, PhTranslate(L"Application"));
+            PhAddListViewColumn(EtpAppList, 1, 1, 1, LVCFMT_RIGHT, 110, PhTranslate(L"Written"));
+            PhAddListViewColumn(EtpAppList, 2, 2, 2, LVCFMT_RIGHT, 90, PhTranslate(L"Share (%)"));
+            PhAddListViewColumn(EtpAppList, 3, 3, 3, LVCFMT_RIGHT, 110, PhTranslate(L"Writes"));
+            PhAddListViewColumn(EtpAppList, 4, 4, 4, LVCFMT_LEFT, 450, PhTranslate(L"Path"));
 
             PhSetExtendedListView(EtpAppList);
             ExtendedListView_SetSort(EtpAppList, 0, NoSortOrder);
@@ -1832,6 +1850,8 @@ static INT_PTR CALLBACK EtpWriteDialogProc(
         return HANDLE_WM_CTLCOLORBTN(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     case WM_CTLCOLORDLG:
         return HANDLE_WM_CTLCOLORDLG(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
+    case WM_CTLCOLORLISTBOX:
+        return HANDLE_WM_CTLCOLORLISTBOX(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     case WM_CTLCOLORSTATIC:
         return HANDLE_WM_CTLCOLORSTATIC(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     }

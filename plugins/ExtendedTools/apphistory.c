@@ -174,6 +174,7 @@ static PET_HISTORY_APP EtpGetHistoryApp(
     // ハッシュテーブルが拡張されてもプロセスと一覧が参照するアドレスを変えない。
     app = PhAllocateZero(sizeof(ET_HISTORY_APP));
     app->Key = lookup.Key;
+    // カーネルのキーは空のままにし、英語名も検索用に残す。
     app->Name = app->Key->Length ? PhGetBaseName(app->Key) : PhCreateString(L"System (Kernel)");
     app->ImageIndex = -1;
     PhAddEntryHashtable(EtpHistoryApps, &app);
@@ -874,6 +875,16 @@ static PPH_MESSAGE_LOOP_FILTER_ENTRY EtpHistoryFilter;
 static BOOLEAN EtpHistoryUpdating;
 static BOOLEAN EtpHistoryImagesChanged;
 
+static PCWSTR EtpHistoryAppName(
+    _In_ PET_HISTORY_APP App
+    )
+{
+    if (!App->Key->Length)
+        return PhTranslate(L"System (Kernel)");
+
+    return App->Name->Buffer;
+}
+
 static PCWSTR EtpHistoryType(
     _In_ PET_HISTORY_APP App
     )
@@ -890,7 +901,7 @@ static PCWSTR EtpHistoryType(
         return (Expression); \
     }
 
-ET_HISTORY_COMPARE(Name, PhCompareString(a->Name, b->Name, TRUE))
+ET_HISTORY_COMPARE(Name, _wcsicmp(EtpHistoryAppName(a), EtpHistoryAppName(b)))
 ET_HISTORY_COMPARE(Cpu, uint64cmp(a->Total.CpuTime, b->Total.CpuTime))
 ET_HISTORY_COMPARE(Network, uint64cmp(a->Total.Network, b->Total.Network))
 ET_HISTORY_COMPARE(Read, uint64cmp(a->Total.DiskRead, b->Total.DiskRead))
@@ -1003,7 +1014,16 @@ static VOID EtpRefreshHistory(
             app->Path = PhGetFileName(app->Key);
         if (search && !EtpHistoryToolStatus->WordMatch(&app->Name->sr) &&
             !EtpHistoryToolStatus->WordMatch(&app->Path->sr))
-            continue;
+        {
+            PH_STRINGREF name;
+
+            if (app->Key->Length)
+                continue;
+
+            PhInitializeStringRef(&name, EtpHistoryAppName(app));
+            if (!EtpHistoryToolStatus->WordMatch(&name))
+                continue;
+        }
 
         if (!redraw)
         {
@@ -1013,7 +1033,7 @@ static VOID EtpRefreshHistory(
         index = Rebuild ? INT_ERROR : PhFindListViewItemByParam(EtpHistoryList, INT_ERROR, app);
         if (index == INT_ERROR)
         {
-            index = PhAddListViewItem(EtpHistoryList, MAXINT, app->Name->Buffer, app);
+            index = PhAddListViewItem(EtpHistoryList, MAXINT, EtpHistoryAppName(app), app);
             if (index == INT_ERROR)
             {
                 app->Changed = TRUE;
@@ -1056,8 +1076,8 @@ static VOID EtpHistoryMenu(
 
     menu = PhCreateEMenu();
     PhInsertEMenuItem(menu, PhCreateEMenuItem(app->Path->Length ? 0 : PH_EMENU_DISABLED,
-        1, L"Open file location", NULL, NULL), ULONG_MAX);
-    PhInsertEMenuItem(menu, PhCreateEMenuItem(0, 2, L"Copy", NULL, NULL), ULONG_MAX);
+        1, PhTranslate(L"Open file location"), NULL, NULL), ULONG_MAX);
+    PhInsertEMenuItem(menu, PhCreateEMenuItem(0, 2, PhTranslate(L"Copy"), NULL, NULL), ULONG_MAX);
     item = PhShowEMenu(menu, EtpHistoryWindow, PH_EMENU_SHOW_LEFTRIGHT, PH_ALIGN_LEFT | PH_ALIGN_TOP, point.x, point.y);
     if (item)
     {
@@ -1212,13 +1232,13 @@ static VOID EtpInitializeHistoryControls(
 
     PhSetListViewStyle(EtpHistoryList, TRUE, TRUE);
     PhSetControlTheme(EtpHistoryList, L"explorer");
-    PhAddListViewColumn(EtpHistoryList, 0, 0, 0, LVCFMT_LEFT, 205, L"Name");
-    PhAddListViewColumn(EtpHistoryList, 1, 1, 1, LVCFMT_RIGHT, 110, L"CPU time");
-    PhAddListViewColumn(EtpHistoryList, 2, 2, 2, LVCFMT_RIGHT, 115, L"Network");
-    PhAddListViewColumn(EtpHistoryList, 3, 3, 3, LVCFMT_RIGHT, 115, L"Disk read");
-    PhAddListViewColumn(EtpHistoryList, 4, 4, 4, LVCFMT_RIGHT, 115, L"Disk write");
-    PhAddListViewColumn(EtpHistoryList, 5, 5, 5, LVCFMT_LEFT, 115, L"Type");
-    PhAddListViewColumn(EtpHistoryList, 6, 6, 6, LVCFMT_LEFT, 460, L"Path");
+    PhAddListViewColumn(EtpHistoryList, 0, 0, 0, LVCFMT_LEFT, 205, PhTranslate(L"Name"));
+    PhAddListViewColumn(EtpHistoryList, 1, 1, 1, LVCFMT_RIGHT, 110, PhTranslate(L"CPU time"));
+    PhAddListViewColumn(EtpHistoryList, 2, 2, 2, LVCFMT_RIGHT, 115, PhTranslate(L"Network"));
+    PhAddListViewColumn(EtpHistoryList, 3, 3, 3, LVCFMT_RIGHT, 115, PhTranslate(L"Disk read"));
+    PhAddListViewColumn(EtpHistoryList, 4, 4, 4, LVCFMT_RIGHT, 115, PhTranslate(L"Disk write"));
+    PhAddListViewColumn(EtpHistoryList, 5, 5, 5, LVCFMT_LEFT, 115, PhTranslate(L"Type"));
+    PhAddListViewColumn(EtpHistoryList, 6, 6, 6, LVCFMT_LEFT, 460, PhTranslate(L"Path"));
     PhSetExtendedListView(EtpHistoryList);
     ExtendedListView_SetSortFast(EtpHistoryList, TRUE);
     ExtendedListView_SetCompareFunction(EtpHistoryList, 0, EtpCompareHistoryName);
@@ -1281,8 +1301,9 @@ static INT_PTR CALLBACK EtpHistoryDialogProc(
             EtpRefreshHistoryNow();
             break;
         case IDC_HISTORY_DELETE:
-            if (EtpHistoryApps && PhShowConfirmMessage(WindowHandle, L"delete", L"usage history for all apps",
-                L"This will permanently delete the recorded usage history.", TRUE))
+            if (EtpHistoryApps && PhShowConfirmMessage(WindowHandle, PhTranslate(L"delete"),
+                PhTranslate(L"usage history for all apps"),
+                PhTranslate(L"This will permanently delete the recorded usage history."), TRUE))
             {
                 if (!EtpResetHistory())
                     PhShowError(WindowHandle, L"%s", PhTranslate(L"Unable to delete app history."));
@@ -1303,6 +1324,8 @@ static INT_PTR CALLBACK EtpHistoryDialogProc(
         return HANDLE_WM_CTLCOLORBTN(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     case WM_CTLCOLORDLG:
         return HANDLE_WM_CTLCOLORDLG(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
+    case WM_CTLCOLORLISTBOX:
+        return HANDLE_WM_CTLCOLORLISTBOX(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     case WM_CTLCOLORSTATIC:
         return HANDLE_WM_CTLCOLORSTATIC(WindowHandle, wParam, lParam, PhWindowThemeControlColor);
     }

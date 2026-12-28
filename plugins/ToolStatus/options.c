@@ -12,63 +12,19 @@
 
 #include "toolstatus.h"
 
-static PH_KEY_VALUE_PAIR GraphTypePairs[] =
+static const struct
 {
-    { L"None", (PVOID)TASKBAR_ICON_NONE },
-    { L"CPU usage", (PVOID)TASKBAR_ICON_CPU_USAGE },
-    { L"CPU history", (PVOID)TASKBAR_ICON_CPU_HISTORY },
-    { L"I/O history", (PVOID)TASKBAR_ICON_IO_HISTORY },
-    { L"Commit charge history", (PVOID)TASKBAR_ICON_COMMIT_HISTORY },
-    { L"Physical memory history", (PVOID)TASKBAR_ICON_PHYSICAL_HISTORY },
+    PCWSTR Text;
+    ULONG Value;
+} GraphTypes[] =
+{
+    { PH_UI_TEXT(L"None"), TASKBAR_ICON_NONE },
+    { PH_UI_TEXT(L"CPU usage"), TASKBAR_ICON_CPU_USAGE },
+    { PH_UI_TEXT(L"CPU history"), TASKBAR_ICON_CPU_HISTORY },
+    { PH_UI_TEXT(L"I/O history"), TASKBAR_ICON_IO_HISTORY },
+    { PH_UI_TEXT(L"Commit charge history"), TASKBAR_ICON_COMMIT_HISTORY },
+    { PH_UI_TEXT(L"Physical memory history"), TASKBAR_ICON_PHYSICAL_HISTORY },
 };
-
-static CONST PCWSTR GraphTypeStrings[] =
-{
-    L"None",
-    L"CPU usage",
-    L"CPU history",
-    L"I/O history",
-    L"Commit charge history",
-    L"Physical memory history"
-};
-
-PCWSTR GraphTypeGetTypeString(
-    _In_ ULONG SidType
-    )
-{
-    PCWSTR string;
-
-    if (PhFindStringSiKeyValuePairs(
-        GraphTypePairs,
-        sizeof(GraphTypePairs),
-        SidType,
-        &string
-        ))
-    {
-        return string;
-    }
-
-    return L"None";
-}
-
-ULONG GraphTypeGetTypeInteger(
-    _In_ PCWSTR SidType
-    )
-{
-    ULONG integer;
-
-    if (PhFindIntegerSiKeyValuePairs(
-        GraphTypePairs,
-        sizeof(GraphTypePairs),
-        SidType,
-        &integer
-        ))
-    {
-        return integer;
-    }
-
-    return 0;
-}
 
 INT_PTR CALLBACK OptionsDlgProc(
     _In_ HWND WindowHandle,
@@ -81,7 +37,8 @@ INT_PTR CALLBACK OptionsDlgProc(
     {
     case WM_INITDIALOG:
         {
-            HWND graphTypeHandle;
+            HWND graphTypeHandle = GetDlgItem(WindowHandle, IDC_CURRENT);
+            ULONG graphType = PhGetIntegerSetting(SETTING_NAME_TASKBARDISPLAYSTYLE);
 
             Button_SetCheck(GetDlgItem(WindowHandle, IDC_ENABLE_TOOLBAR), ToolStatusConfig.ToolBarEnabled ? BST_CHECKED : BST_UNCHECKED);
             Button_SetCheck(GetDlgItem(WindowHandle, IDC_ENABLE_STATUSBAR), ToolStatusConfig.StatusBarEnabled ? BST_CHECKED : BST_UNCHECKED);
@@ -93,14 +50,26 @@ INT_PTR CALLBACK OptionsDlgProc(
             Button_SetCheck(GetDlgItem(WindowHandle, IDC_ENABLE_AUTOFOCUS_SEARCH), ToolStatusConfig.SearchAutoFocus ? BST_CHECKED : BST_UNCHECKED);
             Button_SetCheck(GetDlgItem(WindowHandle, IDC_ENABLE_LARGETOOLBARICON), ToolStatusConfig.ToolBarLargeIcons ? BST_CHECKED : BST_UNCHECKED);
 
-            graphTypeHandle = GetDlgItem(WindowHandle, IDC_CURRENT);
-            PhAddComboBoxStrings(graphTypeHandle, (PCWSTR*)GraphTypeStrings, RTL_NUMBER_OF(GraphTypeStrings));
-            PhSelectComboBoxString(graphTypeHandle, GraphTypeGetTypeString(PhGetIntegerSetting(SETTING_NAME_TASKBARDISPLAYSTYLE)), FALSE);
+            // 翻訳名が重複しても設定値を復元できるように、項目ごとに識別子を保持する。
+            for (ULONG i = 0; i < RTL_NUMBER_OF(GraphTypes); i++)
+            {
+                LONG index = ComboBox_AddString(graphTypeHandle, PhTranslate(GraphTypes[i].Text));
+
+                if (index >= 0)
+                {
+                    ComboBox_SetItemData(graphTypeHandle, index, GraphTypes[i].Value);
+                    if (GraphTypes[i].Value == graphType)
+                        ComboBox_SetCurSel(graphTypeHandle, index);
+                }
+            }
+            if (ComboBox_GetCurSel(graphTypeHandle) == CB_ERR)
+                ComboBox_SetCurSel(graphTypeHandle, 0);
         }
         break;
     case WM_DESTROY:
         {
-            PPH_STRING graphTypeString;
+            HWND graphTypeHandle = GetDlgItem(WindowHandle, IDC_CURRENT);
+            LONG index = ComboBox_GetCurSel(graphTypeHandle);
 
             ReBarSaveLayoutSettings();
 
@@ -130,8 +99,8 @@ INT_PTR CALLBACK OptionsDlgProc(
             ToolbarCreateControls();
             ReBarSaveLayoutSettings();
 
-            graphTypeString = PH_AUTO(PhGetWindowText(GetDlgItem(WindowHandle, IDC_CURRENT)));
-            PhSetIntegerSetting(SETTING_NAME_TASKBARDISPLAYSTYLE, GraphTypeGetTypeInteger(graphTypeString->Buffer));
+            if (index != CB_ERR)
+                PhSetIntegerSetting(SETTING_NAME_TASKBARDISPLAYSTYLE, (ULONG)ComboBox_GetItemData(graphTypeHandle, index));
             TaskbarListIconType = PhGetIntegerSetting(SETTING_NAME_TASKBARDISPLAYSTYLE);
             TaskbarIsDirty = TRUE;
 

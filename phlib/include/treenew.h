@@ -142,6 +142,7 @@ typedef struct _PH_TREENEW_NODE
 // Extended flags
 #define TN_FLAG_ITEM_DRAG_SELECT 0x1
 #define TN_FLAG_NO_UNFOLDING_TOOLTIPS 0x2
+#define TN_FLAG_FLAT_ROWS 0x4 // 行の指定色を合成せず、選択とフォーカスを青で表示する。
 
 // Callback flags
 #define TN_CACHE 0x1

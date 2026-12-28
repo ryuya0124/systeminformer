@@ -219,7 +219,7 @@ BOOLEAN EtpGpuNodesGraphMessageCallback(
                             }
                             else
                             {
-                                adapterDescription = PhCreateString(L"Unknown Adapter");
+                                adapterDescription = PhCreateString(PhTranslate(L"Unknown Adapter"));
                             }
 
                             if (!PhIsNullOrEmptyString(adapterEngineName))
@@ -362,7 +362,7 @@ VOID EtShowGpuNodesDialog(
     {
         if (!NT_SUCCESS(PhCreateThreadEx(&EtGpuNodesThreadHandle, EtpGpuNodesDialogThreadStart, ParentWindowHandle)))
         {
-            PhShowError2(ParentWindowHandle, L"Unable to create the window.", L"%s", L"");
+            PhShowError2(ParentWindowHandle, PhTranslate(L"Unable to create the window."), L"%s", L"");
             return;
         }
 

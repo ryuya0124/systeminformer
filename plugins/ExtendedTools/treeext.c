@@ -34,7 +34,7 @@ LONG EtpNetworkTreeNewSortFunction(
 typedef struct _COLUMN_INFO
 {
     ULONG SubId;
-    PWSTR Text;
+    PCWSTR Text;
     ULONG Width;
     ULONG Alignment;
     ULONG TextFlags;
@@ -48,7 +48,7 @@ static PPH_LIST EtGpuNodeColumnTextList;
 VOID EtpAddTreeNewColumn(
     _In_ PPH_PLUGIN_TREENEW_INFORMATION TreeNewInfo,
     _In_ ULONG SubId,
-    _In_ PWSTR Text,
+    _In_ PCWSTR Text,
     _In_ ULONG Width,
     _In_ ULONG Alignment,
     _In_ ULONG TextFlags,
@@ -60,7 +60,7 @@ VOID EtpAddTreeNewColumn(
 
     memset(&column, 0, sizeof(PH_TREENEW_COLUMN));
     column.SortDescending = SortDescending;
-    column.Text = Text;
+    column.Text = (PWSTR)PhTranslate(Text);
     column.Width = Width;
     column.Alignment = Alignment;
     column.TextFlags = TextFlags;
@@ -94,49 +94,49 @@ VOID EtProcessTreeNewInitializing(
 {
     const static COLUMN_INFO columns[] =
     {
-        { ETPRTNC_DISKREADS, L"Disk reads", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKWRITES, L"Disk writes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKREADBYTES, L"Disk read bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKWRITEBYTES, L"Disk write bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKTOTALBYTES, L"Disk total bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKREADSDELTA, L"Disk reads delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKWRITESDELTA, L"Disk writes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKREADBYTESDELTA, L"Disk read bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKWRITEBYTESDELTA, L"Disk write bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKTOTALBYTESDELTA, L"Disk total bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKRECEIVES, L"Network receives", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKSENDS, L"Network sends", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKRECEIVEBYTES, L"Network receive bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKSENDBYTES, L"Network send bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKTOTALBYTES, L"Network total bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKRECEIVESDELTA, L"Network receives delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKSENDSDELTA, L"Network sends delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKRECEIVEBYTESDELTA, L"Network receive bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKSENDBYTESDELTA, L"Network send bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKTOTALBYTESDELTA, L"Network total bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_HARDFAULTS, L"Hard faults", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_HARDFAULTSDELTA, L"Hard faults delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_PEAKTHREADS, L"Peak threads", 45, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_GPUDEDICATEDBYTES, L"GPU dedicated bytes (resident)", 120, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_GPUSHAREDBYTES, L"GPU shared bytes (resident)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKREADRATE, L"Disk read rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKWRITERATE, L"Disk write rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_DISKTOTALRATE, L"Disk total rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKRECEIVERATE, L"Network receive rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKSENDRATE, L"Network send rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NETWORKTOTALRATE, L"Network total rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_FPS, L"FPS", 50, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NPU, L"NPU", 45, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NPUDEDICATEDBYTES, L"NPU dedicated bytes (resident)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NPUSHAREDBYTES, L"NPU shared bytes (resident)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_GPUDEDICATEDCOMMITTEDBYTES, L"GPU dedicated bytes (committed)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_GPUSHAREDCOMMITTEDBYTES, L"GPU shared bytes (committed)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NPUDEDICATEDCOMMITTEDBYTES, L"NPU dedicated bytes (committed)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_NPUSHAREDCOMMITTEDBYTES, L"NPU shared bytes (committed)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_FIREWALLALLOWS, L"Firewall allows", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_FIREWALLBLOCKS, L"Firewall blocks", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_FIREWALLALLOWSDELTA, L"Firewall allows delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_FIREWALLBLOCKSDELTA, L"Firewall blocks delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKREADS, PH_UI_TEXT(L"Disk reads"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKWRITES, PH_UI_TEXT(L"Disk writes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKREADBYTES, PH_UI_TEXT(L"Disk read bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKWRITEBYTES, PH_UI_TEXT(L"Disk write bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKTOTALBYTES, PH_UI_TEXT(L"Disk total bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKREADSDELTA, PH_UI_TEXT(L"Disk reads delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKWRITESDELTA, PH_UI_TEXT(L"Disk writes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKREADBYTESDELTA, PH_UI_TEXT(L"Disk read bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKWRITEBYTESDELTA, PH_UI_TEXT(L"Disk write bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKTOTALBYTESDELTA, PH_UI_TEXT(L"Disk total bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKRECEIVES, PH_UI_TEXT(L"Network receives"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKSENDS, PH_UI_TEXT(L"Network sends"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKRECEIVEBYTES, PH_UI_TEXT(L"Network receive bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKSENDBYTES, PH_UI_TEXT(L"Network send bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKTOTALBYTES, PH_UI_TEXT(L"Network total bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKRECEIVESDELTA, PH_UI_TEXT(L"Network receives delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKSENDSDELTA, PH_UI_TEXT(L"Network sends delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKRECEIVEBYTESDELTA, PH_UI_TEXT(L"Network receive bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKSENDBYTESDELTA, PH_UI_TEXT(L"Network send bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKTOTALBYTESDELTA, PH_UI_TEXT(L"Network total bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_HARDFAULTS, PH_UI_TEXT(L"Hard faults"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_HARDFAULTSDELTA, PH_UI_TEXT(L"Hard faults delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_PEAKTHREADS, PH_UI_TEXT(L"Peak threads"), 45, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_GPUDEDICATEDBYTES, PH_UI_TEXT(L"GPU dedicated bytes (resident)"), 120, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_GPUSHAREDBYTES, PH_UI_TEXT(L"GPU shared bytes (resident)"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKREADRATE, PH_UI_TEXT(L"Disk read rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKWRITERATE, PH_UI_TEXT(L"Disk write rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_DISKTOTALRATE, PH_UI_TEXT(L"Disk total rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKRECEIVERATE, PH_UI_TEXT(L"Network receive rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKSENDRATE, PH_UI_TEXT(L"Network send rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NETWORKTOTALRATE, PH_UI_TEXT(L"Network total rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_FPS, PH_UI_TEXT(L"FPS"), 50, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NPU, PH_UI_TEXT(L"NPU"), 45, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NPUDEDICATEDBYTES, PH_UI_TEXT(L"NPU dedicated bytes (resident)"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NPUSHAREDBYTES, PH_UI_TEXT(L"NPU shared bytes (resident)"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_GPUDEDICATEDCOMMITTEDBYTES, PH_UI_TEXT(L"GPU dedicated bytes (committed)"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_GPUSHAREDCOMMITTEDBYTES, PH_UI_TEXT(L"GPU shared bytes (committed)"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NPUDEDICATEDCOMMITTEDBYTES, PH_UI_TEXT(L"NPU dedicated bytes (committed)"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_NPUSHAREDCOMMITTEDBYTES, PH_UI_TEXT(L"NPU shared bytes (committed)"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_FIREWALLALLOWS, PH_UI_TEXT(L"Firewall allows"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_FIREWALLBLOCKS, PH_UI_TEXT(L"Firewall blocks"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_FIREWALLALLOWSDELTA, PH_UI_TEXT(L"Firewall allows delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_FIREWALLBLOCKSDELTA, PH_UI_TEXT(L"Firewall blocks delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
     };
 
     PPH_PLUGIN_TREENEW_INFORMATION treeNewInfo = Parameter;
@@ -160,7 +160,7 @@ VOID EtProcessTreeNewInitializing(
         {
             PPH_STRING columnText;
 
-            columnText = PhFormatString(L"GPU %lu", i);
+            columnText = PhFormatString(PhTranslate(L"GPU %lu"), i);
             PhAddItemList(EtGpuNodeColumnTextList, columnText);
             EtpAddTreeNewColumn(
                 treeNewInfo,
@@ -1592,20 +1592,20 @@ VOID EtNetworkTreeNewInitializing(
 {
     const static COLUMN_INFO columns[] =
     {
-        { ETNETNC_RECEIVES, L"Receives", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_SENDS, L"Sends", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_RECEIVEBYTES, L"Receive bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_SENDBYTES, L"Send bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_TOTALBYTES, L"Total bytes", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_RECEIVESDELTA, L"Receives delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_SENDSDELTA, L"Sends delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_RECEIVEBYTESDELTA, L"Receive bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_SENDBYTESDELTA, L"Send bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_TOTALBYTESDELTA, L"Total bytes delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_FIREWALLSTATUS, L"Firewall status", 170, PH_ALIGN_LEFT, 0, FALSE },
-        { ETNETNC_RECEIVERATE, L"Receive rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_SENDRATE, L"Send rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETNETNC_TOTALRATE, L"Total rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE }
+        { ETNETNC_RECEIVES, PH_UI_TEXT(L"Receives"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_SENDS, PH_UI_TEXT(L"Sends"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_RECEIVEBYTES, PH_UI_TEXT(L"Receive bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_SENDBYTES, PH_UI_TEXT(L"Send bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_TOTALBYTES, PH_UI_TEXT(L"Total bytes"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_RECEIVESDELTA, PH_UI_TEXT(L"Receives delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_SENDSDELTA, PH_UI_TEXT(L"Sends delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_RECEIVEBYTESDELTA, PH_UI_TEXT(L"Receive bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_SENDBYTESDELTA, PH_UI_TEXT(L"Send bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_TOTALBYTESDELTA, PH_UI_TEXT(L"Total bytes delta"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_FIREWALLSTATUS, PH_UI_TEXT(L"Firewall status"), 170, PH_ALIGN_LEFT, 0, FALSE },
+        { ETNETNC_RECEIVERATE, PH_UI_TEXT(L"Receive rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_SENDRATE, PH_UI_TEXT(L"Send rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETNETNC_TOTALRATE, PH_UI_TEXT(L"Total rate"), 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE }
     };
 
     PPH_PLUGIN_TREENEW_INFORMATION treeNewInfo = Parameter;
@@ -1693,11 +1693,11 @@ VOID EtNetworkTreeNewMessage(
                     {
                         static CONST PH_STRINGREF strings[FirewallMaximumStatus] =
                         {
-                            PH_STRINGREF_INIT(L"Unknown"),
-                            PH_STRINGREF_INIT(L"Allowed, not restricted"),
-                            PH_STRINGREF_INIT(L"Allowed, restricted"),
-                            PH_STRINGREF_INIT(L"Not allowed, not restricted"),
-                            PH_STRINGREF_INIT(L"Not allowed, restricted"),
+                            PH_STRINGREF_INIT(PH_UI_TEXT(L"Unknown")),
+                            PH_STRINGREF_INIT(PH_UI_TEXT(L"Allowed, not restricted")),
+                            PH_STRINGREF_INIT(PH_UI_TEXT(L"Allowed, restricted")),
+                            PH_STRINGREF_INIT(PH_UI_TEXT(L"Not allowed, not restricted")),
+                            PH_STRINGREF_INIT(PH_UI_TEXT(L"Not allowed, restricted")),
                         };
                         PCWSTR translatedText = PhTranslate(strings[block->FirewallStatus].Buffer);
                         SIZE_T translatedLength = min(

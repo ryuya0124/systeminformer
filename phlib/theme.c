@@ -308,6 +308,8 @@ typedef enum _PreferredAppMode
     PreferredAppModeDarkAlways
 } PreferredAppMode;
 
+static PreferredAppMode PhpThemeAppMode = PreferredAppModeDarkAlways;
+
 // Win10-RS5 (uxtheme.dll ordinal 135)
 // Win10 build 17763: AllowDarkModeForApp(BOOL)
 // Win10 build 18334: SetPreferredAppMode(enum PreferredAppMode)
@@ -1101,6 +1103,17 @@ static VOID CALLBACK PhpThemePaintComboBoxCallback(
         );
 }
 
+static VOID PhpRefreshThemeAppMode(
+    VOID
+    )
+{
+    if (SetPreferredAppMode_I)
+        SetPreferredAppMode_I(PhpThemeAppMode);
+
+    if (FlushMenuThemes_I)
+        FlushMenuThemes_I();
+}
+
 VOID PhInitializeWindowTheme(
     _In_ HWND WindowHandle,
     _In_ BOOLEAN EnableThemeSupport
@@ -1153,13 +1166,7 @@ static VOID PhpInitializeWindowTheme(
                     FlushMenuThemes_I = PhGetDllBaseProcedureAddress(baseAddress, NULL, 136);
                 }
 
-                if (SetPreferredAppMode_I)
-                {
-                    SetPreferredAppMode_I(PreferredAppModeDarkAlways);
-                }
-
-                if (FlushMenuThemes_I)
-                    FlushMenuThemes_I();
+                PhpRefreshThemeAppMode();
             }
 
             PhEndInitOnce(&initOnce);
@@ -1611,6 +1618,16 @@ VOID PhApplyThemeMode(
 {
     PH_WINDOW_THEME_ID themeId;
 
+    // 自動モードではネイティブメニューも Windows の設定に従う。初回は API の解決後に適用する。
+    if (Mode == PhThemeModeLight)
+        PhpThemeAppMode = PreferredAppModeDisabled;
+    else if (Mode == PhThemeModeDark || Mode == PhThemeModeCustom)
+        PhpThemeAppMode = PreferredAppModeDarkAlways;
+    else
+        PhpThemeAppMode = PreferredAppModeDarkOnDark;
+
+    PhpRefreshThemeAppMode();
+
     switch (Mode)
     {
     case PhThemeModeLight:
@@ -1906,7 +1923,7 @@ VOID PhInitializeThemeWindowFrame(
             // The Explorer theme follows the system light/dark preference and lets
             // DWM draw the caption so the Mica backdrop shows through.
             BOOLEAN explorerTheme = PhpWindowThemeCurrentId == PhWindowThemeExplorer;
-            BOOLEAN darkMode = !explorerTheme || PhQueryWindowsUseDarkMode();
+            BOOLEAN darkMode = PhThemeWindowUseDarkBackground();
 
             PhAllowDarkModeForWindow(WindowHandle, darkMode);
             PhSetControlTheme(WindowHandle, darkMode ? L"DarkMode_Explorer" : L"Explorer");
@@ -2798,13 +2815,15 @@ VOID PhpApplyThemeWindow(
     }
     else if (PhEqualStringZ(windowClassName, L"PhTreeNew", FALSE))
     {
+        BOOLEAN darkMode = PhThemeWindowUseDarkBackground();
+
         if (WindowsVersion >= WINDOWS_10_RS5)
         {
             HWND tooltipWindow = TreeNew_GetTooltips(WindowHandle);
 
-            PhWindowThemeSetDarkMode(tooltipWindow, TRUE);
-            PhWindowThemeSetDarkMode(WindowHandle, TRUE);
-            PhAllowDarkModeForWindow(WindowHandle, TRUE);
+            PhWindowThemeSetDarkMode(tooltipWindow, darkMode);
+            PhWindowThemeSetDarkMode(WindowHandle, darkMode);
+            PhAllowDarkModeForWindow(WindowHandle, darkMode);
         }
 
         if (PhEnableThemeListviewBorder)
@@ -2828,15 +2847,15 @@ VOID PhpApplyThemeWindow(
 
             if (headerWindow = TreeNew_GetFixedHeader(WindowHandle))
             {
-                PhAllowDarkModeForWindow(headerWindow, TRUE);
-                PhSetControlTheme(headerWindow, L"DarkMode_ItemsView");
+                PhAllowDarkModeForWindow(headerWindow, darkMode);
+                PhSetControlTheme(headerWindow, darkMode ? L"DarkMode_ItemsView" : L"Explorer");
                 InvalidateRect(headerWindow, NULL, FALSE);
             }
 
             if (headerWindow = TreeNew_GetHeader(WindowHandle))
             {
-                PhAllowDarkModeForWindow(headerWindow, TRUE);
-                PhSetControlTheme(headerWindow, L"DarkMode_ItemsView");
+                PhAllowDarkModeForWindow(headerWindow, darkMode);
+                PhSetControlTheme(headerWindow, darkMode ? L"DarkMode_ItemsView" : L"Explorer");
                 InvalidateRect(headerWindow, NULL, FALSE);
             }
         }
@@ -3028,7 +3047,7 @@ BOOLEAN PhThemeWindowDrawItem(
             }
             else
             {
-                SetTextColor(DrawInfo->hDC, PhThemeWindowMenuSelectedTextColor);
+                SetTextColor(DrawInfo->hDC, PhThemeWindowTextColor);
                 FillRect(DrawInfo->hDC, &DrawInfo->rcItem, PhThemeWindowBackgroundBrush);
             }
 
@@ -3100,8 +3119,14 @@ BOOLEAN PhThemeWindowDrawItem(
                 PH_STRINGREF firstPart = { 0 };
                 PH_STRINGREF secondPart = { 0 };
 
-                PhInitializeStringRefLongHint(&part, menuItemInfo->Text);
-                PhSplitStringRefAtLastChar(&part, L'\b', &firstPart, &secondPart);
+                if (menuItemInfo->Text)
+                {
+                    // ショートカットを含む項目全体で翻訳を検索してから表示用に分割する。
+                    PhInitializeStringRefLongHint(&part, PhTranslate(menuItemInfo->Text));
+
+                    if (!PhSplitStringRefAtLastChar(&part, L'\b', &firstPart, &secondPart))
+                        PhSplitStringRefAtLastChar(&part, L'\t', &firstPart, &secondPart);
+                }
 
                 //SetDCBrushColor(DrawInfo->hDC, PhThemeWindowForegroundColor);
                 //FillRect(DrawInfo->hDC, &DrawInfo->rcItem, PhStockDcBrush);
@@ -3150,9 +3175,6 @@ BOOLEAN PhThemeWindowDrawItem(
                     DeleteDC(bufferDc);
                 }
 
-                DrawInfo->rcItem.left += PhScaleToDisplay(25, dpiValue);
-                DrawInfo->rcItem.right -= PhScaleToDisplay(25, dpiValue);
-
                 if ((menuItemInfo->Flags & PH_EMENU_MAINMENU) == PH_EMENU_MAINMENU)
                 {
                     if (firstPart.Length)
@@ -3168,6 +3190,9 @@ BOOLEAN PhThemeWindowDrawItem(
                 }
                 else
                 {
+                    DrawInfo->rcItem.left += PhScaleToDisplay(25, dpiValue);
+                    DrawInfo->rcItem.right -= PhScaleToDisplay(25, dpiValue);
+
                     if (firstPart.Length)
                     {
                         DrawText(
@@ -3289,11 +3314,11 @@ BOOLEAN PhThemeWindowMeasureItem(
         else if (menuItemInfo->Text)
         {
             //HFONT fontHandle;
-            HDC hdc;
+            HDC hdc = GetDC(WindowHandle);
 
             //fontHandle = PhCreateMessageFont(dpiValue);
 
-            if (hdc = GetDC(WindowHandle))
+            if (hdc)
             {
                 PCWSTR text;
                 SIZE_T textCount;
@@ -3302,7 +3327,7 @@ BOOLEAN PhThemeWindowMeasureItem(
                 INT cyborder = PhGetSystemMetrics(SM_CYBORDER, dpiValue);
                 INT cymenu = PhGetSystemMetrics(SM_CYMENU, dpiValue);
 
-                text = menuItemInfo->Text;
+                text = PhTranslate(menuItemInfo->Text);
                 textCount = PhCountStringZ(text);
 
                 //if (fontHandle)
