@@ -12,6 +12,7 @@
 
 #include "exttools.h"
 #include "gpusys.h"
+#include <gpugraphgrid.h>
 
 static PPH_SYSINFO_SECTION GpuSection;
 static HWND GpuDialog;
@@ -19,18 +20,7 @@ static LONG GpuDialogWindowDpi;
 static PH_LAYOUT_MANAGER GpuLayoutManager;
 static RECT GpuGraphMargin;
 static RECT GpuGraphMarginScaled;
-static HWND GpuGraphHandle;
-static PH_GRAPH_STATE GpuGraphState;
-static HWND DedicatedGraphHandle;
-static PH_GRAPH_STATE DedicatedGraphState;
-static HWND SharedGraphHandle;
-static PH_GRAPH_STATE SharedGraphState;
-static HWND PowerUsageGraphHandle;
-static PH_GRAPH_STATE PowerUsageGraphState;
-static HWND TemperatureGraphHandle;
-static PH_GRAPH_STATE TemperatureGraphState;
-static HWND FanRpmGraphHandle;
-static PH_GRAPH_STATE FanRpmGraphState;
+static GPU_GRAPH_GRID GpuGrid;
 static HWND GpuPanel;
 static HWND GpuPanelDedicatedUsageLabel;
 static HWND GpuPanelDedicatedLimitLabel;
@@ -73,7 +63,7 @@ BOOLEAN EtpGpuSysInfoSectionCallback(
         return TRUE;
     case SysInfoTick:
         {
-            if (GpuDialog)
+            if (GpuDialog && IsWindowVisible(GpuDialog))
             {
                 EtpTickGpuDialog();
             }
@@ -87,49 +77,10 @@ BOOLEAN EtpGpuSysInfoSectionCallback(
             if (view == SysInfoSummaryView || section != Section)
                 return TRUE;
 
-            if (GpuGraphHandle)
+            if (GpuDialog)
             {
-                GpuGraphState.Valid = FALSE;
-                GpuGraphState.TooltipIndex = ULONG_MAX;
-                Graph_Draw(GpuGraphHandle);
-            }
-
-            if (DedicatedGraphHandle)
-            {
-                DedicatedGraphState.Valid = FALSE;
-                DedicatedGraphState.TooltipIndex = ULONG_MAX;
-                Graph_Draw(DedicatedGraphHandle);
-            }
-
-            if (SharedGraphHandle)
-            {
-                SharedGraphState.Valid = FALSE;
-                SharedGraphState.TooltipIndex = ULONG_MAX;
-                Graph_Draw(SharedGraphHandle);
-            }
-
-            if (EtGpuSupported)
-            {
-                if (PowerUsageGraphHandle)
-                {
-                    PowerUsageGraphState.Valid = FALSE;
-                    PowerUsageGraphState.TooltipIndex = ULONG_MAX;
-                    Graph_Draw(PowerUsageGraphHandle);
-                }
-
-                if (TemperatureGraphHandle)
-                {
-                    TemperatureGraphState.Valid = FALSE;
-                    TemperatureGraphState.TooltipIndex = ULONG_MAX;
-                    Graph_Draw(TemperatureGraphHandle);
-                }
-
-                if (FanRpmGraphHandle)
-                {
-                    FanRpmGraphState.Valid = FALSE;
-                    FanRpmGraphState.TooltipIndex = ULONG_MAX;
-                    Graph_Draw(FanRpmGraphHandle);
-                }
+                GpuGraphUpdateGrid(&GpuGrid, EtGpuNodeHistory.Count, FALSE);
+                EtpUpdateGpuPanel();
             }
         }
         return TRUE;
@@ -287,44 +238,11 @@ BOOLEAN EtpGpuSysInfoSectionCallback(
     return FALSE;
 }
 
-VOID EtpInitializeGpuDialog(
-    VOID
-    )
-{
-    PhInitializeGraphState(&GpuGraphState);
-    PhInitializeGraphState(&DedicatedGraphState);
-    PhInitializeGraphState(&SharedGraphState);
-
-    if (EtGpuSupported)
-    {
-        PhInitializeGraphState(&PowerUsageGraphState);
-        PhInitializeGraphState(&TemperatureGraphState);
-        PhInitializeGraphState(&FanRpmGraphState);
-    }
-}
-
 VOID EtpUninitializeGpuDialog(
     VOID
     )
 {
-    PhDeleteGraphState(&GpuGraphState);
-    PhDeleteGraphState(&DedicatedGraphState);
-    PhDeleteGraphState(&SharedGraphState);
-
-    if (EtGpuSupported)
-    {
-        PhDeleteGraphState(&PowerUsageGraphState);
-        PhDeleteGraphState(&TemperatureGraphState);
-        PhDeleteGraphState(&FanRpmGraphState);
-    }
-
-    // Note: Required for SysInfoViewChanging (dmex)
-    GpuGraphHandle = NULL;
-    DedicatedGraphHandle = NULL;
-    SharedGraphHandle = NULL;
-    PowerUsageGraphHandle = NULL;
-    TemperatureGraphHandle = NULL;
-    FanRpmGraphHandle = NULL;
+    GpuGraphDeleteGrid(&GpuGrid);
 }
 
 VOID EtpTickGpuDialog(
@@ -352,15 +270,13 @@ INT_PTR CALLBACK EtpGpuDialogProc(
             GpuDialog = WindowHandle;
             GpuDialogWindowDpi = PhGetWindowDpi(GpuDialog);
 
-            EtpInitializeGpuDialog();
-
             PhInitializeLayoutManager(&GpuLayoutManager, WindowHandle);
             PhAddLayoutItem(&GpuLayoutManager, GetDlgItem(WindowHandle, IDC_GPUNAME), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
             graphItem = PhAddLayoutItem(&GpuLayoutManager, GetDlgItem(WindowHandle, IDC_GRAPH_LAYOUT), NULL, PH_ANCHOR_ALL);
             panelItem = PhAddLayoutItem(&GpuLayoutManager, GetDlgItem(WindowHandle, IDC_PANEL_LAYOUT), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM);
             GpuGraphMargin = graphItem->Margin;
             GpuGraphMarginScaled = GpuGraphMargin;
-            PhGetMarginDpiValue(&GpuGraphMarginScaled, GpuSection->Parameters->WindowDpi, TRUE);
+            PhGetMarginDpiValue(&GpuGraphMarginScaled, GpuDialogWindowDpi, TRUE);
 
             SetWindowFont(GetDlgItem(WindowHandle, IDC_TITLE), GpuSection->Parameters->LargeFont, FALSE);
             SetWindowFont(GetDlgItem(WindowHandle, IDC_GPUNAME), GpuSection->Parameters->MediumFont, FALSE);
@@ -373,18 +289,16 @@ INT_PTR CALLBACK EtpGpuDialogProc(
             PhAddLayoutItemExLogical(&GpuLayoutManager, GpuPanel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM, &panelItem->Margin);
 
             EtpCreateGpuGraphs();
+            EtpLayoutGpuGraphs(WindowHandle);
             EtpUpdateGpuGraphs();
             EtpUpdateGpuPanel();
 
-            if (!EtGpuSupported)
-            {
-                ShowWindow(GetDlgItem(WindowHandle, IDC_POWER_USAGE_L), SW_HIDE);
-                ShowWindow(GetDlgItem(WindowHandle, IDC_TEMPERATURE_L), SW_HIDE);
-                ShowWindow(GetDlgItem(WindowHandle, IDC_FAN_RPM_L), SW_HIDE);
-            }
-
-            PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(L"EnableThemeSupport"));
+            PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
         }
+        break;
+    case WM_COMMAND:
+        if (HIWORD(wParam) == CBN_SELCHANGE)
+            return GpuGraphSelectSource(&GpuGrid, (HWND)lParam);
         break;
     case WM_DESTROY:
         {
@@ -408,7 +322,8 @@ INT_PTR CALLBACK EtpGpuDialogProc(
                 SetWindowFont(GetDlgItem(WindowHandle, IDC_GPUNAME), GpuSection->Parameters->MediumFont, FALSE);
             }
 
-            PhLayoutManagerUpdate(&GpuLayoutManager, LOWORD(wParam));
+            GpuGraphSetFont(&GpuGrid, GpuSection->Parameters);
+            PhLayoutManagerUpdate(&GpuLayoutManager, GpuDialogWindowDpi);
             PhLayoutManagerLayout(&GpuLayoutManager);
             EtpLayoutGpuGraphs(WindowHandle);
         }
@@ -473,321 +388,39 @@ INT_PTR CALLBACK EtpGpuPanelDialogProc(
     return FALSE;
 }
 
-VOID EtpGetGpuGraphRects(
-    _Out_writes_(6) RECT LabelRects[6],
-    _Out_writes_(6) RECT GraphRects[6]
-    )
-{
-    RECT clientRect;
-    RECT labelRect;
-    RECT marginRect;
-    LONG graphCount;
-    LONG graphWidth;
-    LONG graphHeight;
-    LONG graphPadding;
-    LONG y;
-
-    marginRect = GpuGraphMarginScaled;
-    graphPadding = PhScaleToDisplay(ET_GPU_PADDING, GpuDialogWindowDpi);
-    graphCount = EtGpuSupported ? 6 : 3;
-
-    PhGetClientRect(GpuDialog, &clientRect);
-    PhGetClientRect(GetDlgItem(GpuDialog, IDC_GPU_L), &labelRect);
-    graphWidth = clientRect.right - marginRect.left - marginRect.right;
-    graphHeight = (clientRect.bottom - marginRect.top - marginRect.bottom - labelRect.bottom * graphCount - graphPadding * (graphCount + 2)) / graphCount;
-
-    memset(LabelRects, 0, sizeof(RECT) * 6);
-    memset(GraphRects, 0, sizeof(RECT) * 6);
-    y = marginRect.top;
-
-    for (LONG i = 0; i < graphCount; i++)
-    {
-        LabelRects[i].left = marginRect.left;
-        LabelRects[i].top = y;
-        LabelRects[i].right = marginRect.left + labelRect.right;
-        LabelRects[i].bottom = y + labelRect.bottom;
-        y += labelRect.bottom + graphPadding;
-
-        GraphRects[i].left = marginRect.left;
-        GraphRects[i].top = y;
-        GraphRects[i].right = marginRect.left + graphWidth;
-        GraphRects[i].bottom = y + graphHeight;
-        y += graphHeight + graphPadding;
-    }
-
-    if (EtGpuSupported)
-    {
-        GraphRects[graphCount - 1].bottom = clientRect.bottom - marginRect.bottom;
-    }
-}
-
 VOID EtpCreateGpuGraphs(
     VOID
     )
 {
-    PH_GRAPH_CREATEPARAMS graphCreateParams;
-    RECT labelRects[6];
-    RECT graphRects[6];
+    PPH_STRING *names = NULL;
 
-    EtpGetGpuGraphRects(labelRects, graphRects);
+    GpuGraphCreateControls(&GpuGrid, GpuDialog, EtGpuSupported, EtpGpuSysInfoGraphMessageCallback, NULL);
+    GpuGraphSetFont(&GpuGrid, GpuSection->Parameters);
 
-    memset(&graphCreateParams, 0, sizeof(PH_GRAPH_CREATEPARAMS));
-    graphCreateParams.Size = sizeof(PH_GRAPH_CREATEPARAMS);
-    graphCreateParams.Callback = EtpGpuSysInfoGraphMessageCallback;
-
-    GpuGraphHandle = PhCreateWindow(
-        PH_GRAPH_CLASSNAME,
-        NULL,
-        WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-        graphRects[0].left,
-        graphRects[0].top,
-        graphRects[0].right - graphRects[0].left,
-        graphRects[0].bottom - graphRects[0].top,
-        GpuDialog,
-        NULL,
-        NULL,
-        &graphCreateParams
-        );
-    Graph_SetTooltip(GpuGraphHandle, TRUE);
-
-    DedicatedGraphHandle = PhCreateWindow(
-        PH_GRAPH_CLASSNAME,
-        NULL,
-        WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-        graphRects[1].left,
-        graphRects[1].top,
-        graphRects[1].right - graphRects[1].left,
-        graphRects[1].bottom - graphRects[1].top,
-        GpuDialog,
-        NULL,
-        NULL,
-        &graphCreateParams
-        );
-    Graph_SetTooltip(DedicatedGraphHandle, TRUE);
-
-    SharedGraphHandle = PhCreateWindow(
-        PH_GRAPH_CLASSNAME,
-        NULL,
-        WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-        graphRects[2].left,
-        graphRects[2].top,
-        graphRects[2].right - graphRects[2].left,
-        graphRects[2].bottom - graphRects[2].top,
-        GpuDialog,
-        NULL,
-        NULL,
-        &graphCreateParams
-        );
-    Graph_SetTooltip(SharedGraphHandle, TRUE);
-
-    if (EtGpuSupported)
+    if (EtGpuTotalNodeCount)
     {
-        PowerUsageGraphHandle = PhCreateWindow(
-            PH_GRAPH_CLASSNAME,
-            NULL,
-            WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-            graphRects[3].left,
-            graphRects[3].top,
-            graphRects[3].right - graphRects[3].left,
-            graphRects[3].bottom - graphRects[3].top,
-            GpuDialog,
-            NULL,
-            NULL,
-            &graphCreateParams
-            );
-        Graph_SetTooltip(PowerUsageGraphHandle, TRUE);
+        names = PhAllocateZero(sizeof(PPH_STRING) * EtGpuTotalNodeCount);
 
-        TemperatureGraphHandle = PhCreateWindow(
-            PH_GRAPH_CLASSNAME,
-            NULL,
-            WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-            graphRects[4].left,
-            graphRects[4].top,
-            graphRects[4].right - graphRects[4].left,
-            graphRects[4].bottom - graphRects[4].top,
-            GpuDialog,
-            NULL,
-            NULL,
-            &graphCreateParams
-            );
-        Graph_SetTooltip(TemperatureGraphHandle, TRUE);
+        // 統合画面の履歴とノード名は、どちらも全アダプターを通した添字を使う。
+        for (ULONG i = 0; i < EtGpuTotalNodeCount; i++)
+        {
+            ULONG adapter = EtGetGpuAdapterIndexFromNodeIndex(i);
 
-        FanRpmGraphHandle = PhCreateWindow(
-            PH_GRAPH_CLASSNAME,
-            NULL,
-            WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-            graphRects[5].left,
-            graphRects[5].top,
-            graphRects[5].right - graphRects[5].left,
-            graphRects[5].bottom - graphRects[5].top,
-            GpuDialog,
-            NULL,
-            NULL,
-            &graphCreateParams
-            );
-        Graph_SetTooltip(FanRpmGraphHandle, TRUE);
+            if (adapter != ULONG_MAX)
+                names[i] = EtGetGpuAdapterNodeDescription(adapter, i);
+        }
     }
+
+    GpuGraphSetChoices(&GpuGrid, names, EtGpuTotalNodeCount);
+    if (names)
+        PhFree(names);
 }
 
 VOID EtpLayoutGpuGraphs(
     _In_ HWND WindowHandle
     )
 {
-    RECT labelRects[6];
-    RECT graphRects[6];
-    HDWP deferHandle;
-
-    GpuGraphState.Valid = FALSE;
-    GpuGraphState.TooltipIndex = ULONG_MAX;
-    DedicatedGraphState.Valid = FALSE;
-    DedicatedGraphState.TooltipIndex = ULONG_MAX;
-    SharedGraphState.Valid = FALSE;
-    SharedGraphState.TooltipIndex = ULONG_MAX;
-
-    if (EtGpuSupported)
-    {
-        PowerUsageGraphState.Valid = FALSE;
-        PowerUsageGraphState.TooltipIndex = ULONG_MAX;
-        TemperatureGraphState.Valid = FALSE;
-        TemperatureGraphState.TooltipIndex = ULONG_MAX;
-        FanRpmGraphState.Valid = FALSE;
-        FanRpmGraphState.TooltipIndex = ULONG_MAX;
-    }
-
-    EtpGetGpuGraphRects(labelRects, graphRects);
-
-    deferHandle = BeginDeferWindowPos(12);
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(GpuDialog, IDC_GPU_L),
-        NULL,
-        labelRects[0].left,
-        labelRects[0].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GpuGraphHandle,
-        NULL,
-        graphRects[0].left,
-        graphRects[0].top,
-        graphRects[0].right - graphRects[0].left,
-        graphRects[0].bottom - graphRects[0].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(GpuDialog, IDC_DEDICATED_L),
-        NULL,
-        labelRects[1].left,
-        labelRects[1].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        DedicatedGraphHandle,
-        NULL,
-        graphRects[1].left,
-        graphRects[1].top,
-        graphRects[1].right - graphRects[1].left,
-        graphRects[1].bottom - graphRects[1].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(GpuDialog, IDC_SHARED_L),
-        NULL,
-        labelRects[2].left,
-        labelRects[2].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        SharedGraphHandle,
-        NULL,
-        graphRects[2].left,
-        graphRects[2].top,
-        graphRects[2].right - graphRects[2].left,
-        graphRects[2].bottom - graphRects[2].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    if (EtGpuSupported)
-    {
-        deferHandle = DeferWindowPos(
-            deferHandle,
-            GetDlgItem(GpuDialog, IDC_POWER_USAGE_L),
-            NULL,
-            labelRects[3].left,
-            labelRects[3].top,
-            0,
-            0,
-            SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-            );
-        deferHandle = DeferWindowPos(
-            deferHandle,
-            PowerUsageGraphHandle,
-            NULL,
-            graphRects[3].left,
-            graphRects[3].top,
-            graphRects[3].right - graphRects[3].left,
-            graphRects[3].bottom - graphRects[3].top,
-            SWP_NOACTIVATE | SWP_NOZORDER
-            );
-
-        deferHandle = DeferWindowPos(
-            deferHandle,
-            GetDlgItem(GpuDialog, IDC_TEMPERATURE_L),
-            NULL,
-            labelRects[4].left,
-            labelRects[4].top,
-            0,
-            0,
-            SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-            );
-        deferHandle = DeferWindowPos(
-            deferHandle,
-            TemperatureGraphHandle,
-            NULL,
-            graphRects[4].left,
-            graphRects[4].top,
-            graphRects[4].right - graphRects[4].left,
-            graphRects[4].bottom - graphRects[4].top,
-            SWP_NOACTIVATE | SWP_NOZORDER
-            );
-
-        deferHandle = DeferWindowPos(
-            deferHandle,
-            GetDlgItem(GpuDialog, IDC_FAN_RPM_L),
-            NULL,
-            labelRects[5].left,
-            labelRects[5].top,
-            0,
-            0,
-            SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-            );
-        deferHandle = DeferWindowPos(
-            deferHandle,
-            FanRpmGraphHandle,
-            NULL,
-            graphRects[5].left,
-            graphRects[5].top,
-            graphRects[5].right - graphRects[5].left,
-            graphRects[5].bottom - graphRects[5].top,
-            SWP_NOACTIVATE | SWP_NOZORDER
-            );
-    }
-
-    EndDeferWindowPos(deferHandle);
+    GpuGraphLayoutGrid(&GpuGrid, WindowHandle, &GpuGraphMarginScaled, GpuDialogWindowDpi);
 }
 
 PPH_STRING EtpGpuPowerUsageGraphLabelYFunction(
@@ -843,116 +476,61 @@ PPH_STRING EtpGpuFanRpmGraphLabelYFunction(
     return PhFormat(format, RTL_NUMBER_OF(format), 0);
 }
 
-VOID EtpNotifyGpuGraph(
+static VOID EtpNotifyGpuSlot(
+    _Inout_ PGPU_GRAPH_CELL Cell,
     _In_ NMHDR *Header
     )
 {
+    GPU_GRAPH_HISTORY history = { 0 };
+
+    history.Parameters = GpuSection->Parameters;
+    history.ScaleGraph = EtEnableScaleGraph;
+    history.ScaleText = EtEnableScaleText;
+    history.Precision = EtMaxPrecisionUnit;
+
+    switch (Cell->Source)
+    {
+    case GPU_SOURCE_DEDICATED:
+        history.Memory = &EtGpuDedicatedHistory;
+        history.Limit = EtGpuDedicatedLimit;
+        break;
+    case GPU_SOURCE_SHARED:
+        history.Memory = &EtGpuSharedHistory;
+        history.Limit = EtGpuSharedLimit;
+        break;
+    case GPU_SOURCE_OVERALL:
+        history.Usage = &EtGpuNodeHistory;
+        // 最大使用プロセスは統合使用率に対してのみ記録されている。
+        history.GetMaxProcessString = EtpGpuGetMaxNodeString;
+        break;
+    default:
+        if (EtGpuNodesHistory && Cell->Source < EtGpuTotalNodeCount)
+            history.Usage = &EtGpuNodesHistory[Cell->Source];
+        break;
+    }
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
-        {
-            PPH_GRAPH_GETDRAWINFO getDrawInfo = (PPH_GRAPH_GETDRAWINFO)Header;
-            PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
-
-            drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (EtEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_CPU_KERNEL), 0, GpuSection->Parameters->WindowDpi);
-
-            PhGraphStateGetDrawInfo(
-                &GpuGraphState,
-                getDrawInfo,
-                EtGpuNodeHistory.Count
-                );
-
-            if (!GpuGraphState.Valid)
-            {
-                PhCopyCircularBuffer_FLOAT(&EtGpuNodeHistory, GpuGraphState.Data1, drawInfo->LineDataCount);
-
-                if (EtEnableScaleGraph)
-                {
-                    FLOAT max = 0;
-
-                    if (EtEnableAvxSupport && drawInfo->LineDataCount > 128)
-                    {
-                        max = PhMaxMemorySingles(GpuGraphState.Data1, drawInfo->LineDataCount);
-                    }
-                    else
-                    {
-                        for (ULONG i = 0; i < drawInfo->LineDataCount; i++)
-                        {
-                            FLOAT data = GpuGraphState.Data1[i];
-
-                            if (max < data)
-                                max = data;
-                        }
-                    }
-
-                    if (max != 0)
-                    {
-                        PhDivideSinglesBySingle(GpuGraphState.Data1, max, drawInfo->LineDataCount);
-                    }
-
-                    if (EtEnableScaleText)
-                    {
-                        drawInfo->LabelYFunction = PhSiDoubleLabelYFunction;
-                        drawInfo->LabelYFunctionParameter = max;
-                    }
-                }
-                else
-                {
-                    if (EtEnableScaleText)
-                    {
-                        drawInfo->LabelYFunction = PhSiDoubleLabelYFunction;
-                        drawInfo->LabelYFunctionParameter = 1.0f;
-                    }
-                }
-
-                GpuGraphState.Valid = TRUE;
-            }
-        }
+        GpuGraphDrawSlot(&GpuGrid, Cell, &history, (PPH_GRAPH_GETDRAWINFO)Header);
         break;
     case GCN_GETTOOLTIPTEXT:
-        {
-            PPH_GRAPH_GETTOOLTIPTEXT getTooltipText = (PPH_GRAPH_GETTOOLTIPTEXT)Header;
-
-            if (getTooltipText->Index < getTooltipText->TotalCount)
-            {
-                if (GpuGraphState.TooltipIndex != getTooltipText->Index)
-                {
-                    FLOAT gpu;
-                    PH_FORMAT format[5];
-
-                    gpu = PhGetItemCircularBuffer_FLOAT(&EtGpuNodeHistory, getTooltipText->Index);
-
-                    // %.2f%%%s\n%s
-                    PhInitFormatF(&format[0], gpu * 100, EtMaxPrecisionUnit);
-                    PhInitFormatC(&format[1], L'%');
-                    PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, EtpGpuGetMaxNodeString(getTooltipText->Index))->sr);
-                    PhInitFormatC(&format[3], L'\n');
-                    PhInitFormatSR(&format[4], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
-
-                    PhMoveReference(&GpuGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
-                }
-
-                getTooltipText->Text = PhGetStringRef(GpuGraphState.TooltipText);
-            }
-        }
+        GpuGraphGetSlotTooltip(Cell, &history, (PPH_GRAPH_GETTOOLTIPTEXT)Header);
         break;
     case GCN_MOUSEEVENT:
         {
             PPH_GRAPH_MOUSEEVENT mouseEvent = (PPH_GRAPH_MOUSEEVENT)Header;
-            PPH_PROCESS_RECORD record;
 
-            record = NULL;
-
-            if (mouseEvent->Message == WM_LBUTTONDBLCLK && mouseEvent->Index < mouseEvent->TotalCount)
+            if (Cell->Source == GPU_SOURCE_OVERALL && mouseEvent->Message == WM_LBUTTONDBLCLK &&
+                mouseEvent->Index < mouseEvent->TotalCount && mouseEvent->Index < Cell->PointCount)
             {
-                record = EtpGpuReferenceMaxNodeRecord(mouseEvent->Index);
-            }
+                PPH_PROCESS_RECORD record = EtpGpuReferenceMaxNodeRecord(Cell->SampleIndices[mouseEvent->Index]);
 
-            if (record)
-            {
-                PhShowProcessRecordDialog(GpuDialog, record);
-                PhDereferenceProcessRecord(record);
+                if (record)
+                {
+                    PhShowProcessRecordDialog(GpuDialog, record);
+                    PhDereferenceProcessRecord(record);
+                }
             }
         }
         break;
@@ -963,6 +541,8 @@ VOID EtpNotifyDedicatedGpuGraph(
     _In_ NMHDR *Header
     )
 {
+    PPH_GRAPH_STATE state = &GpuGrid.Cells[GpuGraphDedicated].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -975,12 +555,12 @@ VOID EtpNotifyDedicatedGpuGraph(
             GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PRIVATE), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &DedicatedGraphState,
+                state,
                 getDrawInfo,
                 EtGpuDedicatedHistory.Count
                 );
 
-            if (!DedicatedGraphState.Valid)
+            if (!state->Valid)
             {
                 FLOAT max = 0;
 
@@ -991,7 +571,7 @@ VOID EtpNotifyDedicatedGpuGraph(
 
                 for (i = 0; i < drawInfo->LineDataCount; i++)
                 {
-                    FLOAT data = DedicatedGraphState.Data1[i] = (FLOAT)PhGetItemCircularBuffer_ULONG64(&EtGpuDedicatedHistory, i);
+                    FLOAT data = state->Data1[i] = (FLOAT)PhGetItemCircularBuffer_ULONG64(&EtGpuDedicatedHistory, i);
 
                     if (max < data)
                         max = data;
@@ -999,7 +579,7 @@ VOID EtpNotifyDedicatedGpuGraph(
 
                 if (max != 0)
                 {
-                    PhDivideSinglesBySingle(DedicatedGraphState.Data1, max, drawInfo->LineDataCount);
+                    PhDivideSinglesBySingle(state->Data1, max, drawInfo->LineDataCount);
                 }
 
                 if (EtEnableScaleText)
@@ -1008,7 +588,7 @@ VOID EtpNotifyDedicatedGpuGraph(
                     drawInfo->LabelYFunctionParameter = max;
                 }
 
-                DedicatedGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -1018,7 +598,7 @@ VOID EtpNotifyDedicatedGpuGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (DedicatedGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     ULONG64 usedPages;
                     PH_FORMAT format[3];
@@ -1030,10 +610,10 @@ VOID EtpNotifyDedicatedGpuGraph(
                     PhInitFormatC(&format[1], L'\n');
                     PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
 
-                    PhMoveReference(&DedicatedGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(DedicatedGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -1044,6 +624,8 @@ VOID EtpNotifySharedGpuGraph(
     _In_ NMHDR *Header
     )
 {
+    PPH_GRAPH_STATE state = &GpuGrid.Cells[GpuGraphShared].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -1056,12 +638,12 @@ VOID EtpNotifySharedGpuGraph(
             GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PHYSICAL), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &SharedGraphState,
+                state,
                 getDrawInfo,
                 EtGpuSharedHistory.Count
                 );
 
-            if (!SharedGraphState.Valid)
+            if (!state->Valid)
             {
                 FLOAT max = 0;
 
@@ -1072,7 +654,7 @@ VOID EtpNotifySharedGpuGraph(
 
                 for (i = 0; i < drawInfo->LineDataCount; i++)
                 {
-                    FLOAT data = SharedGraphState.Data1[i] = (FLOAT)PhGetItemCircularBuffer_ULONG64(&EtGpuSharedHistory, i);
+                    FLOAT data = state->Data1[i] = (FLOAT)PhGetItemCircularBuffer_ULONG64(&EtGpuSharedHistory, i);
 
                     if (max < data)
                         max = data;
@@ -1080,7 +662,7 @@ VOID EtpNotifySharedGpuGraph(
 
                 if (max != 0)
                 {
-                    PhDivideSinglesBySingle(SharedGraphState.Data1, max, drawInfo->LineDataCount);
+                    PhDivideSinglesBySingle(state->Data1, max, drawInfo->LineDataCount);
                 }
 
                 if (EtEnableScaleText)
@@ -1089,7 +671,7 @@ VOID EtpNotifySharedGpuGraph(
                     drawInfo->LabelYFunctionParameter = max;
                 }
 
-                SharedGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -1099,7 +681,7 @@ VOID EtpNotifySharedGpuGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (SharedGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     ULONG64 usedPages;
                     PH_FORMAT format[3];
@@ -1111,10 +693,10 @@ VOID EtpNotifySharedGpuGraph(
                     PhInitFormatC(&format[1], L'\n');
                     PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
 
-                    PhMoveReference(&SharedGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(SharedGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -1125,6 +707,8 @@ VOID EtpNotifyPowerUsageGpuGraph(
     _In_ NMHDR* Header
     )
 {
+    PPH_GRAPH_STATE state = &GpuGrid.Cells[GpuGraphPower].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -1137,20 +721,20 @@ VOID EtpNotifyPowerUsageGpuGraph(
             GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_POWER_USAGE), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &PowerUsageGraphState,
+                state,
                 getDrawInfo,
                 EtGpuPowerUsageHistory.Count
                 );
 
-            if (!PowerUsageGraphState.Valid)
+            if (!state->Valid)
             {
                 for (i = 0; i < drawInfo->LineDataCount; i++)
                 {
-                    PowerUsageGraphState.Data1[i] = PhGetItemCircularBuffer_FLOAT(&EtGpuPowerUsageHistory, i);
+                    state->Data1[i] = PhGetItemCircularBuffer_FLOAT(&EtGpuPowerUsageHistory, i);
                 }
 
                 PhDivideSinglesBySingle(
-                    PowerUsageGraphState.Data1,
+                    state->Data1,
                     EtGpuPowerUsageLimit,
                     drawInfo->LineDataCount
                     );
@@ -1161,7 +745,7 @@ VOID EtpNotifyPowerUsageGpuGraph(
                     drawInfo->LabelYFunctionParameter = EtGpuPowerUsageLimit;
                 }
 
-                PowerUsageGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -1171,7 +755,7 @@ VOID EtpNotifyPowerUsageGpuGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (PowerUsageGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     FLOAT powerUsage;
                     PH_FORMAT format[4];
@@ -1183,10 +767,10 @@ VOID EtpNotifyPowerUsageGpuGraph(
                     PhInitFormatC(&format[2], L'\n');
                     PhInitFormatSR(&format[3], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
 
-                    PhMoveReference(&PowerUsageGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(PowerUsageGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -1197,6 +781,8 @@ VOID EtpNotifyTemperatureGpuGraph(
     _In_ NMHDR* Header
     )
 {
+    PPH_GRAPH_STATE state = &GpuGrid.Cells[GpuGraphTemperature].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -1209,20 +795,20 @@ VOID EtpNotifyTemperatureGpuGraph(
             GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_TEMPERATURE), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &TemperatureGraphState,
+                state,
                 getDrawInfo,
                 EtGpuTemperatureHistory.Count
                 );
 
-            if (!TemperatureGraphState.Valid)
+            if (!state->Valid)
             {
                 for (i = 0; i < drawInfo->LineDataCount; i++)
                 {
-                    TemperatureGraphState.Data1[i] = PhGetItemCircularBuffer_FLOAT(&EtGpuTemperatureHistory, i);
+                    state->Data1[i] = PhGetItemCircularBuffer_FLOAT(&EtGpuTemperatureHistory, i);
                 }
 
                 PhDivideSinglesBySingle(
-                    TemperatureGraphState.Data1,
+                    state->Data1,
                     EtGpuTemperatureLimit,
                     drawInfo->LineDataCount
                     );
@@ -1233,7 +819,7 @@ VOID EtpNotifyTemperatureGpuGraph(
                     drawInfo->LabelYFunctionParameter = EtGpuTemperatureLimit;
                 }
 
-                TemperatureGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -1243,7 +829,7 @@ VOID EtpNotifyTemperatureGpuGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (TemperatureGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     FLOAT temp;
                     PH_FORMAT format[3];
@@ -1263,10 +849,10 @@ VOID EtpNotifyTemperatureGpuGraph(
                         PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
                     }
 
-                    PhMoveReference(&TemperatureGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(TemperatureGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -1277,6 +863,8 @@ VOID EtpNotifyFanRpmGpuGraph(
     _In_ NMHDR* Header
     )
 {
+    PPH_GRAPH_STATE state = &GpuGrid.Cells[GpuGraphFan].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -1289,20 +877,20 @@ VOID EtpNotifyFanRpmGpuGraph(
             GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_FAN_RPM), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &FanRpmGraphState,
+                state,
                 getDrawInfo,
                 EtGpuFanRpmHistory.Count
                 );
 
-            if (!FanRpmGraphState.Valid)
+            if (!state->Valid)
             {
                 for (i = 0; i < drawInfo->LineDataCount; i++)
                 {
-                    FanRpmGraphState.Data1[i] = (FLOAT)PhGetItemCircularBuffer_ULONG64(&EtGpuFanRpmHistory, i);
+                    state->Data1[i] = (FLOAT)PhGetItemCircularBuffer_ULONG64(&EtGpuFanRpmHistory, i);
                 }
 
                 PhDivideSinglesBySingle(
-                    FanRpmGraphState.Data1,
+                    state->Data1,
                     (FLOAT)EtGpuFanRpmLimit,
                     drawInfo->LineDataCount
                     );
@@ -1313,7 +901,7 @@ VOID EtpNotifyFanRpmGpuGraph(
                     drawInfo->LabelYFunctionParameter = (FLOAT)EtGpuFanRpmLimit;
                 }
 
-                FanRpmGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -1323,7 +911,7 @@ VOID EtpNotifyFanRpmGpuGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (FanRpmGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     ULONG64 rpm;
                     PH_FORMAT format[3];
@@ -1334,10 +922,10 @@ VOID EtpNotifyFanRpmGpuGraph(
                     PhInitFormatS(&format[1], PhTranslate(L" RPM\n"));
                     PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
 
-                    PhMoveReference(&FanRpmGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(FanRpmGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -1349,50 +937,7 @@ VOID EtpUpdateGpuGraphs(
     VOID
     )
 {
-    GpuGraphState.Valid = FALSE;
-    GpuGraphState.TooltipIndex = ULONG_MAX;
-    Graph_MoveGrid(GpuGraphHandle, 1);
-    Graph_Draw(GpuGraphHandle);
-    Graph_UpdateTooltip(GpuGraphHandle);
-    InvalidateRect(GpuGraphHandle, NULL, FALSE);
-
-    DedicatedGraphState.Valid = FALSE;
-    DedicatedGraphState.TooltipIndex = ULONG_MAX;
-    Graph_MoveGrid(DedicatedGraphHandle, 1);
-    Graph_Draw(DedicatedGraphHandle);
-    Graph_UpdateTooltip(DedicatedGraphHandle);
-    InvalidateRect(DedicatedGraphHandle, NULL, FALSE);
-
-    SharedGraphState.Valid = FALSE;
-    SharedGraphState.TooltipIndex = ULONG_MAX;
-    Graph_MoveGrid(SharedGraphHandle, 1);
-    Graph_Draw(SharedGraphHandle);
-    Graph_UpdateTooltip(SharedGraphHandle);
-    InvalidateRect(SharedGraphHandle, NULL, FALSE);
-
-    if (EtGpuSupported)
-    {
-        PowerUsageGraphState.Valid = FALSE;
-        PowerUsageGraphState.TooltipIndex = ULONG_MAX;
-        Graph_MoveGrid(PowerUsageGraphHandle, 1);
-        Graph_Draw(PowerUsageGraphHandle);
-        Graph_UpdateTooltip(PowerUsageGraphHandle);
-        InvalidateRect(PowerUsageGraphHandle, NULL, FALSE);
-
-        TemperatureGraphState.Valid = FALSE;
-        TemperatureGraphState.TooltipIndex = ULONG_MAX;
-        Graph_MoveGrid(TemperatureGraphHandle, 1);
-        Graph_Draw(TemperatureGraphHandle);
-        Graph_UpdateTooltip(TemperatureGraphHandle);
-        InvalidateRect(TemperatureGraphHandle, NULL, FALSE);
-
-        FanRpmGraphState.Valid = FALSE;
-        FanRpmGraphState.TooltipIndex = ULONG_MAX;
-        Graph_MoveGrid(FanRpmGraphHandle, 1);
-        Graph_Draw(FanRpmGraphHandle);
-        Graph_UpdateTooltip(FanRpmGraphHandle);
-        InvalidateRect(FanRpmGraphHandle, NULL, FALSE);
-    }
+    GpuGraphUpdateGrid(&GpuGrid, EtGpuNodeHistory.Count, TRUE);
 }
 
 VOID EtpUpdateGpuPanel(
@@ -1437,6 +982,9 @@ PPH_PROCESS_RECORD EtpGpuReferenceMaxNodeRecord(
 {
     LARGE_INTEGER time;
     ULONG maxProcessId;
+
+    if ((ULONG)Index >= EtMaxGpuNodeHistory.Count || (ULONG)Index >= EtMaxGpuNodeUsageHistory.Count)
+        return NULL;
 
     maxProcessId = PhGetItemCircularBuffer_ULONG(&EtMaxGpuNodeHistory, Index);
 
@@ -1529,31 +1077,32 @@ BOOLEAN EtpGpuSysInfoGraphMessageCallback(
     _In_ PVOID Context
     )
 {
-    NMHDR* header = (NMHDR*)Parameter1;
+    NMHDR *header = (NMHDR *)Parameter1;
+    ULONG index = (ULONG)header->idFrom - GPU_GRAPH_ID_BASE;
 
-    if (header->hwndFrom == GpuGraphHandle)
+    if (index >= GpuGrid.Count)
+        return FALSE;
+
+    switch (index)
     {
-        EtpNotifyGpuGraph(header);
-    }
-    else if (header->hwndFrom == DedicatedGraphHandle)
-    {
+    case GpuGraphDedicated:
         EtpNotifyDedicatedGpuGraph(header);
-    }
-    else if (header->hwndFrom == SharedGraphHandle)
-    {
+        break;
+    case GpuGraphShared:
         EtpNotifySharedGpuGraph(header);
-    }
-    else if (header->hwndFrom == PowerUsageGraphHandle)
-    {
+        break;
+    case GpuGraphPower:
         EtpNotifyPowerUsageGpuGraph(header);
-    }
-    else if (header->hwndFrom == TemperatureGraphHandle)
-    {
+        break;
+    case GpuGraphTemperature:
         EtpNotifyTemperatureGpuGraph(header);
-    }
-    else if (header->hwndFrom == FanRpmGraphHandle)
-    {
+        break;
+    case GpuGraphFan:
         EtpNotifyFanRpmGpuGraph(header);
+        break;
+    default:
+        EtpNotifyGpuSlot(&GpuGrid.Cells[index], header);
+        break;
     }
 
     return TRUE;

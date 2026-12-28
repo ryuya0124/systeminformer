@@ -1461,6 +1461,9 @@ typedef struct _DV_GPU_ENTRY
 
     PPH_UINT64_DELTA TotalRunningTimeNodesDelta;
     PPH_UINT64_DELTA SystemRunningTimeNodesDelta;
+    PH_QUEUED_LOCK NodeLock;
+    ULONG NodeGeneration;
+    PPH_LIST NodeNameList;
     PPH_CIRCULAR_BUFFER_FLOAT GpuNodesHistory;
 
     FLOAT CurrentGpuUsage;
@@ -1470,6 +1473,7 @@ typedef struct _DV_GPU_ENTRY
     FLOAT CurrentPowerUsage;
     FLOAT CurrentTemperature;
     ULONG CurrentFanRPM;
+    BOOLEAN HavePerformanceData;
 
     PH_CIRCULAR_BUFFER_FLOAT GpuUsageHistory;
     PH_CIRCULAR_BUFFER_ULONG64 DedicatedHistory;
@@ -1505,7 +1509,6 @@ typedef struct _DV_GPU_SYSINFO_CONTEXT
     RECT GraphMargin;
 
     PPH_STRING Description;
-    LONG SysInfoGraphPadding;
 
     HWND NodeWindowHandle;
     HANDLE NodeWindowThreadHandle;
@@ -1516,18 +1519,8 @@ typedef struct _DV_GPU_SYSINFO_CONTEXT
     PH_LAYOUT_MANAGER GpuLayoutManager;
     RECT GpuGraphMargin;
     RECT GpuGraphMarginScaled;
-    HWND GpuGraphHandle;
-    PH_GRAPH_STATE GpuGraphState;
-    HWND DedicatedGraphHandle;
-    PH_GRAPH_STATE DedicatedGraphState;
-    HWND SharedGraphHandle;
-    PH_GRAPH_STATE SharedGraphState;
-    HWND PowerUsageGraphHandle;
-    PH_GRAPH_STATE PowerUsageGraphState;
-    HWND TemperatureGraphHandle;
-    PH_GRAPH_STATE TemperatureGraphState;
-    HWND FanRpmGraphHandle;
-    PH_GRAPH_STATE FanRpmGraphState;
+    struct _GPU_GRAPH_GRID *GpuGrid;
+    ULONG NodeGeneration;
     HWND GpuPanel;
     HWND GpuPanelDedicatedUsageLabel;
     HWND GpuPanelDedicatedLimitLabel;
@@ -1598,6 +1591,11 @@ PPH_STRING GraphicsDeviceGetName(
     _In_ PDV_GPU_ENTRY Entry
     );
 
+PPH_LIST GraphicsReferenceNodeNames(
+    _In_ PDV_GPU_ENTRY Entry,
+    _Out_opt_ PULONG Generation
+    );
+
 FLOAT GraphicsDevicePluginInterfaceGetGpuAdapterUtilization(
     _In_ LUID AdapterLuid
     );
@@ -1625,8 +1623,6 @@ INT_PTR CALLBACK GraphicsDeviceOptionsDlgProc(
     );
 
 // gpugraph.c
-
-#define GPU_GRAPH_PADDING 3
 
 VOID GraphicsDeviceSysInfoInitializing(
     _In_ PPH_PLUGIN_SYSINFO_POINTERS Pointers,
@@ -1657,10 +1653,6 @@ INT_PTR CALLBACK GraphicsDevicePanelDialogProc(
     _In_ UINT WindowMessage,
     _In_ WPARAM wParam,
     _In_ LPARAM lParam
-    );
-
-VOID GraphicsDeviceUpdateGraphs(
-    _In_ PDV_GPU_SYSINFO_CONTEXT Context
     );
 
 VOID GraphicsDeviceUpdatePanel(

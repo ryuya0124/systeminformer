@@ -78,6 +78,7 @@ typedef enum _ET_ETW_EVENT_TYPE
 typedef struct _ET_ETW_DISK_EVENT
 {
     ULONG Type;
+    ULONG DiskNumber;
     ULONG IrpFlags;
     ULONG TransferSize;
     CLIENT_ID ClientId;

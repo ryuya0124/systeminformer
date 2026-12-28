@@ -407,13 +407,30 @@
 #define IDC_OBJTYPES_LIST                61064
 #define IDC_OBJTYPES_DETAILS             61065
 
+#define IDD_SSD_WRITES                  61066
+#define IDC_SSD_DISK                    61067
+#define IDC_SSD_PERIOD                  61068
+#define IDC_SSD_TOTAL                   61069
+#define IDC_SSD_EXPORT                  61070
+#define IDC_SSD_REFRESH                 61071
+#define IDC_SSD_STATUS                  61072
+#define IDC_SSD_DAYS                    61073
+#define IDC_SSD_APPS                    61074
+#define IDD_STARTUP_APPS                61075
+#define IDC_STARTUP_LIST                61076
+#define IDC_STARTUP_ENABLE              61077
+#define IDC_STARTUP_DISABLE             61078
+#define IDC_STARTUP_LOCATION            61079
+#define IDC_STARTUP_PROPERTIES          61080
+#define IDC_STARTUP_REFRESH             61081
+
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        61066
-#define _APS_NEXT_COMMAND_VALUE         61066
-#define _APS_NEXT_CONTROL_VALUE         61066
+#define _APS_NEXT_RESOURCE_VALUE        61082
+#define _APS_NEXT_COMMAND_VALUE         61082
+#define _APS_NEXT_CONTROL_VALUE         61082
 #define _APS_NEXT_SYMED_VALUE           135
 #endif
 #endif

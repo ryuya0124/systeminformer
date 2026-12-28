@@ -95,6 +95,7 @@ VOID NTAPI LoadCallback(
     EtSampleCount = PhGetIntegerSetting(SETTING_SAMPLE_COUNT);
 
     EtLoadSettings();
+    EtSsdWriteInitialization();
     EtEtwStatisticsInitialization();
 
     // The GPU and NPU monitors synchronously consume this transient discovery
@@ -129,6 +130,8 @@ VOID NTAPI UnloadCallback(
     )
 {
     BOOLEAN SessionEnding = (BOOLEAN)PtrToUlong(Parameter);
+
+    EtSsdWriteUninitialization();
 
     // Skip ETW when the system is shutting down. (dmex)
     if (SessionEnding)
@@ -358,6 +361,8 @@ VOID NTAPI MainWindowShowingCallback(
 {
     EtInitializeDiskTab();
     EtInitializeFirewallTab();
+    EtInitializeSsdWriteTab();
+    EtInitializeStartupTab();
 
     EtRegisterToolbarGraphs();
 
@@ -371,6 +376,7 @@ VOID NTAPI ProcessesUpdatedCallback(
     )
 {
     ProcessesUpdatedCount = PtrToUlong(Parameter);
+    EtSsdWriteProcessesUpdated();
 }
 
 _Function_class_(PH_CALLBACK_FUNCTION)

@@ -223,8 +223,9 @@ INT_PTR CALLBACK GraphicsDeviceNodesDlgProc(
     if (WindowMessage == WM_INITDIALOG)
     {
         context = PhAllocateZero(sizeof(DV_GPU_NODES_WINDOW_CONTEXT));
-        context->NumberOfNodes = ((PDV_GPU_SYSINFO_CONTEXT)lParam)->DeviceEntry->NumberOfNodes;
         context->DeviceEntry = PhReferenceObject(((PDV_GPU_SYSINFO_CONTEXT)lParam)->DeviceEntry);
+        context->NodeNameList = GraphicsReferenceNodeNames(context->DeviceEntry, NULL);
+        context->NumberOfNodes = context->NodeNameList ? context->NodeNameList->Count : 0;
 
         PhSetWindowContext(WindowHandle, PH_WINDOW_CONTEXT_DEFAULT, context);
     }
@@ -250,6 +251,12 @@ INT_PTR CALLBACK GraphicsDeviceNodesDlgProc(
 
             PhInitializeLayoutManager(&context->LayoutManager, WindowHandle);
             context->LayoutMargin = PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_LAYOUT), NULL, PH_ANCHOR_ALL)->Margin;
+
+            if (!context->NumberOfNodes)
+            {
+                PostMessage(WindowHandle, WM_COMMAND, IDCANCEL, 0);
+                break;
+            }
 
             context->GraphHandle = PhAllocateZero(sizeof(HWND) * context->NumberOfNodes);
             context->GraphState = PhAllocateZero(sizeof(PH_GRAPH_STATE) * context->NumberOfNodes);
@@ -296,17 +303,6 @@ INT_PTR CALLBACK GraphicsDeviceNodesDlgProc(
             context->MinimumSize.bottom += (context->MinimumSize.bottom + GRAPH_PADDING) * numberOfRows;
             SetWindowPos(WindowHandle, NULL, 0, 0, context->MinimumSize.right, context->MinimumSize.bottom, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOZORDER);
 
-            {
-                D3DKMT_HANDLE adapterHandle;
-                LUID adapterLuid;
-
-                if (NT_SUCCESS(GraphicsOpenAdapterFromDeviceName(&adapterHandle, &adapterLuid, PhGetString(context->DeviceEntry->Id.DevicePath))))
-                {
-                    context->NodeNameList = GraphicsQueryDeviceNodeList(adapterHandle, context->NumberOfNodes);
-                    GraphicsCloseAdapterHandle(adapterHandle);
-                }
-            }
-
             // Note: This dialog must be centered after all other graphs and controls have been added.
             if (PhValidWindowPlacementFromSetting(SETTING_NAME_GRAPHICS_NODES_WINDOW_POSITION))
                 PhLoadWindowPlacementFromSetting(SETTING_NAME_GRAPHICS_NODES_WINDOW_POSITION, SETTING_NAME_GRAPHICS_NODES_WINDOW_SIZE, WindowHandle);
@@ -325,9 +321,11 @@ INT_PTR CALLBACK GraphicsDeviceNodesDlgProc(
         break;
     case WM_DESTROY:
         {
-            PhUnregisterCallback(PhGetGeneralCallback(GeneralCallbackProcessProviderUpdatedEvent), &context->ProcessesUpdatedCallbackRegistration);
-
-            PhSaveWindowPlacementToSetting(SETTING_NAME_GRAPHICS_NODES_WINDOW_POSITION, SETTING_NAME_GRAPHICS_NODES_WINDOW_SIZE, WindowHandle);
+            if (context->NumberOfNodes)
+            {
+                PhUnregisterCallback(PhGetGeneralCallback(GeneralCallbackProcessProviderUpdatedEvent), &context->ProcessesUpdatedCallbackRegistration);
+                PhSaveWindowPlacementToSetting(SETTING_NAME_GRAPHICS_NODES_WINDOW_POSITION, SETTING_NAME_GRAPHICS_NODES_WINDOW_SIZE, WindowHandle);
+            }
 
             for (ULONG i = 0; i < context->NumberOfNodes; i++)
             {
@@ -345,8 +343,10 @@ INT_PTR CALLBACK GraphicsDeviceNodesDlgProc(
                 PhDereferenceObject(context->Description);
             }
 
-            PhFree(context->GraphHandle);
-            PhFree(context->GraphState);
+            if (context->GraphHandle)
+                PhFree(context->GraphHandle);
+            if (context->GraphState)
+                PhFree(context->GraphState);
 
             PhDeleteLayoutManager(&context->LayoutManager);
 
@@ -490,14 +490,13 @@ BOOLEAN GraphicsDeviceNodesMessageCallback(
             PPH_GRAPH_GETDRAWINFO getDrawInfo = (PPH_GRAPH_GETDRAWINFO)Parameter1;
             PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
             LONG dpiValue;
+            FLOAT gpu = 0;
 
             if (!(context->GraphState && context->GraphHandle))
                 break;
-            if (context->NumberOfNodes != context->DeviceEntry->NumberOfNodes)
-                break;
 
             ULONG index = GetDlgCtrlID(WindowHandle);
-            if (index > context->NumberOfNodes)
+            if (index >= context->NumberOfNodes)
                 break;
 
             PPH_GRAPH_STATE graphState = &context->GraphState[index];
@@ -507,6 +506,15 @@ BOOLEAN GraphicsDeviceNodesMessageCallback(
             dpiValue = PhGetWindowDpi(context->WindowHandle);
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (GraphicsEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
             PhSiSetColorsGraphDrawInfo(drawInfo, PhGetIntegerSetting(SETTING_COLOR_CPU_KERNEL), 0, dpiValue);
+
+            PhAcquireQueuedLockShared(&context->DeviceEntry->NodeLock);
+            if (index >= context->DeviceEntry->NumberOfNodes)
+            {
+                PhReleaseQueuedLockShared(&context->DeviceEntry->NodeLock);
+                drawInfo->LineDataCount = 0;
+                drawInfo->Text.Buffer = NULL;
+                break;
+            }
 
             PhGraphStateGetDrawInfo(
                 graphState,
@@ -547,13 +555,15 @@ BOOLEAN GraphicsDeviceNodesMessageCallback(
                 graphState->Valid = TRUE;
             }
 
+            if (GraphicsGraphShowText && drawInfo->LineDataCount)
+                gpu = PhGetItemCircularBuffer_FLOAT(&context->DeviceEntry->GpuNodesHistory[index], 0);
+
+            PhReleaseQueuedLockShared(&context->DeviceEntry->NodeLock);
+
             if (GraphicsGraphShowText)
             {
                 HDC hdc;
-                FLOAT gpu;
                 PPH_STRING engineName = NULL;
-
-                gpu = PhGetItemCircularBuffer_FLOAT(&context->DeviceEntry->GpuNodesHistory[index], 0);
 
                 if (context->NodeNameList)
                 {
@@ -608,7 +618,7 @@ BOOLEAN GraphicsDeviceNodesMessageCallback(
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
                 ULONG index = GetDlgCtrlID(WindowHandle);
-                if (index > context->NumberOfNodes)
+                if (index >= context->NumberOfNodes)
                     break;
           
                 PPH_GRAPH_STATE graphState = &context->GraphState[index];
@@ -620,10 +630,19 @@ BOOLEAN GraphicsDeviceNodesMessageCallback(
                     FLOAT gpu;
                     PPH_STRING engineName = NULL;
 
+                    PhAcquireQueuedLockShared(&context->DeviceEntry->NodeLock);
+                    if (index >= context->DeviceEntry->NumberOfNodes ||
+                        getTooltipText->Index >= context->DeviceEntry->GpuNodesHistory[index].Count)
+                    {
+                        PhReleaseQueuedLockShared(&context->DeviceEntry->NodeLock);
+                        break;
+                    }
+
                     gpu = PhGetItemCircularBuffer_FLOAT(
                         &context->DeviceEntry->GpuNodesHistory[index],
                         getTooltipText->Index
                         );
+                    PhReleaseQueuedLockShared(&context->DeviceEntry->NodeLock);
 
                     if (context->NodeNameList)
                     {

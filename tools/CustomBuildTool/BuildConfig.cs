@@ -140,6 +140,7 @@ namespace CustomBuildTool
             "json.h",
             "kphuser.h",
             "kphcomms.h",
+            "localization.h",
             "lsasup.h",
             "mapimg.h",
             "mapldr.h",

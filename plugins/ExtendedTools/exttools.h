@@ -24,6 +24,8 @@
 
 #include "resource.h"
 
+#include "ssdwrite.h"
+#include "startuptab.h"
 #include "framemon.h"
 #include "tpm.h"
 
@@ -797,6 +799,14 @@ BOOLEAN EtIsSoftwareDevice(
 
 extern BOOLEAN EtEtwEnabled;
 extern ULONG EtEtwStatus;
+extern volatile LONG EtEtwActive;
+
+LONG EtGetApplicationImageIndex(
+    _In_ HWND ListViewHandle,
+    _In_opt_ PPH_STRING FileName
+    );
+
+HWND NTAPI EtGetListTabTreeNewHandle(VOID);
 
 // etwstat
 

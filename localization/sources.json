@@ -23,7 +23,7 @@
     },
     {
       "source": "plugins/ExtendedTools/ExtendedTools.rc",
-      "blocks": 60
+      "blocks": 62
     },
     {
       "source": "plugins/HardwareDevices/HardwareDevices.rc",
@@ -115,7 +115,7 @@
     "\nCommit: ": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 703,
+        "line": 373,
         "kind": "runtime:explicit"
       }
     ],
@@ -236,7 +236,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 705,
+        "line": 375,
         "kind": "runtime:explicit"
       }
     ],
@@ -532,12 +532,12 @@
     " RPM\n": [
       {
         "source": "plugins/ExtendedTools/gpusys.c",
-        "line": 841,
+        "line": 474,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/ExtendedTools/gpusys.c",
-        "line": 1334,
+        "line": 922,
         "kind": "runtime:explicit"
       },
       {
@@ -552,12 +552,12 @@
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 922,
+        "line": 596,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 1011,
+        "line": 687,
         "kind": "runtime:explicit"
       }
     ],
@@ -817,7 +817,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 674,
+        "line": 693,
         "kind": "runtime:explicit"
       }
     ],
@@ -877,17 +877,17 @@
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 655,
+        "line": 674,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 672,
+        "line": 691,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 687,
+        "line": 706,
         "kind": "runtime:explicit"
       }
     ],
@@ -904,7 +904,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 581,
+        "line": 591,
         "kind": "runtime:explicit"
       }
     ],
@@ -960,6 +960,16 @@
       {
         "source": "SystemInformer/netstk.c",
         "line": 97,
+        "kind": "runtime:PhShowError"
+      },
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1261,
+        "kind": "runtime:PhShowError"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 616,
         "kind": "runtime:PhShowError"
       },
       {
@@ -3514,7 +3524,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpunodes.c",
-        "line": 659,
+        "line": 678,
         "kind": "runtime:explicit"
       }
     ],
@@ -4561,6 +4571,13 @@
         "kind": "runtime:explicit"
       }
     ],
+    "Administrator privileges are required.": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 616,
+        "kind": "runtime:explicit"
+      }
+    ],
     "Advanced": [
       {
         "source": "SystemInformer/SystemInformer.rc",
@@ -4653,6 +4670,20 @@
         "source": "plugins/WindowExplorer/wndprp.c",
         "line": 2799,
         "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
+    "All SSDs / Disks": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 984,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "All time": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 994,
+        "kind": "runtime:explicit"
       }
     ],
     "Allocation base": [
@@ -4810,6 +4841,13 @@
         "line": 84,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SRVRECOVERY"
+      }
+    ],
+    "Application": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1439,
+        "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Application font:": [
@@ -7659,6 +7697,13 @@
         "kind": "runtime:display-table"
       }
     ],
+    "Command": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 741,
+        "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
     "Command line": [
       {
         "source": "SystemInformer/proctree.c",
@@ -8233,6 +8278,11 @@
         "resource": "IDD_OPTIONS_AGENTS"
       },
       {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1322,
+        "kind": "runtime:PhCreateEMenuItem"
+      },
+      {
         "source": "plugins/HardwareDevices/devicetree.c",
         "line": 858,
         "kind": "runtime:PhCreateEMenuItem"
@@ -8246,6 +8296,11 @@
         "source": "plugins/NetworkTools/tracert.c",
         "line": 1030,
         "kind": "runtime:PhCreateEMenuItem"
+      },
+      {
+        "source": "plugins/include/gpugraphgrid.h",
+        "line": 64,
+        "kind": "runtime:explicit"
       },
       {
         "source": "tools/peview/expprp.c",
@@ -9086,6 +9141,11 @@
     ],
     "Date": [
       {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1427,
+        "kind": "runtime:PhAddListViewColumn"
+      },
+      {
         "source": "plugins/Updater/options.c",
         "line": 589,
         "kind": "runtime:PhAddListViewColumn"
@@ -9137,6 +9197,13 @@
         "source": "SystemInformer/options.c",
         "line": 1172,
         "kind": "runtime:display-table"
+      }
+    ],
+    "Dedicated GPU memory": [
+      {
+        "source": "plugins/include/gpugraphgrid.h",
+        "line": 195,
+        "kind": "runtime:explicit"
       }
     ],
     "Dedicated memory": [
@@ -9651,6 +9718,12 @@
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1080,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_STARTUP_APPS"
+      },
+      {
         "source": "plugins/ExtendedServices/svcpnp.c",
         "line": 273,
         "kind": "runtime:PhCreateEMenuItem"
@@ -9683,6 +9756,11 @@
       {
         "source": "SystemInformer/syssccpu.c",
         "line": 1151,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 494,
         "kind": "runtime:explicit"
       }
     ],
@@ -10133,6 +10211,13 @@
         "kind": "runtime:explicit"
       }
     ],
+    "ETW is not running. Saved history is still available.": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1396,
+        "kind": "runtime:explicit"
+      }
+    ],
     "Eco mode for this process": [
       {
         "source": "SystemInformer/actions.c",
@@ -10424,6 +10509,12 @@
         "line": 171,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WSWATCH"
+      },
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1079,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_STARTUP_APPS"
       },
       {
         "source": "plugins/ExtendedServices/svcpnp.c",
@@ -10781,6 +10872,11 @@
       {
         "source": "SystemInformer/syssccpu.c",
         "line": 1145,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 494,
         "kind": "runtime:explicit"
       },
       {
@@ -11370,6 +11466,14 @@
         "source": "phlib/verify.c",
         "line": 1083,
         "kind": "runtime:display-table"
+      }
+    ],
+    "Export CSV": [
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1066,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_SSD_WRITES"
       }
     ],
     "Exports": [
@@ -12417,14 +12521,14 @@
       },
       {
         "source": "plugins/ExtendedTools/gpusys.c",
-        "line": 44,
+        "line": 34,
         "kind": "runtime:display-table"
       }
     ],
     "GPU ": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 59,
+        "line": 60,
         "kind": "runtime:explicit"
       },
       {
@@ -15264,6 +15368,20 @@
         "resource": "IDD_BIGPOOL"
       }
     ],
+    "Last 30 days": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 993,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Last 7 days": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 992,
+        "kind": "runtime:explicit"
+      }
+    ],
     "Last failed logon": [
       {
         "source": "SystemInformer/usrlist.c",
@@ -15566,6 +15684,13 @@
       {
         "source": "SystemInformer/kdump.c",
         "line": 281,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Live recording requires administrator privileges. Saved history is still available.": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1394,
         "kind": "runtime:explicit"
       }
     ],
@@ -17106,7 +17231,7 @@
     "NPU ": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 59,
+        "line": 60,
         "kind": "runtime:explicit"
       },
       {
@@ -17463,6 +17588,11 @@
       {
         "source": "plugins/ExtendedTools/smbios.c",
         "line": 4319,
+        "kind": "runtime:PhAddListViewColumn"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 737,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -18160,6 +18290,13 @@
         "source": "plugins/ExtendedTools/unldll.c",
         "line": 477,
         "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
+    "Node %lu": [
+      {
+        "source": "plugins/include/gpugraphgrid.h",
+        "line": 181,
+        "kind": "runtime:explicit"
       }
     ],
     "Nodes": [
@@ -18932,6 +19069,19 @@
         "resource": "IDD_STARTPAGE"
       }
     ],
+    "Open file location": [
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1081,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_STARTUP_APPS"
+      },
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1321,
+        "kind": "runtime:PhCreateEMenuItem"
+      }
+    ],
     "Open key": [
       {
         "source": "plugins/ExtendedServices/svcpnp.c",
@@ -19355,6 +19505,13 @@
       {
         "source": "tools/peview/pedynrelocprp.c",
         "line": 1105,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Overall GPU": [
+      {
+        "source": "plugins/include/gpugraphgrid.h",
+        "line": 197,
         "kind": "runtime:explicit"
       }
     ],
@@ -20092,6 +20249,11 @@
         "source": "SystemInformer/informerwnd.c",
         "line": 3047,
         "kind": "runtime:PhAddTreeNewColumn"
+      },
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1443,
+        "kind": "runtime:PhAddListViewColumn"
       },
       {
         "source": "tools/peview/start.c",
@@ -21284,6 +21446,12 @@
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1082,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_STARTUP_APPS"
+      },
+      {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
         "line": 287,
         "kind": "resource:DIALOGEX",
@@ -21485,6 +21653,13 @@
         "line": 523,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PECLR"
+      }
+    ],
+    "Publisher": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 738,
+        "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Pull": [
@@ -22496,6 +22671,12 @@
         "resource": "IDD_POWER_GRID"
       },
       {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1067,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_SSD_WRITES"
+      },
+      {
         "source": "plugins/NetworkTools/NetworkTools.rc",
         "line": 112,
         "kind": "resource:DIALOGEX",
@@ -22532,6 +22713,12 @@
         "line": 652,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJHANDLES"
+      },
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1083,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_STARTUP_APPS"
       }
     ],
     "Refresh a&utomatically\bF6": [
@@ -23669,6 +23856,20 @@
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
+    "SSD / Disk": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1428,
+        "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
+    "SSD Writes": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1556,
+        "kind": "runtime:PH_UI_TEXT"
+      }
+    ],
     "STA": [
       {
         "source": "SystemInformer/thrdlist.c",
@@ -23960,11 +24161,25 @@
         "kind": "runtime:explicit"
       }
     ],
+    "Search SSD Writes": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1557,
+        "kind": "runtime:PH_UI_TEXT"
+      }
+    ],
     "Search Services (Ctrl+K)": [
       {
         "source": "plugins/ToolStatus/main.c",
         "line": 374,
         "kind": "runtime:explicit"
+      }
+    ],
+    "Search Startup": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 851,
+        "kind": "runtime:PH_UI_TEXT"
       }
     ],
     "Search Windows (Ctrl+K)": [
@@ -24926,6 +25141,13 @@
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
+    "Share (%)": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1441,
+        "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
     "Shareable WS": [
       {
         "source": "SystemInformer/memlist.c",
@@ -24936,6 +25158,13 @@
         "source": "SystemInformer/proctree.c",
         "line": 218,
         "kind": "runtime:PhAddTreeNewColumnEx"
+      }
+    ],
+    "Shared GPU memory": [
+      {
+        "source": "plugins/include/gpugraphgrid.h",
+        "line": 196,
+        "kind": "runtime:explicit"
       }
     ],
     "Shared WS": [
@@ -25016,7 +25245,7 @@
     "Shared: ": [
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 701,
+        "line": 371,
         "kind": "runtime:explicit"
       }
     ],
@@ -25981,6 +26210,20 @@
         "source": "plugins/ExtendedTools/pwrgrid.c",
         "line": 640,
         "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
+    "Startup": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 850,
+        "kind": "runtime:PH_UI_TEXT"
+      }
+    ],
+    "Startup Folder": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 266,
+        "kind": "runtime:explicit"
       }
     ],
     "Startup delay (seconds):": [
@@ -27203,6 +27446,11 @@
         "kind": "runtime:PhAddListViewColumn"
       },
       {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 739,
+        "kind": "runtime:PhAddListViewColumn"
+      },
+      {
         "source": "plugins/ExtendedTools/waitchain.c",
         "line": 937,
         "kind": "runtime:PhAddTreeNewColumn"
@@ -27258,6 +27506,13 @@
       {
         "source": "SystemInformer/tokprp.c",
         "line": 4290,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Store App": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 430,
         "kind": "runtime:explicit"
       }
     ],
@@ -27616,6 +27871,13 @@
         "source": "SystemInformer/mainwnd.c",
         "line": 3723,
         "kind": "runtime:PhCreateEMenuItem"
+      }
+    ],
+    "System (Kernel)": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1068,
+        "kind": "runtime:explicit"
       }
     ],
     "System Idle Process": [
@@ -29310,6 +29572,13 @@
         "resource": "IDD_SHADOWSESSION"
       }
     ],
+    "Today (%s)": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 978,
+        "kind": "runtime:explicit"
+      }
+    ],
     "Toggle elevation": [
       {
         "source": "SystemInformer/SystemInformer.rc",
@@ -29352,6 +29621,13 @@
         "source": "phlib/controls/scrollbar.c",
         "line": 624,
         "kind": "runtime:PhCreateEMenuItem"
+      }
+    ],
+    "Top App": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1431,
+        "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Topology": [
@@ -29495,6 +29771,13 @@
       {
         "source": "plugins/HardwareDevices/diskdetails.c",
         "line": 29,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Total written: %s (%s writes)": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1240,
         "kind": "runtime:explicit"
       }
     ],
@@ -29747,6 +30030,11 @@
       {
         "source": "plugins/ExtendedTools/objmgr.c",
         "line": 3100,
+        "kind": "runtime:PhAddListViewColumn"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 740,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -30042,6 +30330,13 @@
         "source": "plugins/ExtendedServices/triggpg.c",
         "line": 169,
         "kind": "runtime:PhShowContinueStatus"
+      }
+    ],
+    "Unable to change startup status.": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 620,
+        "kind": "runtime:explicit"
       }
     ],
     "Unable to change the thread critical status.": [
@@ -30593,6 +30888,18 @@
         "source": "plugins/Updater/utils.c",
         "line": 81,
         "kind": "runtime:PhShowStatus"
+      }
+    ],
+    "Unable to export CSV.": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1261,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1300,
+        "kind": "runtime:explicit"
       }
     ],
     "Unable to find the memory region for the selected address.": [
@@ -31247,6 +31554,13 @@
         "source": "SystemInformer/memedit.c",
         "line": 538,
         "kind": "runtime:PhShowStatus"
+      }
+    ],
+    "Unable to read or save some write history.": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1398,
+        "kind": "runtime:explicit"
       }
     ],
     "Unable to read the log file": [
@@ -32304,7 +32618,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 1433,
+        "line": 1057,
         "kind": "runtime:explicit"
       },
       {
@@ -33362,12 +33676,22 @@
         "source": "plugins/HardwareDevices/graphics.c",
         "line": 1339,
         "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/include/gpugraphgrid.h",
+        "line": 64,
+        "kind": "runtime:explicit"
       }
     ],
     "Video Encode": [
       {
         "source": "plugins/HardwareDevices/graphics.c",
         "line": 1340,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/include/gpugraphgrid.h",
+        "line": 64,
         "kind": "runtime:explicit"
       }
     ],
@@ -34243,6 +34567,16 @@
         "line": 325,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCDISK_PANEL"
+      },
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1430,
+        "kind": "runtime:PhAddListViewColumn"
+      },
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1442,
+        "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Writes delta": [
@@ -34257,6 +34591,20 @@
         "line": 138,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_DISKPANEL"
+      }
+    ],
+    "Written": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1440,
+        "kind": "runtime:PhAddListViewColumn"
+      }
+    ],
+    "Written (GB)": [
+      {
+        "source": "plugins/ExtendedTools/ssdwrite.c",
+        "line": 1429,
+        "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "XFG Hash": [

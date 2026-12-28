@@ -93,6 +93,12 @@
     <ClCompile Include="gpudetails.c">
       <Filter>Source Files\Video</Filter>
     </ClCompile>
+    <ClCompile Include="ssdwrite.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="startuptab.c">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="svcext.c">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -252,6 +258,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="poolmon.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ssdwrite.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="startuptab.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="tpm.h">

@@ -21,6 +21,8 @@ set(HEADERS
     "npusys.h"
     "poolmon.h"
     "resource.h"
+    "ssdwrite.h"
+    "startuptab.h"
     "tpm.h"
 )
 source_group("Header Files" FILES ${HEADERS})
@@ -70,6 +72,8 @@ set(SOURCES
     "reparse.c"
     "acpitable.c"
     "smbios.c"
+    "ssdwrite.c"
+    "startuptab.c"
     "svcext.c"
     "thrdact.c"
     "tpm.c"
@@ -137,6 +141,7 @@ endif()
 
 target_link_libraries(ExtendedTools PRIVATE
     delayimp
+    uuid
     user32
     gdi32
     advapi32

@@ -10,6 +10,7 @@
  */
 
 #include "devices.h"
+#include <gpugraphgrid.h>
 #include <devguid.h>
 
 PPH_OBJECT_TYPE GraphicsSysinfoEntryType = NULL;
@@ -107,436 +108,101 @@ VOID GraphicsDeviceSysInfoInitializing(
     context->SysinfoSection = Pointers->CreateSection(&section);
 }
 
-VOID GraphicsDeviceInitializeDialog(
-    _In_ PDV_GPU_SYSINFO_CONTEXT Context
+static VOID GraphicsDeviceSetGpuChoices(
+    _Inout_ PDV_GPU_SYSINFO_CONTEXT Context
     )
 {
-    PhInitializeGraphState(&Context->GpuGraphState);
-    PhInitializeGraphState(&Context->DedicatedGraphState);
-    PhInitializeGraphState(&Context->SharedGraphState);
-    PhInitializeGraphState(&Context->PowerUsageGraphState);
-    PhInitializeGraphState(&Context->TemperatureGraphState);
-    PhInitializeGraphState(&Context->FanRpmGraphState);
-}
+    PPH_LIST names = GraphicsReferenceNodeNames(Context->DeviceEntry, &Context->NodeGeneration);
 
-VOID GraphicsDeviceUninitializeDialog(
-    _In_ PDV_GPU_SYSINFO_CONTEXT Context
-    )
-{
-    PhDeleteGraphState(&Context->GpuGraphState);
-    PhDeleteGraphState(&Context->DedicatedGraphState);
-    PhDeleteGraphState(&Context->SharedGraphState);
-    PhDeleteGraphState(&Context->PowerUsageGraphState);
-    PhDeleteGraphState(&Context->TemperatureGraphState);
-    PhDeleteGraphState(&Context->FanRpmGraphState);
-}
-
-VOID GraphicsDeviceInitializeDialogDpi(
-    _In_ PDV_GPU_SYSINFO_CONTEXT Context
-    )
-{
-    Context->SysInfoGraphPadding = PhScaleToDisplay(GPU_GRAPH_PADDING, Context->SysinfoSection->Parameters->WindowDpi);
-}
-
-VOID GraphicsDeviceTickDialog(
-    _In_ PDV_GPU_SYSINFO_CONTEXT Context
-    )
-{
-    GraphicsDeviceUpdateGraphs(Context);
-    GraphicsDeviceUpdatePanel(Context);
-}
-
-VOID GraphicsDeviceGetGraphRects(
-    _In_ PDV_GPU_SYSINFO_CONTEXT Context,
-    _Out_writes_(6) RECT LabelRects[6],
-    _Out_writes_(6) RECT GraphRects[6]
-    )
-{
-    RECT clientRect;
-    RECT labelRect;
-    RECT marginRect;
-    LONG graphWidth;
-    LONG graphHeight;
-    LONG graphPadding;
-    LONG y;
-
-    marginRect = Context->GpuGraphMarginScaled;
-    graphPadding = Context->SysInfoGraphPadding;
-
-    PhGetClientRect(Context->GpuDialog, &clientRect);
-    PhGetClientRect(GetDlgItem(Context->GpuDialog, IDC_GPU_L), &labelRect);
-    graphWidth = clientRect.right - marginRect.left - marginRect.right;
-    graphHeight = (clientRect.bottom - marginRect.top - marginRect.bottom - labelRect.bottom * 6 - graphPadding * 8) / 6;
-    y = marginRect.top;
-
-    for (ULONG i = 0; i < 6; i++)
+    if (names)
     {
-        LabelRects[i].left = marginRect.left;
-        LabelRects[i].top = y;
-        LabelRects[i].right = marginRect.left + labelRect.right;
-        LabelRects[i].bottom = y + labelRect.bottom;
-        y += labelRect.bottom + graphPadding;
-
-        GraphRects[i].left = marginRect.left;
-        GraphRects[i].top = y;
-        GraphRects[i].right = marginRect.left + graphWidth;
-        GraphRects[i].bottom = y + graphHeight;
-        y += graphHeight + graphPadding;
+        GpuGraphSetChoices(Context->GpuGrid, (PPH_STRING *)names->Items, names->Count);
+        PhDereferenceObjects(names->Items, names->Count);
+        PhDereferenceObject(names);
     }
-
-    GraphRects[5].bottom = clientRect.bottom - marginRect.bottom;
+    else
+    {
+        GpuGraphSetChoices(Context->GpuGrid, NULL, 0);
+    }
 }
 
 VOID GraphicsDeviceCreateGraphs(
     _In_ PDV_GPU_SYSINFO_CONTEXT Context
     )
 {
-    PH_GRAPH_CREATEPARAMS graphCreateParams;
-    RECT labelRects[6];
-    RECT graphRects[6];
-
-    GraphicsDeviceGetGraphRects(Context, labelRects, graphRects);
-
-    memset(&graphCreateParams, 0, sizeof(PH_GRAPH_CREATEPARAMS));
-    graphCreateParams.Size = sizeof(PH_GRAPH_CREATEPARAMS);
-    graphCreateParams.Callback = GraphicsDeviceGraphMessageCallback;
-    graphCreateParams.Context = Context;
-
-    Context->GpuGraphHandle = PhCreateWindow(
-        PH_GRAPH_CLASSNAME,
-        NULL,
-        WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-        graphRects[0].left,
-        graphRects[0].top,
-        graphRects[0].right - graphRects[0].left,
-        graphRects[0].bottom - graphRects[0].top,
+    Context->GpuGrid = PhAllocateZero(sizeof(GPU_GRAPH_GRID));
+    GpuGraphCreateControls(
+        Context->GpuGrid,
         Context->GpuDialog,
-        NULL,
-        NULL,
-        &graphCreateParams
+        Context->DeviceEntry->HavePerformanceData,
+        GraphicsDeviceGraphMessageCallback,
+        Context
         );
-    Graph_SetTooltip(Context->GpuGraphHandle, TRUE);
-
-    Context->DedicatedGraphHandle = PhCreateWindow(
-        PH_GRAPH_CLASSNAME,
-        NULL,
-        WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-        graphRects[1].left,
-        graphRects[1].top,
-        graphRects[1].right - graphRects[1].left,
-        graphRects[1].bottom - graphRects[1].top,
-        Context->GpuDialog,
-        NULL,
-        NULL,
-        &graphCreateParams
-        );
-    Graph_SetTooltip(Context->DedicatedGraphHandle, TRUE);
-
-    Context->SharedGraphHandle = PhCreateWindow(
-        PH_GRAPH_CLASSNAME,
-        NULL,
-        WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-        graphRects[2].left,
-        graphRects[2].top,
-        graphRects[2].right - graphRects[2].left,
-        graphRects[2].bottom - graphRects[2].top,
-        Context->GpuDialog,
-        NULL,
-        NULL,
-        &graphCreateParams
-        );
-    Graph_SetTooltip(Context->SharedGraphHandle, TRUE);
-
-    //if (Context->EtGpuSupported)
-    {
-        Context->PowerUsageGraphHandle = PhCreateWindow(
-            PH_GRAPH_CLASSNAME,
-            NULL,
-            WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-            graphRects[3].left,
-            graphRects[3].top,
-            graphRects[3].right - graphRects[3].left,
-            graphRects[3].bottom - graphRects[3].top,
-            Context->GpuDialog,
-            NULL,
-            NULL,
-            &graphCreateParams
-            );
-        Graph_SetTooltip(Context->PowerUsageGraphHandle, TRUE);
-
-        Context->TemperatureGraphHandle = PhCreateWindow(
-            PH_GRAPH_CLASSNAME,
-            NULL,
-            WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-            graphRects[4].left,
-            graphRects[4].top,
-            graphRects[4].right - graphRects[4].left,
-            graphRects[4].bottom - graphRects[4].top,
-            Context->GpuDialog,
-            NULL,
-            NULL,
-            &graphCreateParams
-            );
-        Graph_SetTooltip(Context->TemperatureGraphHandle, TRUE);
-
-        Context->FanRpmGraphHandle = PhCreateWindow(
-            PH_GRAPH_CLASSNAME,
-            NULL,
-            WS_VISIBLE | WS_CHILD | WS_BORDER | WS_CLIPSIBLINGS,
-            graphRects[5].left,
-            graphRects[5].top,
-            graphRects[5].right - graphRects[5].left,
-            graphRects[5].bottom - graphRects[5].top,
-            Context->GpuDialog,
-            NULL,
-            NULL,
-            &graphCreateParams
-            );
-        Graph_SetTooltip(Context->FanRpmGraphHandle, TRUE);
-    }
+    GpuGraphSetFont(Context->GpuGrid, Context->SysinfoSection->Parameters);
+    GraphicsDeviceSetGpuChoices(Context);
 }
 
 VOID GraphicsDeviceLayoutGraphs(
     _In_ PDV_GPU_SYSINFO_CONTEXT Context
     )
 {
-    RECT labelRects[6];
-    RECT graphRects[6];
-    HDWP deferHandle;
-
-    Context->GpuGraphState.Valid = FALSE;
-    Context->GpuGraphState.TooltipIndex = ULONG_MAX;
-    Context->DedicatedGraphState.Valid = FALSE;
-    Context->DedicatedGraphState.TooltipIndex = ULONG_MAX;
-    Context->SharedGraphState.Valid = FALSE;
-    Context->SharedGraphState.TooltipIndex = ULONG_MAX;
-    Context->PowerUsageGraphState.Valid = FALSE;
-    Context->PowerUsageGraphState.TooltipIndex = ULONG_MAX;
-    Context->TemperatureGraphState.Valid = FALSE;
-    Context->TemperatureGraphState.TooltipIndex = ULONG_MAX;
-    Context->FanRpmGraphState.Valid = FALSE;
-    Context->FanRpmGraphState.TooltipIndex = ULONG_MAX;
-
-    GraphicsDeviceGetGraphRects(Context, labelRects, graphRects);
-
-    deferHandle = BeginDeferWindowPos(12);
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(Context->GpuDialog, IDC_GPU_L),
-        NULL,
-        labelRects[0].left,
-        labelRects[0].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        Context->GpuGraphHandle,
-        NULL,
-        graphRects[0].left,
-        graphRects[0].top,
-        graphRects[0].right - graphRects[0].left,
-        graphRects[0].bottom - graphRects[0].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(Context->GpuDialog, IDC_DEDICATED_L),
-        NULL,
-        labelRects[1].left,
-        labelRects[1].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        Context->DedicatedGraphHandle,
-        NULL,
-        graphRects[1].left,
-        graphRects[1].top,
-        graphRects[1].right - graphRects[1].left,
-        graphRects[1].bottom - graphRects[1].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(Context->GpuDialog, IDC_SHARED_L),
-        NULL,
-        labelRects[2].left,
-        labelRects[2].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        Context->SharedGraphHandle,
-        NULL,
-        graphRects[2].left,
-        graphRects[2].top,
-        graphRects[2].right - graphRects[2].left,
-        graphRects[2].bottom - graphRects[2].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(Context->GpuDialog, IDC_POWER_USAGE_L),
-        NULL,
-        labelRects[3].left,
-        labelRects[3].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        Context->PowerUsageGraphHandle,
-        NULL,
-        graphRects[3].left,
-        graphRects[3].top,
-        graphRects[3].right - graphRects[3].left,
-        graphRects[3].bottom - graphRects[3].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(Context->GpuDialog, IDC_TEMPERATURE_L),
-        NULL,
-        labelRects[4].left,
-        labelRects[4].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        Context->TemperatureGraphHandle,
-        NULL,
-        graphRects[4].left,
-        graphRects[4].top,
-        graphRects[4].right - graphRects[4].left,
-        graphRects[4].bottom - graphRects[4].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        GetDlgItem(Context->GpuDialog, IDC_FAN_RPM_L),
-        NULL,
-        labelRects[5].left,
-        labelRects[5].top,
-        0,
-        0,
-        SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOZORDER
-        );
-    deferHandle = DeferWindowPos(
-        deferHandle,
-        Context->FanRpmGraphHandle,
-        NULL,
-        graphRects[5].left,
-        graphRects[5].top,
-        graphRects[5].right - graphRects[5].left,
-        graphRects[5].bottom - graphRects[5].top,
-        SWP_NOACTIVATE | SWP_NOZORDER
-        );
-
-    EndDeferWindowPos(deferHandle);
+    if (Context->GpuGrid)
+    {
+        GpuGraphLayoutGrid(
+            Context->GpuGrid,
+            Context->GpuDialog,
+            &Context->GpuGraphMarginScaled,
+            Context->SysinfoSection->Parameters->WindowDpi
+            );
+    }
 }
 
-VOID GraphicsDeviceNotifyGpuGraph(
+static VOID GraphicsDeviceNotifyGpuSlot(
     _In_ PDV_GPU_SYSINFO_CONTEXT Context,
+    _Inout_ PGPU_GRAPH_CELL Cell,
     _In_ NMHDR *Header
     )
 {
-    switch (Header->code)
+    PDV_GPU_ENTRY entry = Context->DeviceEntry;
+    GPU_GRAPH_HISTORY history = { 0 };
+    BOOLEAN locked = FALSE;
+
+    if (Header->code != GCN_GETDRAWINFO && Header->code != GCN_GETTOOLTIPTEXT)
+        return;
+
+    history.Parameters = Context->SysinfoSection->Parameters;
+    history.ScaleGraph = GraphicsEnableScaleGraph;
+    history.ScaleText = GraphicsEnableScaleText;
+    history.Precision = 2;
+
+    switch (Cell->Source)
     {
-    case GCN_GETDRAWINFO:
-        {
-            PPH_GRAPH_GETDRAWINFO getDrawInfo = (PPH_GRAPH_GETDRAWINFO)Header;
-            PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
-
-            drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (GraphicsEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_CPU_KERNEL), 0, Context->SysinfoSection->Parameters->WindowDpi);
-
-            PhGraphStateGetDrawInfo(
-                &Context->GpuGraphState,
-                getDrawInfo,
-                Context->DeviceEntry->GpuUsageHistory.Count
-                );
-
-            if (!Context->GpuGraphState.Valid)
-            {
-                PhCopyCircularBuffer_FLOAT(&Context->DeviceEntry->GpuUsageHistory, Context->GpuGraphState.Data1, drawInfo->LineDataCount);
-
-                if (GraphicsEnableScaleGraph)
-                {
-                    FLOAT max = 0;
-
-                    for (ULONG i = 0; i < drawInfo->LineDataCount; i++)
-                    {
-                        FLOAT data = Context->GpuGraphState.Data1[i];
-
-                        if (max < data)
-                            max = data;
-                    }
-
-                    if (max != 0)
-                    {
-                        PhDivideSinglesBySingle(Context->GpuGraphState.Data1, max, drawInfo->LineDataCount);
-                    }
-
-                    if (GraphicsEnableScaleText)
-                    {
-                        drawInfo->LabelYFunction = PhSiDoubleLabelYFunction;
-                        drawInfo->LabelYFunctionParameter = max;
-                    }
-                }
-                else
-                {
-                    if (GraphicsEnableScaleText)
-                    {
-                        drawInfo->LabelYFunction = PhSiDoubleLabelYFunction;
-                        drawInfo->LabelYFunctionParameter = 1.0f;
-                    }
-                }
-
-                Context->GpuGraphState.Valid = TRUE;
-            }
-        }
+    case GPU_SOURCE_DEDICATED:
+        history.Memory = &entry->DedicatedHistory;
+        history.Limit = entry->DedicatedLimit;
         break;
-    case GCN_GETTOOLTIPTEXT:
-        {
-            PPH_GRAPH_GETTOOLTIPTEXT getTooltipText = (PPH_GRAPH_GETTOOLTIPTEXT)Header;
-
-            if (getTooltipText->Index < getTooltipText->TotalCount)
-            {
-                if (Context->GpuGraphState.TooltipIndex != getTooltipText->Index)
-                {
-                    FLOAT gpu;
-                    PH_FORMAT format[3];
-
-                    gpu = PhGetItemCircularBuffer_FLOAT(&Context->DeviceEntry->GpuUsageHistory, getTooltipText->Index);
-
-                    // %.2f%%%s\n%s
-                    PhInitFormatF(&format[0], gpu * 100, 2);
-                    PhInitFormatS(&format[1], L"%\n");
-                    PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
-
-                    PhMoveReference(&Context->GpuGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
-                }
-
-                getTooltipText->Text = PhGetStringRef(Context->GpuGraphState.TooltipText);
-            }
-        }
+    case GPU_SOURCE_SHARED:
+        history.Memory = &entry->SharedHistory;
+        history.Limit = entry->SharedLimit;
+        break;
+    case GPU_SOURCE_OVERALL:
+        history.Usage = &entry->GpuUsageHistory;
+        break;
+    default:
+        PhAcquireQueuedLockShared(&entry->NodeLock);
+        locked = TRUE;
+        if (Context->NodeGeneration == entry->NodeGeneration && entry->GpuNodesHistory && Cell->Source < entry->NumberOfNodes)
+            history.Usage = &entry->GpuNodesHistory[Cell->Source];
         break;
     }
+
+    if (Header->code == GCN_GETDRAWINFO)
+        GpuGraphDrawSlot(Context->GpuGrid, Cell, &history, (PPH_GRAPH_GETDRAWINFO)Header);
+    else
+        GpuGraphGetSlotTooltip(Cell, &history, (PPH_GRAPH_GETTOOLTIPTEXT)Header);
+
+    if (locked)
+        PhReleaseQueuedLockShared(&entry->NodeLock);
 }
 
 VOID GraphicsDeviceNotifyDedicatedGraph(
@@ -544,6 +210,8 @@ VOID GraphicsDeviceNotifyDedicatedGraph(
     _In_ NMHDR *Header
     )
 {
+    PPH_GRAPH_STATE state = &Context->GpuGrid->Cells[GpuGraphDedicated].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -555,12 +223,12 @@ VOID GraphicsDeviceNotifyDedicatedGraph(
             Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PRIVATE), 0, Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &Context->DedicatedGraphState,
+                state,
                 getDrawInfo,
                 Context->DeviceEntry->DedicatedHistory.Count
                 );
 
-            if (!Context->DedicatedGraphState.Valid)
+            if (!state->Valid)
             {
                 FLOAT max = 0;
 
@@ -572,9 +240,9 @@ VOID GraphicsDeviceNotifyDedicatedGraph(
                 {
                     FLOAT dataMax;
 
-                    PhCopyConvertCircularBufferULONG64(&Context->DeviceEntry->DedicatedHistory, Context->DedicatedGraphState.Data1, drawInfo->LineDataCount);
+                    PhCopyConvertCircularBufferULONG64(&Context->DeviceEntry->DedicatedHistory, state->Data1, drawInfo->LineDataCount);
 
-                    dataMax = PhMaxMemorySingles(Context->DedicatedGraphState.Data1, drawInfo->LineDataCount);
+                    dataMax = PhMaxMemorySingles(state->Data1, drawInfo->LineDataCount);
 
                     if (max < dataMax)
                         max = dataMax;
@@ -582,7 +250,7 @@ VOID GraphicsDeviceNotifyDedicatedGraph(
 
                 if (max != 0)
                 {
-                    PhDivideSinglesBySingle(Context->DedicatedGraphState.Data1, max, drawInfo->LineDataCount);
+                    PhDivideSinglesBySingle(state->Data1, max, drawInfo->LineDataCount);
                 }
 
                 if (GraphicsEnableScaleText)
@@ -591,7 +259,7 @@ VOID GraphicsDeviceNotifyDedicatedGraph(
                     drawInfo->LabelYFunctionParameter = max;
                 }
 
-                Context->DedicatedGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -601,7 +269,7 @@ VOID GraphicsDeviceNotifyDedicatedGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (Context->DedicatedGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     ULONG64 usedPages;
                     PH_FORMAT format[3];
@@ -613,10 +281,10 @@ VOID GraphicsDeviceNotifyDedicatedGraph(
                     PhInitFormatC(&format[1], L'\n');
                     PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
 
-                    PhMoveReference(&Context->DedicatedGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(Context->DedicatedGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -628,6 +296,8 @@ VOID GraphicsDeviceNotifySharedGraph(
     _In_ NMHDR *Header
     )
 {
+    PPH_GRAPH_STATE state = &Context->GpuGrid->Cells[GpuGraphShared].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -639,12 +309,12 @@ VOID GraphicsDeviceNotifySharedGraph(
             Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PHYSICAL), PhGetIntegerSetting(SETTING_COLOR_CPU_KERNEL), Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &Context->SharedGraphState,
+                state,
                 getDrawInfo,
                 Context->DeviceEntry->CommitHistory.Count
                 );
 
-            if (!Context->SharedGraphState.Valid)
+            if (!state->Valid)
             {
                 FLOAT max = 1024 * 1024;
 
@@ -652,11 +322,11 @@ VOID GraphicsDeviceNotifySharedGraph(
                     FLOAT max1;
                     FLOAT max2;
 
-                    PhCopyConvertCircularBufferULONG64(&Context->DeviceEntry->SharedHistory, Context->SharedGraphState.Data1, drawInfo->LineDataCount);
-                    PhCopyConvertCircularBufferULONG64(&Context->DeviceEntry->CommitHistory, Context->SharedGraphState.Data2, drawInfo->LineDataCount);
+                    PhCopyConvertCircularBufferULONG64(&Context->DeviceEntry->SharedHistory, state->Data1, drawInfo->LineDataCount);
+                    PhCopyConvertCircularBufferULONG64(&Context->DeviceEntry->CommitHistory, state->Data2, drawInfo->LineDataCount);
 
-                    max1 = PhMaxMemorySingles(Context->SharedGraphState.Data1, drawInfo->LineDataCount);
-                    max2 = PhMaxMemorySingles(Context->SharedGraphState.Data2, drawInfo->LineDataCount);
+                    max1 = PhMaxMemorySingles(state->Data1, drawInfo->LineDataCount);
+                    max2 = PhMaxMemorySingles(state->Data2, drawInfo->LineDataCount);
 
                     if (max < max1)
                         max = max1;
@@ -668,8 +338,8 @@ VOID GraphicsDeviceNotifySharedGraph(
 
                 if (max != 0)
                 {
-                    PhDivideSinglesBySingle(Context->SharedGraphState.Data1, max, drawInfo->LineDataCount);
-                    PhDivideSinglesBySingle(Context->SharedGraphState.Data2, max, drawInfo->LineDataCount);
+                    PhDivideSinglesBySingle(state->Data1, max, drawInfo->LineDataCount);
+                    PhDivideSinglesBySingle(state->Data2, max, drawInfo->LineDataCount);
                 }
 
                 if (GraphicsEnableScaleText)
@@ -678,7 +348,7 @@ VOID GraphicsDeviceNotifySharedGraph(
                     drawInfo->LabelYFunctionParameter = max;
                 }
 
-                Context->SharedGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -688,7 +358,7 @@ VOID GraphicsDeviceNotifySharedGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (Context->SharedGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     ULONG64 shared;
                     ULONG64 commit;
@@ -707,10 +377,10 @@ VOID GraphicsDeviceNotifySharedGraph(
                     PhInitFormatC(&format[6], L'\n');
                     PhInitFormatSR(&format[7], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
 
-                    PhMoveReference(&Context->SharedGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(Context->SharedGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -737,6 +407,8 @@ VOID GraphicsDeviceNotifyPowerUsageGraph(
     _In_ NMHDR* Header
     )
 {
+    PPH_GRAPH_STATE state = &Context->GpuGrid->Cells[GpuGraphPower].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -749,18 +421,18 @@ VOID GraphicsDeviceNotifyPowerUsageGraph(
             Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_POWER_USAGE), 0, Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &Context->PowerUsageGraphState,
+                state,
                 getDrawInfo,
                 Context->DeviceEntry->PowerHistory.Count
                 );
 
-            if (!Context->PowerUsageGraphState.Valid)
+            if (!state->Valid)
             {
                 FLOAT max = 100.0f;
 
                 for (i = 0; i < drawInfo->LineDataCount; i++)
                 {
-                    FLOAT data = Context->PowerUsageGraphState.Data1[i] = PhGetItemCircularBuffer_FLOAT(&Context->DeviceEntry->PowerHistory, i);
+                    FLOAT data = state->Data1[i] = PhGetItemCircularBuffer_FLOAT(&Context->DeviceEntry->PowerHistory, i);
 
                     if (max < data)
                         max = data;
@@ -768,7 +440,7 @@ VOID GraphicsDeviceNotifyPowerUsageGraph(
 
                 if (max != 0)
                 {
-                    PhDivideSinglesBySingle(Context->PowerUsageGraphState.Data1, max, drawInfo->LineDataCount);
+                    PhDivideSinglesBySingle(state->Data1, max, drawInfo->LineDataCount);
                 }
 
                 if (GraphicsEnableScaleText)
@@ -777,7 +449,7 @@ VOID GraphicsDeviceNotifyPowerUsageGraph(
                     drawInfo->LabelYFunctionParameter = max;
                 }
 
-                Context->PowerUsageGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -787,7 +459,7 @@ VOID GraphicsDeviceNotifyPowerUsageGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (Context->PowerUsageGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     FLOAT powerUsage;
                     PH_FORMAT format[4];
@@ -799,10 +471,10 @@ VOID GraphicsDeviceNotifyPowerUsageGraph(
                     PhInitFormatC(&format[2], L'\n');
                     PhInitFormatSR(&format[3], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
 
-                    PhMoveReference(&Context->PowerUsageGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(Context->PowerUsageGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -829,6 +501,8 @@ VOID GraphicsDeviceNotifyTemperatureGraph(
     _In_ NMHDR* Header
     )
 {
+    PPH_GRAPH_STATE state = &Context->GpuGrid->Cells[GpuGraphTemperature].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -841,18 +515,18 @@ VOID GraphicsDeviceNotifyTemperatureGraph(
             Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_TEMPERATURE), 0, Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &Context->TemperatureGraphState,
+                state,
                 getDrawInfo,
                 Context->DeviceEntry->TemperatureHistory.Count
                 );
 
-            if (!Context->TemperatureGraphState.Valid)
+            if (!state->Valid)
             {
                 FLOAT max = 100.0f;
 
                 for (i = 0; i < drawInfo->LineDataCount; i++)
                 {
-                    FLOAT data = Context->TemperatureGraphState.Data1[i] = PhGetItemCircularBuffer_FLOAT(&Context->DeviceEntry->TemperatureHistory, i);
+                    FLOAT data = state->Data1[i] = PhGetItemCircularBuffer_FLOAT(&Context->DeviceEntry->TemperatureHistory, i);
 
                     if (max < data)
                         max = data;
@@ -860,7 +534,7 @@ VOID GraphicsDeviceNotifyTemperatureGraph(
 
                 if (max != 0)
                 {
-                    PhDivideSinglesBySingle(Context->TemperatureGraphState.Data1, max, drawInfo->LineDataCount);
+                    PhDivideSinglesBySingle(state->Data1, max, drawInfo->LineDataCount);
                 }
 
                 if (GraphicsEnableScaleText)
@@ -869,7 +543,7 @@ VOID GraphicsDeviceNotifyTemperatureGraph(
                     drawInfo->LabelYFunctionParameter = max;
                 }
 
-                Context->TemperatureGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -879,7 +553,7 @@ VOID GraphicsDeviceNotifyTemperatureGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (Context->TemperatureGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     FLOAT temp;
                     PH_FORMAT format[3];
@@ -899,10 +573,10 @@ VOID GraphicsDeviceNotifyTemperatureGraph(
                         PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
                     }
 
-                    PhMoveReference(&Context->TemperatureGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(Context->TemperatureGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
@@ -929,6 +603,8 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
     _In_ NMHDR* Header
     )
 {
+    PPH_GRAPH_STATE state = &Context->GpuGrid->Cells[GpuGraphFan].State;
+
     switch (Header->code)
     {
     case GCN_GETDRAWINFO:
@@ -941,12 +617,12 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
             Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_FAN_RPM), 0, Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
-                &Context->FanRpmGraphState,
+                state,
                 getDrawInfo,
                 Context->DeviceEntry->FanHistory.Count
                 );
 
-            if (!Context->FanRpmGraphState.Valid)
+            if (!state->Valid)
             {
                 FLOAT max = 1000.0f;
 
@@ -956,12 +632,12 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
 
                     PhCopyConvertCircularBufferULONG(
                         &Context->DeviceEntry->FanHistory,
-                        Context->FanRpmGraphState.Data1,
+                        state->Data1,
                         drawInfo->LineDataCount
                         );
 
                     data = PhMaxMemorySingles(
-                        Context->FanRpmGraphState.Data1,
+                        state->Data1,
                         drawInfo->LineDataCount
                         );
 
@@ -972,7 +648,7 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
                 {
                     for (i = 0; i < drawInfo->LineDataCount; i++)
                     {
-                        FLOAT data = Context->FanRpmGraphState.Data1[i] = (FLOAT)PhGetItemCircularBuffer_ULONG(&Context->DeviceEntry->FanHistory, i);
+                        FLOAT data = state->Data1[i] = (FLOAT)PhGetItemCircularBuffer_ULONG(&Context->DeviceEntry->FanHistory, i);
 
                         if (max < data)
                             max = data;
@@ -981,7 +657,7 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
 
                 if (max != 0)
                 {
-                    PhDivideSinglesBySingle(Context->FanRpmGraphState.Data1, max, drawInfo->LineDataCount);
+                    PhDivideSinglesBySingle(state->Data1, max, drawInfo->LineDataCount);
                 }
 
                 if (GraphicsEnableScaleText)
@@ -990,7 +666,7 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
                     drawInfo->LabelYFunctionParameter = max;
                 }
 
-                Context->FanRpmGraphState.Valid = TRUE;
+                state->Valid = TRUE;
             }
         }
         break;
@@ -1000,7 +676,7 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
 
             if (getTooltipText->Index < getTooltipText->TotalCount)
             {
-                if (Context->FanRpmGraphState.TooltipIndex != getTooltipText->Index)
+                if (state->TooltipIndex != getTooltipText->Index)
                 {
                     ULONG rpm;
                     PH_FORMAT format[3];
@@ -1011,46 +687,32 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
                     PhInitFormatS(&format[1], PhTranslate(L" RPM\n"));
                     PhInitFormatSR(&format[2], PH_AUTO_T(PH_STRING, PhGetStatisticsTimeString(NULL, getTooltipText->Index))->sr);
 
-                    PhMoveReference(&Context->FanRpmGraphState.TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
+                    PhMoveReference(&state->TooltipText, PhFormat(format, RTL_NUMBER_OF(format), 0));
                 }
 
-                getTooltipText->Text = PhGetStringRef(Context->FanRpmGraphState.TooltipText);
+                getTooltipText->Text = PhGetStringRef(state->TooltipText);
             }
         }
         break;
     }
 }
 
-VOID GraphicsDeviceUpdateGraphs(
-    _In_ PDV_GPU_SYSINFO_CONTEXT Context
+static VOID GraphicsDeviceUpdateGraphs(
+    _In_ PDV_GPU_SYSINFO_CONTEXT Context,
+    _In_ BOOLEAN Tick
     )
 {
-    Context->GpuGraphState.Valid = FALSE;
-    Context->GpuGraphState.TooltipIndex = ULONG_MAX;
-    Graph_Update(Context->GpuGraphHandle);
-
-    Context->DedicatedGraphState.Valid = FALSE;
-    Context->DedicatedGraphState.TooltipIndex = ULONG_MAX;
-    Graph_Update(Context->DedicatedGraphHandle);
-
-    Context->SharedGraphState.Valid = FALSE;
-    Context->SharedGraphState.TooltipIndex = ULONG_MAX;
-    Graph_Update(Context->SharedGraphHandle);
-
-    //if (EtGpuSupported)
+    if (Context->GpuGrid->Count == GpuGraphPower && Context->DeviceEntry->HavePerformanceData)
     {
-        Context->PowerUsageGraphState.Valid = FALSE;
-        Context->PowerUsageGraphState.TooltipIndex = ULONG_MAX;
-        Graph_Update(Context->PowerUsageGraphHandle);
-
-        Context->TemperatureGraphState.Valid = FALSE;
-        Context->TemperatureGraphState.TooltipIndex = ULONG_MAX;
-        Graph_Update(Context->TemperatureGraphHandle);
-
-        Context->FanRpmGraphState.Valid = FALSE;
-        Context->FanRpmGraphState.TooltipIndex = ULONG_MAX;
-        Graph_Update(Context->FanRpmGraphHandle);
+        GpuGraphCreateControls(Context->GpuGrid, Context->GpuDialog, TRUE, GraphicsDeviceGraphMessageCallback, Context);
+        GpuGraphSetFont(Context->GpuGrid, Context->SysinfoSection->Parameters);
+        GraphicsDeviceLayoutGraphs(Context);
     }
+
+    if (Context->NodeGeneration != ReadULongAcquire(&Context->DeviceEntry->NodeGeneration))
+        GraphicsDeviceSetGpuChoices(Context);
+
+    GpuGraphUpdateGrid(Context->GpuGrid, Context->DeviceEntry->GpuUsageHistory.Count, Tick);
 }
 
 VOID GraphicsDeviceUpdatePanel(
@@ -1110,7 +772,9 @@ BOOLEAN GraphicsDeviceSectionCallback(
 
             if (context->GpuDialog)
             {
-                GraphicsDeviceUninitializeDialog(context);
+                GpuGraphDeleteGrid(context->GpuGrid);
+                PhFree(context->GpuGrid);
+                context->GpuGrid = NULL;
                 context->GpuDialog = NULL;
             }
 
@@ -1125,9 +789,10 @@ BOOLEAN GraphicsDeviceSectionCallback(
         return TRUE;
     case SysInfoTick:
         {
-            if (context->GpuDialog)
+            if (context->GpuDialog && IsWindowVisible(context->GpuDialog))
             {
-                GraphicsDeviceTickDialog(context);
+                GraphicsDeviceUpdateGraphs(context, TRUE);
+                GraphicsDeviceUpdatePanel(context);
             }
         }
         return TRUE;
@@ -1139,49 +804,10 @@ BOOLEAN GraphicsDeviceSectionCallback(
             if (view == SysInfoSummaryView || section != Section)
                 return TRUE;
 
-            if (context->GpuGraphHandle)
+            if (context->GpuDialog)
             {
-                context->GpuGraphState.Valid = FALSE;
-                context->GpuGraphState.TooltipIndex = ULONG_MAX;
-                Graph_Draw(context->GpuGraphHandle);
-            }
-
-            if (context->DedicatedGraphHandle)
-            {
-                context->DedicatedGraphState.Valid = FALSE;
-                context->DedicatedGraphState.TooltipIndex = ULONG_MAX;
-                Graph_Draw(context->DedicatedGraphHandle);
-            }
-
-            if (context->SharedGraphHandle)
-            {
-                context->SharedGraphState.Valid = FALSE;
-                context->SharedGraphState.TooltipIndex = ULONG_MAX;
-                Graph_Draw(context->SharedGraphHandle);
-            }
-
-            //if (EtGpuSupported)
-            {
-                if (context->PowerUsageGraphHandle)
-                {
-                    context->PowerUsageGraphState.Valid = FALSE;
-                    context->PowerUsageGraphState.TooltipIndex = ULONG_MAX;
-                    Graph_Draw(context->PowerUsageGraphHandle);
-                }
-
-                if (context->TemperatureGraphHandle)
-                {
-                    context->TemperatureGraphState.Valid = FALSE;
-                    context->TemperatureGraphState.TooltipIndex = ULONG_MAX;
-                    Graph_Draw(context->TemperatureGraphHandle);
-                }
-
-                if (context->FanRpmGraphHandle)
-                {
-                    context->FanRpmGraphState.Valid = FALSE;
-                    context->FanRpmGraphState.TooltipIndex = ULONG_MAX;
-                    Graph_Draw(context->FanRpmGraphHandle);
-                }
+                GraphicsDeviceUpdateGraphs(context, FALSE);
+                GraphicsDeviceUpdatePanel(context);
             }
         }
         return TRUE;
@@ -1344,30 +970,31 @@ BOOLEAN GraphicsDeviceGraphMessageCallback(
 {
     PDV_GPU_SYSINFO_CONTEXT context = (PDV_GPU_SYSINFO_CONTEXT)Context;
     NMHDR *header = (NMHDR *)Parameter1;
+    ULONG index = (ULONG)header->idFrom - GPU_GRAPH_ID_BASE;
 
-    if (WindowHandle == context->GpuGraphHandle)
+    if (!context->GpuGrid || index >= context->GpuGrid->Count)
+        return FALSE;
+
+    switch (index)
     {
-        GraphicsDeviceNotifyGpuGraph(context, header);
-    }
-    else if (WindowHandle == context->DedicatedGraphHandle)
-    {
+    case GpuGraphDedicated:
         GraphicsDeviceNotifyDedicatedGraph(context, header);
-    }
-    else if (WindowHandle == context->SharedGraphHandle)
-    {
+        break;
+    case GpuGraphShared:
         GraphicsDeviceNotifySharedGraph(context, header);
-    }
-    else if (WindowHandle == context->PowerUsageGraphHandle)
-    {
+        break;
+    case GpuGraphPower:
         GraphicsDeviceNotifyPowerUsageGraph(context, header);
-    }
-    else if (WindowHandle == context->TemperatureGraphHandle)
-    {
+        break;
+    case GpuGraphTemperature:
         GraphicsDeviceNotifyTemperatureGraph(context, header);
-    }
-    else if (WindowHandle == context->FanRpmGraphHandle)
-    {
+        break;
+    case GpuGraphFan:
         GraphicsDeviceNotifyFanRpmGraph(context, header);
+        break;
+    default:
+        GraphicsDeviceNotifyGpuSlot(context, &context->GpuGrid->Cells[index], header);
+        break;
     }
 
     return TRUE;
@@ -1415,9 +1042,6 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
             context->GpuGraphMarginScaled = context->GpuGraphMargin;
             PhGetMarginDpiValue(&context->GpuGraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
-            GraphicsDeviceInitializeDialog(context);
-            GraphicsDeviceInitializeDialogDpi(context);
-
             SetWindowFont(GetDlgItem(WindowHandle, IDC_TITLE), context->SysinfoSection->Parameters->LargeFont, FALSE);
             SetWindowFont(GetDlgItem(WindowHandle, IDC_GPUNAME), context->SysinfoSection->Parameters->MediumFont, FALSE);
 
@@ -1438,9 +1062,16 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
             PhAddLayoutItemExLogical(&context->GpuLayoutManager, context->GpuPanel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM, &panelItem->Margin);
 
             GraphicsDeviceCreateGraphs(context);
-            GraphicsDeviceUpdateGraphs(context);
+            GraphicsDeviceLayoutGraphs(context);
+            GraphicsDeviceUpdateGraphs(context, FALSE);
             GraphicsDeviceUpdatePanel(context);
+
+            PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
         }
+        break;
+    case WM_COMMAND:
+        if (HIWORD(wParam) == CBN_SELCHANGE && context->GpuGrid)
+            return GpuGraphSelectSource(context->GpuGrid, (HWND)lParam);
         break;
     case WM_DESTROY:
         {
@@ -1454,7 +1085,7 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
         break;
     case WM_DPICHANGED_AFTERPARENT:
         {
-            GraphicsDeviceInitializeDialogDpi(context);
+            GpuGraphSetFont(context->GpuGrid, context->SysinfoSection->Parameters);
 
             context->GpuGraphMarginScaled = context->GpuGraphMargin;
             PhGetMarginDpiValue(&context->GpuGraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);

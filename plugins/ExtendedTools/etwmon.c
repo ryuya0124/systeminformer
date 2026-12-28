@@ -64,6 +64,7 @@ DEFINE_GUID(StackWalkGuid_I, 0xdef2fe46, 0x7bd6, 0x4b80, 0xbd, 0x94, 0xf5, 0x7f,
 // ETW tracing layer
 
 BOOLEAN EtEtwEnabled = FALSE;
+volatile LONG EtEtwActive = FALSE;
 ULONG EtEtwStatus = ERROR_SUCCESS;
 static UNICODE_STRING EtpSharedKernelLoggerName = RTL_CONSTANT_STRING(KERNEL_LOGGER_NAME);
 static UNICODE_STRING EtpPrivateKernelLoggerName = RTL_CONSTANT_STRING(L"SiKernelTraceSession");
@@ -309,6 +310,7 @@ VOID NTAPI EtpEtwEventCallback(
                 }
             }
 
+            diskEvent.DiskNumber = data->DiskNumber;
             diskEvent.IrpFlags = data->IrpFlags;
             diskEvent.TransferSize = data->Size;
             diskEvent.FileObject = data->FileObject;
@@ -316,6 +318,9 @@ VOID NTAPI EtpEtwEventCallback(
 
             EtProcessDiskEvent(&diskEvent);
             EtDiskProcessDiskEvent(&diskEvent);
+
+            if (diskEvent.Type == EtEtwDiskWriteType && diskEvent.TransferSize > 0)
+                EtSsdWriteProcessDiskEvent(&diskEvent);
         }
     }
     else if (IsEqualGUID(&EventRecord->EventHeader.ProviderId, &FileIoGuid_I))
@@ -675,9 +680,11 @@ NTSTATUS EtpEtwMonitorThreadStart(
 
         if (traceHandle != INVALID_PROCESSTRACE_HANDLE)
         {
+            InterlockedExchange(&EtEtwActive, TRUE);
             while (!EtpEtwExiting && (result = ProcessTrace(&traceHandle, 1, NULL, NULL)) == ERROR_SUCCESS)
                 NOTHING;
 
+            InterlockedExchange(&EtEtwActive, FALSE);
             CloseTrace(traceHandle);
         }
 

@@ -1439,3 +1439,30 @@ VOID EtUninitializeGraphicsAdapters(
         PhDereferenceObject(AdapterList);
     }
 }
+
+// プロセス一覧と同じアイコンキャッシュを利用する。所有権は本体にある。
+LONG EtGetApplicationImageIndex(
+    _In_ HWND ListViewHandle,
+    _In_opt_ PPH_STRING FileName
+    )
+{
+    PPH_IMAGELIST_ITEM entry;
+    LONG index = 0;
+
+    if (!PhIsNullOrEmptyString(FileName) &&
+        (entry = PhImageListExtractIcon(FileName, FALSE, NULL, NULL, PhGetWindowDpi(ListViewHandle))))
+    {
+        index = (LONG)entry->SmallIconIndex;
+        PhDereferenceObject(entry);
+    }
+
+    return index;
+}
+
+// ToolStatus は登録された全タブでこの関数を呼ぶ。ListView に TreeNew のメッセージを送らせない。
+HWND NTAPI EtGetListTabTreeNewHandle(
+    VOID
+    )
+{
+    return NULL;
+}
