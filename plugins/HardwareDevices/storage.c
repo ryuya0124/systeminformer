@@ -262,6 +262,8 @@ PPH_STRING DiskDriveQueryDescriptorString(
     return trimmed;
 }
 
+static const WCHAR DiskNvmeType[] = L"NVMe SSD";
+
 /**
  * Queries device information.
  *
@@ -270,6 +272,7 @@ PPH_STRING DiskDriveQueryDescriptorString(
  * \param DiskModel A pointer to a variable that receives the disk model.
  * \param DiskRevision A pointer to a variable that receives the disk revision.
  * \param DiskSerial A pointer to a variable that receives the disk serial.
+ * \param DiskType 記述子から判別できた種別。判別できなければ NULL。
  * \return NTSTATUS Successful or errant status.
  */
 NTSTATUS DiskDriveQueryDeviceInformation(
@@ -277,7 +280,8 @@ NTSTATUS DiskDriveQueryDeviceInformation(
     _Out_opt_ PPH_STRING* DiskVendor,
     _Out_opt_ PPH_STRING* DiskModel,
     _Out_opt_ PPH_STRING* DiskRevision,
-    _Out_opt_ PPH_STRING* DiskSerial
+    _Out_opt_ PPH_STRING* DiskSerial,
+    _Out_opt_ PCWSTR* DiskType
     )
 {
     NTSTATUS status;
@@ -369,6 +373,9 @@ NTSTATUS DiskDriveQueryDeviceInformation(
     if (DiskSerial)
         *DiskSerial = DiskDriveQueryDescriptorString(deviceDescriptor, returnLength, deviceDescriptor->SerialNumberOffset);
 
+    if (DiskType)
+        *DiskType = deviceDescriptor->BusType == BusTypeNvme ? DiskNvmeType : NULL;
+
     PhFree(buffer);
 
     return status;
@@ -456,7 +463,7 @@ PCWSTR DiskDriveQueryType(
     ULONG length = 0;
 
     if (DiskDriveQueryBusType(DeviceHandle) == BusTypeNvme)
-        return L"NVMe SSD";
+        return DiskNvmeType;
 
     query.PropertyId = StorageDeviceSeekPenaltyProperty;
     query.QueryType = PropertyStandardQuery;
@@ -475,7 +482,7 @@ PCWSTR DiskDriveQueryType(
         return penalty.IncursSeekPenalty ? L"HDD" : L"SSD";
     }
 
-    return PhTranslate(L"Disk");
+    return NULL;
 }
 
 static BOOLEAN DiskDriveCheckVolume(

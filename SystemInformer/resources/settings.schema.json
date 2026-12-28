@@ -3370,6 +3370,7 @@
     },
     "SysInfoWindowSection": {
       "type": "string",
+      "default": "CPU",
       "description": "Setting: Stores the last active section in the system information window."
     },
     "SysInfoWindowSize": {

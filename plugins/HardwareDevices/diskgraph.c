@@ -151,13 +151,13 @@ VOID DiskDeviceUpdateDeviceMountPoints(
 
 static VOID DiskDeviceInitializeHardware(
     _In_ HWND WindowHandle,
-    _In_ PDV_DISK_ENTRY Entry
+    _Inout_ PDV_DISK_ENTRY Entry
     )
 {
     HANDLE deviceHandle;
     ULONG deviceNumber = Entry->DiskIndex;
     PPH_STRING capacity = NULL;
-    PCWSTR type = PhTranslate(L"Disk");
+    PCWSTR type = ReadPointerAcquire(&Entry->DiskType);
     PCWSTR systemDisk;
     PCWSTR pageFile;
 
@@ -172,7 +172,12 @@ static VOID DiskDeviceInitializeHardware(
         )))
     {
         capacity = DiskDriveQueryGeometry(deviceHandle);
-        type = DiskDriveQueryType(deviceHandle);
+        if (!type)
+        {
+            type = DiskDriveQueryType(deviceHandle);
+            if (type)
+                InterlockedCompareExchangePointer(&Entry->DiskType, (PVOID)type, NULL);
+        }
         if (deviceNumber == ULONG_MAX)
             DiskDriveQueryDeviceTypeAndNumber(deviceHandle, &deviceNumber, NULL);
         NtClose(deviceHandle);
@@ -182,7 +187,7 @@ static VOID DiskDeviceInitializeHardware(
 
     // 静的な情報はコントロールに保持し、統計の更新時には再取得しない。
     PhSetDialogItemText(WindowHandle, IDC_DISK_CAPACITY, PhIsNullOrEmptyString(capacity) ? PhTranslate(L"N/A") : capacity->Buffer);
-    PhSetDialogItemText(WindowHandle, IDC_DISK_TYPE, type);
+    PhSetDialogItemText(WindowHandle, IDC_DISK_TYPE, type ? type : PhTranslate(L"Disk"));
     PhSetDialogItemText(WindowHandle, IDC_DISK_SYSTEM, systemDisk);
     PhSetDialogItemText(WindowHandle, IDC_DISK_PAGEFILE, pageFile);
     PhClearReference(&capacity);
@@ -927,23 +932,34 @@ BOOLEAN DiskDeviceSectionCallback(
     case SysInfoGraphDrawPanel:
         {
             PPH_SYSINFO_DRAW_PANEL drawPanel = (PPH_SYSINFO_DRAW_PANEL)Parameter1;
-            PH_FORMAT format[4];
+            PCWSTR diskType = ReadPointerAcquire(&context->DiskEntry->DiskType);
+            PH_FORMAT format[10];
+            ULONG count = 0;
 
             if (context->DiskEntry->PendingQuery)
-                PhMoveReference(&drawPanel->Title, PhCreateString(L"Pending..."));
+                PhMoveReference(&drawPanel->Title, PhCreateString(PhTranslate(L"Pending...")));
             else
                 PhSetReference(&drawPanel->Title, context->DiskEntry->DiskIndexName);
 
             if (!drawPanel->Title)
-                drawPanel->Title = PhCreateString(L"Unknown");
+                drawPanel->Title = PhCreateString(PhTranslate(L"Unknown"));
 
-            // R: %s\nW: %s
-            PhInitFormatS(&format[0], L"R: ");
-            PhInitFormatSize(&format[1], context->DiskEntry->BytesReadDelta.Delta);
-            PhInitFormatS(&format[2], L"\nW: ");
-            PhInitFormatSize(&format[3], context->DiskEntry->BytesWrittenDelta.Delta);
+            if (diskType)
+            {
+                PhInitFormatS(&format[count++], diskType);
+                PhInitFormatC(&format[count++], L' ');
+            }
 
-            drawPanel->SubTitle = PhFormat(format, RTL_NUMBER_OF(format), 0);
+            PhInitFormatF(&format[count++], context->DiskEntry->ActiveTime, 0);
+            PhInitFormatS(&format[count++], L"%\n");
+            PhInitFormatS(&format[count++], L"R: ");
+            DeviceInitFormatRateSize(&format[count++], context->DiskEntry->CurrentBytesRead);
+            PhInitFormatS(&format[count++], L"/s ");
+            PhInitFormatS(&format[count++], L"W: ");
+            DeviceInitFormatRateSize(&format[count++], context->DiskEntry->CurrentBytesWritten);
+            PhInitFormatS(&format[count++], L"/s");
+
+            drawPanel->SubTitle = PhFormat(format, count, 0);
         }
         return TRUE;
     }

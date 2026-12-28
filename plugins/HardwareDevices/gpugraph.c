@@ -10,7 +10,7 @@
  */
 
 #include "devices.h"
-#include <gpugraphgrid.h>
+#include "gpugraphcolors.h"
 #include <devguid.h>
 
 PPH_OBJECT_TYPE GraphicsSysinfoEntryType = NULL;
@@ -26,14 +26,14 @@ BOOLEAN GraphicsDeviceGraphMessageCallback(
     );
 
 PPH_STRING GraphicsDeviceGetAdapterDescription(
-    _In_ PPH_STRING DevicePath
+    _Inout_ PDV_GPU_ENTRY Entry
     )
 {
     ULONG deviceIndex;
     D3DKMT_HANDLE adapterHandle;
     BOOLEAN npuDevice = FALSE;
 
-    if (NT_SUCCESS(GraphicsOpenAdapterFromDeviceName(&adapterHandle, NULL, PhGetString(DevicePath))))
+    if (NT_SUCCESS(GraphicsOpenAdapterFromDeviceName(&adapterHandle, NULL, PhGetString(Entry->Id.DevicePath))))
     {
         GX_ADAPTER_ATTRIBUTES adapterAttributes;
 
@@ -48,10 +48,7 @@ PPH_STRING GraphicsDeviceGetAdapterDescription(
         GraphicsCloseAdapterHandle(adapterHandle);
     }
 
-    if (GraphicsQueryDeviceInterfaceAdapterIndex(
-        PhGetString(DevicePath),
-        &deviceIndex
-        ))
+    if (GraphicsQueryDeviceInterfaceAdapterIndex(Entry, &deviceIndex))
     {
         SIZE_T returnLength;
         PH_FORMAT format[2];
@@ -220,7 +217,7 @@ VOID GraphicsDeviceNotifyDedicatedGraph(
             PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (GraphicsEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PRIVATE), 0, Context->SysinfoSection->Parameters->WindowDpi);
+            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_PRIVATE), 0, Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -306,7 +303,10 @@ VOID GraphicsDeviceNotifySharedGraph(
             PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | PH_GRAPH_USE_LINE_2 | (GraphicsEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PHYSICAL), PhGetIntegerSetting(SETTING_COLOR_CPU_KERNEL), Context->SysinfoSection->Parameters->WindowDpi);
+            if (PhGetIntegerSetting(SETTING_TASK_MANAGER_COLORS))
+                Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, GPU_GRAPH_SHARED_COLOR, GPU_GRAPH_DEDICATED_COLOR, Context->SysinfoSection->Parameters->WindowDpi);
+            else
+                Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PHYSICAL), PhGetIntegerSetting(SETTING_COLOR_CPU_KERNEL), Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -418,7 +418,7 @@ VOID GraphicsDeviceNotifyPowerUsageGraph(
             ULONG i;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (GraphicsEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_POWER_USAGE), 0, Context->SysinfoSection->Parameters->WindowDpi);
+            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_POWER_USAGE), 0, Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -512,7 +512,7 @@ VOID GraphicsDeviceNotifyTemperatureGraph(
             ULONG i;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (GraphicsEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_TEMPERATURE), 0, Context->SysinfoSection->Parameters->WindowDpi);
+            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_TEMPERATURE), 0, Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -614,7 +614,7 @@ VOID GraphicsDeviceNotifyFanRpmGraph(
             ULONG i;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (GraphicsEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_FAN_RPM), 0, Context->SysinfoSection->Parameters->WindowDpi);
+            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_FAN_RPM), 0, Context->SysinfoSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -740,6 +740,80 @@ VOID GraphicsDeviceUpdatePanel(
         );
 }
 
+static VOID GraphicsDeviceSetPanelSubtitle(
+    _Inout_ PPH_SYSINFO_DRAW_PANEL Panel,
+    _In_ PDV_GPU_ENTRY Entry
+    )
+{
+    PH_STRINGREF name = PhGetStringRef(ReadPointerAcquire(&Entry->DeviceName));
+    FLOAT temperature = Entry->CurrentTemperature;
+    BOOLEAN showTemperature = Entry->HavePerformanceData && temperature > 0.0f;
+    ULONG64 limit = Entry->DedicatedLimit;
+    ULONG64 usage = Entry->CurrentDedicatedUsage;
+    PH_FORMAT format[8];
+    ULONG count = 0;
+
+    // 共有メモリのみのアダプターも、使用量ではなく容量を基準に表示を選ぶ。
+    if (!limit && (Entry->SharedLimit || !usage))
+    {
+        limit = Entry->SharedLimit;
+        usage = Entry->CurrentSharedUsage;
+    }
+
+    // ドライバーの表示名に改行が含まれても、統計を必ず 2 行目に置く。
+    for (SIZE_T i = 0; i < name.Length / sizeof(WCHAR); i++)
+    {
+        if (name.Buffer[i] == L'\r' || name.Buffer[i] == L'\n' || name.Buffer[i] == UNICODE_NULL)
+        {
+            name.Length = i * sizeof(WCHAR);
+            break;
+        }
+    }
+
+    // 機種名と温度を取得できない場合は、従来の使用率とメモリの 2 行表示を保つ。
+    if (!name.Length && !showTemperature && limit)
+    {
+        GpuGraphSetPanelSubtitle(
+            Panel,
+            Entry->CurrentGpuUsage,
+            0,
+            Entry->CurrentDedicatedUsage,
+            Entry->DedicatedLimit,
+            Entry->CurrentSharedUsage,
+            Entry->SharedLimit
+            );
+        return;
+    }
+
+    if (name.Length)
+        PhInitFormatSR(&format[count++], name);
+    else
+        PhInitFormatS(&format[count++], PhTranslate(L"Unknown"));
+
+    PhInitFormatC(&format[count++], L'\n');
+    PhInitFormatF(&format[count++], Entry->CurrentGpuUsage * 100.0f, 0);
+    PhInitFormatC(&format[count++], L'%');
+
+    if (showTemperature)
+    {
+        PhInitFormatS(&format[count++], L" (");
+        PhInitFormatF(&format[count++], temperature, 0);
+        PhInitFormatS(&format[count++], L"\u00b0C)");
+    }
+    else if (limit || usage)
+    {
+        PhInitFormatC(&format[count++], L' ');
+        GpuGraphInitMemorySize(&format[count++], usage);
+        if (limit)
+        {
+            PhInitFormatS(&format[count++], L" / ");
+            PhInitFormatSizeWithPrecision(&format[count++], limit, 1);
+        }
+    }
+
+    Panel->SubTitle = PhFormat(format, count, 0);
+}
+
 BOOLEAN GraphicsDeviceSectionCallback(
     _In_ PPH_SYSINFO_SECTION Section,
     _In_ PH_SYSINFO_SECTION_MESSAGE Message,
@@ -815,7 +889,7 @@ BOOLEAN GraphicsDeviceSectionCallback(
             PPH_GRAPH_DRAW_INFO drawInfo = Parameter1;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (GraphicsEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            Section->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_CPU_KERNEL), 0, Section->Parameters->WindowDpi);
+            Section->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_CPU_KERNEL), 0, Section->Parameters->WindowDpi);
             PhGetDrawInfoGraphBuffers(&Section->GraphState.Buffers, drawInfo, context->DeviceEntry->GpuUsageHistory.Count);
 
             if (!Section->GraphState.Valid)
@@ -885,7 +959,7 @@ BOOLEAN GraphicsDeviceSectionCallback(
 
             if (PhIsNullOrEmptyString(context->Description))
             {
-                PhMoveReference(&context->Description, GraphicsDeviceGetAdapterDescription(context->DeviceEntry->Id.DevicePath));
+                PhMoveReference(&context->Description, GraphicsDeviceGetAdapterDescription(context->DeviceEntry));
             }
 
             if (!PhIsNullOrEmptyString(context->Description))
@@ -893,15 +967,7 @@ BOOLEAN GraphicsDeviceSectionCallback(
                 drawPanel->Title = PhReferenceObject(context->Description);
             }
 
-            GpuGraphSetPanelSubtitle(
-                drawPanel,
-                context->DeviceEntry->CurrentGpuUsage,
-                2,
-                context->DeviceEntry->CurrentDedicatedUsage,
-                context->DeviceEntry->DedicatedLimit,
-                context->DeviceEntry->CurrentSharedUsage,
-                context->DeviceEntry->SharedLimit
-                );
+            GraphicsDeviceSetPanelSubtitle(drawPanel, context->DeviceEntry);
         }
         return TRUE;
     }
@@ -977,7 +1043,6 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
     {
     case WM_INITDIALOG:
         {
-            PPH_STRING adapterDescription;
             PPH_STRING deviceName;
 
             context->GpuDialog = WindowHandle;
@@ -988,9 +1053,10 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
             SetWindowFont(GetDlgItem(WindowHandle, IDC_TITLE), context->SysinfoSection->Parameters->LargeFont, FALSE);
             SetWindowFont(GetDlgItem(WindowHandle, IDC_GPUNAME), context->SysinfoSection->Parameters->MediumFont, FALSE);
 
-            adapterDescription = PH_AUTO_T(PH_STRING, GraphicsDeviceGetAdapterDescription(context->DeviceEntry->Id.DevicePath));
+            if (PhIsNullOrEmptyString(context->Description))
+                PhMoveReference(&context->Description, GraphicsDeviceGetAdapterDescription(context->DeviceEntry));
 
-            PhSetDialogItemText(WindowHandle, IDC_TITLE, PhGetString(adapterDescription));
+            PhSetDialogItemText(WindowHandle, IDC_TITLE, PhGetString(context->Description));
 
             // Show the adapter name below the title. Leave it blank when the device cannot be
             // resolved rather than echoing the title text, which would show "GPU N" twice. (dmex)

@@ -271,10 +271,13 @@ VOID DiskDeviceUpdateDeviceInfo(
             if (PhIsNullOrEmptyString(DiskEntry->DiskName))
             {
                 PPH_STRING diskName = NULL;
+                PCWSTR diskType = NULL;
 
-                if (NT_SUCCESS(DiskDriveQueryDeviceInformation(deviceHandle, NULL, &diskName, NULL, NULL)))
+                if (NT_SUCCESS(DiskDriveQueryDeviceInformation(deviceHandle, NULL, &diskName, NULL, NULL, &diskType)))
                 {
                     DiskEntry->DiskName = diskName;
+                    if (diskType)
+                        InterlockedExchangePointer(&DiskEntry->DiskType, (PVOID)diskType);
                 }
             }
 

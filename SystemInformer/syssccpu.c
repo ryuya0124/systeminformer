@@ -81,6 +81,7 @@ BOOLEAN PhSipCpuSectionCallback(
     case SysInfoCreate:
         {
             CpuSection = Section;
+            CpuCurrentFrequency = 0;
         }
         return TRUE;
     case SysInfoDestroy:
@@ -223,14 +224,23 @@ BOOLEAN PhSipCpuSectionCallback(
     case SysInfoGraphDrawPanel:
         {
             PPH_SYSINFO_DRAW_PANEL drawPanel = Parameter1;
-            PH_FORMAT format[2];
+            PH_FORMAT format[5];
+            ULONG count = 2;
 
             // %.2f%%
             PhInitFormatF(&format[0], (PhCpuKernelUsage + PhCpuUserUsage) * 100, PhMaxPrecisionUnit);
             PhInitFormatC(&format[1], L'%');
 
+            if (CpuCurrentFrequency > 0)
+            {
+                PhInitFormatC(&format[2], L'\n');
+                PhInitFormatF(&format[3], CpuCurrentFrequency / 1000, PhMaxPrecisionUnit);
+                PhInitFormatS(&format[4], PhTranslate(L" GHz"));
+                count = RTL_NUMBER_OF(format);
+            }
+
             drawPanel->Title = PhCreateString(L"CPU");
-            drawPanel->SubTitle = PhFormat(format, RTL_NUMBER_OF(format), 16);
+            drawPanel->SubTitle = PhFormat(format, count, 48);
         }
         return TRUE;
     }

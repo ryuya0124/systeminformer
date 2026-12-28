@@ -12,7 +12,7 @@
 
 #include "exttools.h"
 #include "gpusys.h"
-#include <gpugraphgrid.h>
+#include "../HardwareDevices/gpugraphcolors.h"
 
 static PPH_SYSINFO_SECTION GpuSection;
 static HWND GpuDialog;
@@ -98,7 +98,7 @@ BOOLEAN EtpGpuSysInfoSectionCallback(
             PPH_GRAPH_DRAW_INFO drawInfo = Parameter1;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (EtEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            Section->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_CPU_KERNEL), 0, Section->Parameters->WindowDpi);
+            Section->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_CPU_KERNEL), 0, Section->Parameters->WindowDpi);
             PhGetDrawInfoGraphBuffers(&Section->GraphState.Buffers, drawInfo, EtGpuNodeHistory.Count);
 
             if (!Section->GraphState.Valid)
@@ -557,7 +557,7 @@ VOID EtpNotifyDedicatedGpuGraph(
             ULONG i;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (EtEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PRIVATE), 0, GpuSection->Parameters->WindowDpi);
+            GpuSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_PRIVATE), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -640,7 +640,7 @@ VOID EtpNotifySharedGpuGraph(
             ULONG i;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (EtEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_PHYSICAL), 0, GpuSection->Parameters->WindowDpi);
+            GpuSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_PHYSICAL), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -723,7 +723,7 @@ VOID EtpNotifyPowerUsageGpuGraph(
             ULONG i;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (EtEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_POWER_USAGE), 0, GpuSection->Parameters->WindowDpi);
+            GpuSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_POWER_USAGE), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -797,7 +797,7 @@ VOID EtpNotifyTemperatureGpuGraph(
             ULONG i;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (EtEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_TEMPERATURE), 0, GpuSection->Parameters->WindowDpi);
+            GpuSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_TEMPERATURE), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,
@@ -879,7 +879,7 @@ VOID EtpNotifyFanRpmGpuGraph(
             ULONG i;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | (EtEnableScaleText ? PH_GRAPH_LABEL_MAX_Y : 0);
-            GpuSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_FAN_RPM), 0, GpuSection->Parameters->WindowDpi);
+            GpuSection->Parameters->ColorSetupFunction(drawInfo, GpuGraphGetColorSetting(SETTING_COLOR_FAN_RPM), 0, GpuSection->Parameters->WindowDpi);
 
             PhGraphStateGetDrawInfo(
                 state,

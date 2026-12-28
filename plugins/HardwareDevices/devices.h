@@ -191,6 +191,20 @@ VOID ShowDeviceMenu(
     _In_ PPH_STRING DeviceInstance
     );
 
+// 標準のサイズ書式ではゼロの単位が省略されるため、速度には常にバイト単位を付ける。
+FORCEINLINE
+VOID
+DeviceInitFormatRateSize(
+    _Out_ PPH_FORMAT Format,
+    _In_ ULONG64 BytesPerSecond
+    )
+{
+    if (BytesPerSecond)
+        PhInitFormatSizeWithPrecision(Format, BytesPerSecond, 1);
+    else
+        PhInitFormatS(Format, L"0 B");
+}
+
 // adapter.c
 
 typedef struct _DV_NETADAPTER_ID
@@ -619,6 +633,7 @@ typedef struct _DV_DISK_ENTRY
 
     PPH_STRING DiskName;
     PPH_STRING DiskIndexName;
+    PVOID DiskType; // アトミック操作用。種別を示す静的な文字列 (PCWSTR) または NULL。
     ULONG DiskIndex;
 
     union
@@ -935,7 +950,8 @@ NTSTATUS DiskDriveQueryDeviceInformation(
     _Out_opt_ PPH_STRING* DiskVendor,
     _Out_opt_ PPH_STRING* DiskModel,
     _Out_opt_ PPH_STRING* DiskRevision,
-    _Out_opt_ PPH_STRING* DiskSerial
+    _Out_opt_ PPH_STRING* DiskSerial,
+    _Out_opt_ PCWSTR* DiskType
     );
 
 NTSTATUS DiskDriveQueryDeviceTypeAndNumber(
@@ -1670,7 +1686,7 @@ VOID GraphicsDeviceSysInfoInitializing(
     );
 
 PPH_STRING GraphicsDeviceGetAdapterDescription(
-    _In_ PPH_STRING DevicePath
+    _Inout_ PDV_GPU_ENTRY Entry
     );
 
 _Function_class_(PH_SYSINFO_SECTION_CALLBACK)
@@ -1717,7 +1733,7 @@ BOOLEAN GraphicsQueryDeviceInterfaceLuid(
 
 _Success_(return)
 BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndex(
-    _In_ PCWSTR DeviceInterface,
+    _Inout_ PDV_GPU_ENTRY Entry,
     _Out_ PULONG PhysicalAdapterIndex
     );
 

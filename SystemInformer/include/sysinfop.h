@@ -21,9 +21,9 @@ EXTERN_C_START
 #define PH_SYSINFO_PANEL_PADDING 3
 #define PH_SYSINFO_WINDOW_PADDING 7
 #define PH_SYSINFO_GRAPH_PADDING 4
-#define PH_SYSINFO_SMALL_GRAPH_WIDTH 48
+#define PH_SYSINFO_SMALL_GRAPH_WIDTH 50
 #define PH_SYSINFO_SMALL_GRAPH_PADDING 5
-#define PH_SYSINFO_SEPARATOR_WIDTH 2
+#define PH_SYSINFO_SEPARATOR_WIDTH 1
 
 #define PH_SYSINFO_CPU_PADDING 5
 #define PH_SYSINFO_MEMORY_PADDING 3
@@ -206,7 +206,6 @@ VOID PhSipEnterSectionView(
 VOID PhSipEnterSectionViewInner(
     _In_ PPH_SYSINFO_SECTION Section,
     _In_ BOOLEAN FromSummaryView,
-    _Inout_ HDWP *DeferHandle,
     _Inout_ HDWP *ContainerDeferHandle
     );
 
@@ -260,10 +259,6 @@ VOID PhSipUpdateProcessorPerformanceDistribution(
     );
 
 VOID PhSipUpdateProcessorPerformanceDistributionEx(
-    VOID
-    );
-
-VOID PhSipUpdateThemeData(
     VOID
     );
 

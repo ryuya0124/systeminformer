@@ -1077,17 +1077,61 @@ BOOLEAN GraphicsQueryDeviceInterfaceLuid(
     return success;
 }
 
+// 番号の取得時に返された名前を再利用し、描画のためのデバイス照会は行わない。
+static VOID GraphicsCacheAdapterName(
+    _Inout_ PDV_GPU_ENTRY Entry,
+    _In_ ULONG PropertyCount,
+    _In_reads_(PropertyCount) const DEVPROPERTY* Properties
+    )
+{
+    const DEVPROPERTY* property;
+    PH_STRINGREF name;
+    PPH_STRING deviceName;
+
+    if (ReadPointerAcquire(&Entry->DeviceName))
+        return;
+
+    property = PhDevFindProperty(&DEVPKEY_NAME, DEVPROP_STORE_SYSTEM, PropertyCount, Properties);
+    if (!property || !property->Buffer || property->BufferSize < sizeof(WCHAR) ||
+        property->BufferSize % sizeof(WCHAR) != 0 ||
+        (property->Type != DEVPROP_TYPE_STRING && property->Type != DEVPROP_TYPE_STRING_INDIRECT))
+        return;
+
+    name.Buffer = property->Buffer;
+    name.Length = property->BufferSize;
+    if (name.Buffer[name.Length / sizeof(WCHAR) - 1] == UNICODE_NULL)
+        name.Length -= sizeof(WCHAR);
+
+    // INF の間接文字列は埋め込みの既定名だけを使い、リソースを読み込まない。
+    if (name.Buffer[0] == L'@')
+    {
+        PH_STRINGREF prefix;
+        PH_STRINGREF fallback;
+
+        if (!PhSplitStringRefAtChar(&name, L';', &prefix, &fallback))
+            return;
+        name = fallback;
+    }
+
+    if (!name.Length)
+        return;
+
+    deviceName = PhCreateString2(&name);
+    if (InterlockedCompareExchangePointer(&Entry->DeviceName, deviceName, NULL))
+        PhDereferenceObject(deviceName);
+}
+
 /**
  * Computes a stable unique adapter index for display.
  *
- * \param DeviceInterface Device interface path.
+ * \param Entry 表示対象のデバイス。
  * \param DeviceInstanceId Device instance ID string.
  * \param PhysicalAdapterIndex Receives the unique adapter index.
  * \return TRUE if an index was produced successfully.
  */
 _Success_(return)
 static BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndexUnique(
-    _In_ PCWSTR DeviceInterface,
+    _Inout_ PDV_GPU_ENTRY Entry,
     _In_ PCWSTR DeviceInstanceId,
     _Out_ PULONG PhysicalAdapterIndex
     )
@@ -1098,6 +1142,7 @@ static BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndexUnique(
     const DEVPROPCOMPKEY requestedProperties[] =
     {
         { DEVPKEY_Gpu_Luid, DEVPROP_STORE_SYSTEM, NULL },
+        { DEVPKEY_NAME, DEVPROP_STORE_SYSTEM, NULL },
     };
     ULONG propertyCount = 0;
     const DEVPROPERTY* properties = NULL;
@@ -1136,6 +1181,8 @@ static BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndexUnique(
         return FALSE;
     }
 
+    GraphicsCacheAdapterName(Entry, propertyCount, properties);
+
     {
         const DEVPROPERTY* instanceProperty = PhDevFindProperty(
             &DEVPKEY_Gpu_Luid,
@@ -1159,7 +1206,7 @@ static BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndexUnique(
 
     PhDevFreeObjectProperties(propertyCount, properties);
 
-    if (NT_SUCCESS(GraphicsOpenAdapterFromDeviceName(&adapterHandle, NULL, (PWSTR)DeviceInterface)))
+    if (NT_SUCCESS(GraphicsOpenAdapterFromDeviceName(&adapterHandle, NULL, PhGetString(Entry->Id.DevicePath))))
     {
         GX_ADAPTER_ATTRIBUTES adapterAttributes;
 
@@ -1196,13 +1243,13 @@ static BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndexUnique(
 /**
  * Queries the adapter index associated with a graphics device interface.
  *
- * \param DeviceInterface Device interface path.
+ * \param Entry 表示対象のデバイス。
  * \param PhysicalAdapterIndex Receives the adapter index.
  * \return TRUE if an adapter index was found.
  */
 _Success_(return)
 BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndex(
-    _In_ PCWSTR DeviceInterface,
+    _Inout_ PDV_GPU_ENTRY Entry,
     _Out_ PULONG PhysicalAdapterIndex
     )
 {
@@ -1211,19 +1258,20 @@ BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndex(
     {
         { DEVPKEY_Gpu_PhysicalAdapterIndex, DEVPROP_STORE_SYSTEM, NULL },
         { DEVPKEY_Device_LocationInfo,      DEVPROP_STORE_SYSTEM, NULL },
+        { DEVPKEY_NAME,                     DEVPROP_STORE_SYSTEM, NULL },
     };
     ULONG propertyCount = 0;
     const DEVPROPERTY* properties = NULL;
     BOOLEAN success = FALSE;
 
-    instanceId = GraphicsQueryDeviceInterfaceInstanceId(DeviceInterface);
+    instanceId = GraphicsQueryDeviceInterfaceInstanceId(PhGetString(Entry->Id.DevicePath));
     if (!instanceId)
         return FALSE;
 
     if (PhGetIntegerSetting(SETTING_NAME_GRAPHICS_UNIQUE_INDICES))
     {
         if (GraphicsQueryDeviceInterfaceAdapterIndexUnique(
-            DeviceInterface,
+            Entry,
             PhGetString(instanceId),
             PhysicalAdapterIndex
             ))
@@ -1246,6 +1294,8 @@ BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndex(
         PhDereferenceObject(instanceId);
         return FALSE;
     }
+
+    GraphicsCacheAdapterName(Entry, propertyCount, properties);
 
     if (NetWindowsVersion >= WINDOWS_10)
     {

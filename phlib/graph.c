@@ -614,7 +614,7 @@ static VOID PhpDrawGraphRoundRect(
 
 #define PH_GRAPH_CHIP_MAX_RADIUS 9.0f // single lines get fully rounded ends
 #define PH_GRAPH_CHIP_EXTRA_PADDING_X 3.0f // rounded ends need more room beside the text than above it
-#define PH_GRAPH_LABEL_PADDING_X 7.0f // peak label pill: space beside the text
+#define PH_GRAPH_LABEL_PADDING 6
 #define PH_GRAPH_BAR_LINE_WIDTH 1.5f // stacked bar: line on the right edge of each segment
 #define PH_GRAPH_CHIP_FILL_OPACITY 0.88f
 #define PH_GRAPH_CHIP_BORDER_MIX 0.25f // border color: background mixed toward the text color
@@ -704,7 +704,6 @@ static VOID PhpDrawGraphText(
     _In_ HDC hdc,
     _In_ PPH_GRAPH_DRAW_INFO DrawInfo,
     _In_opt_ PPHP_GRAPH_SURFACE Surface,
-    _In_ FLOAT Offset,
     _In_opt_ PPH_GRAPH_DRAW_INFO ValueDrawInfo,
     _Inout_opt_ PPHP_GRAPH_LABEL_CACHE LabelCache,
     _In_ ULONG yLabelMax,
@@ -717,16 +716,13 @@ static VOID PhpDrawGraphText(
 
     if ((flags & PH_GRAPH_LABEL_MAX_Y) && yLabelDataIndex < DrawInfo->LineDataCount)
     {
-        FLOAT value;
         FLOAT labelValue;
         PPH_STRING label;
 
-        value = DrawInfo->LineData1[yLabelDataIndex];
+        labelValue = DrawInfo->LineData1[yLabelDataIndex];
 
         if (flags & PH_GRAPH_USE_LINE_2)
-            value += DrawInfo->LineData2[yLabelDataIndex];
-
-        labelValue = value;
+            labelValue += DrawInfo->LineData2[yLabelDataIndex];
 
         if (ValueDrawInfo && yLabelDataIndex < ValueDrawInfo->LineDataCount)
         {
@@ -736,7 +732,9 @@ static VOID PhpDrawGraphText(
                 labelValue += ValueDrawInfo->LineData2[yLabelDataIndex];
         }
 
-        if (label = DrawInfo->LabelYFunction(DrawInfo, yLabelDataIndex, labelValue, DrawInfo->LabelYFunctionParameter))
+        label = DrawInfo->LabelYFunction(DrawInfo, yLabelDataIndex, labelValue, DrawInfo->LabelYFunctionParameter);
+
+        if (label)
         {
             HFONT oldFont = NULL;
             SIZE textSize;
@@ -748,102 +746,61 @@ static VOID PhpDrawGraphText(
             SetTextColor(hdc, DrawInfo->LabelYColor);
             SetBkMode(hdc, TRANSPARENT);
 
-            GetTextExtentPoint32(hdc, label->Buffer, (ULONG)label->Length / sizeof(WCHAR), &textSize);
-
-            rect.bottom = height - yLabelMax - PhNormalGraphTextPadding.top;
-            rect.top = rect.bottom - textSize.cy;
-
-            if (rect.top < PhNormalGraphTextPadding.top)
-            {
-                rect.top = PhNormalGraphTextPadding.top;
-                rect.bottom = rect.top + textSize.cy;
-            }
-
-            rect.left = 0;
-            rect.right = width - min((LONG)yLabelDataIndex * 2, width) - PhNormalGraphTextPadding.right;
-
-            PHP_GRAPH_TEXT_MASK labelMask;
-            PPHP_GRAPH_TEXT_MASK mask = NULL;
-
             if (Surface)
             {
+                PHP_GRAPH_TEXT_MASK labelMask;
+                PPHP_GRAPH_TEXT_MASK mask = NULL;
+
                 if (LabelCache)
                     mask = PhpGetGraphLabelCacheMask(LabelCache, hdc, label);
                 else if (PhpCreateGraphTextMask(hdc, label, &labelMask))
                     mask = &labelMask;
-            }
 
-            if (mask)
-            {
-                FLOAT peakValue = max(min(value, 1.0f), 0.0f);
-                FLOAT peakX = (FLOAT)(width - min((LONG)yLabelDataIndex * 2, width)) - 0.5f + Offset;
-                FLOAT peakY = (FLOAT)height - (peakValue * (height - 1) + 0.5f); // top-down
-                COLORREF borderColor = PhpMixGraphColor(DrawInfo->BackColor, DrawInfo->TextColor, PH_GRAPH_CHIP_BORDER_MIX);
-                FLOAT textRight;
-                FLOAT textTop;
+                // 狭いグラフでは左上の統計表示を優先する。
+                rect.left = PH_GRAPH_LABEL_PADDING;
+                rect.top = PH_GRAPH_LABEL_PADDING;
+                rect.right = width - PH_GRAPH_LABEL_PADDING;
+                rect.bottom = height - PH_GRAPH_LABEL_PADDING;
 
-                // Fractional positions so the label moves with the graph instead of in whole pixels;
-                // the pill sits above and to the left of the peak marker, clear of it.
-                textRight = peakX - 4.5f - PH_GRAPH_LABEL_PADDING_X; // pill ends 1 px clear of the marker ring
-                textTop = peakY - 3.0f - mask->TextHeight;
+                if (DrawInfo->Text.Buffer)
+                    rect.left = max(rect.left, DrawInfo->TextBoxRect.right + PH_GRAPH_LABEL_PADDING);
+                if (DrawInfo->Text2.Buffer)
+                    rect.left = max(rect.left, DrawInfo->TextBoxRect2.right + PH_GRAPH_LABEL_PADDING);
 
-                // Near the left edge there's no room for the pill: flip it to the right of the marker,
-                // and keep it on the graph.
-                if (textRight - mask->TextWidth - PH_GRAPH_LABEL_PADDING_X < (FLOAT)PhNormalGraphTextPadding.left)
+                if (mask)
                 {
-                    FLOAT textLeft = max(peakX + 4.5f + PH_GRAPH_LABEL_PADDING_X, (FLOAT)PhNormalGraphTextPadding.left + PH_GRAPH_LABEL_PADDING_X);
+                    FLOAT left = (FLOAT)rect.right - mask->TextWidth;
 
-                    textRight = textLeft + mask->TextWidth;
+                    if (left >= (FLOAT)rect.left && (FLOAT)rect.top + mask->TextHeight <= (FLOAT)rect.bottom)
+                        PhpDrawGraphTextMask(Surface, mask, left, (FLOAT)rect.top, DrawInfo->LabelYColor);
+
+                    if (mask == &labelMask)
+                        PhpDeleteGraphTextMask(&labelMask);
                 }
-
-                // Keep the pill out from under the text box in the top left corner.
-                if (
-                    DrawInfo->Text.Buffer &&
-                    textRight - mask->TextWidth - PH_GRAPH_LABEL_PADDING_X < (FLOAT)DrawInfo->TextBoxRect.right + PH_GRAPH_CHIP_EXTRA_PADDING_X &&
-                    textTop - 1.0f < (FLOAT)DrawInfo->TextBoxRect.bottom
+                else if (
+                    GetTextExtentPoint32(hdc, label->Buffer, (ULONG)label->Length / sizeof(WCHAR), &textSize) &&
+                    textSize.cx <= rect.right - rect.left && textSize.cy <= rect.bottom - rect.top
                     )
                 {
-                    textTop = (FLOAT)DrawInfo->TextBoxRect.bottom + 3.0f;
+                    DrawText(hdc, label->Buffer, (ULONG)label->Length / sizeof(WCHAR), &rect, DT_RIGHT | DT_SINGLELINE | DT_NOPREFIX);
                 }
-
-                if (textTop < (FLOAT)PhNormalGraphTextPadding.top)
-                    textTop = (FLOAT)PhNormalGraphTextPadding.top;
-
-                PhpDrawGraphRoundRect(
-                    Surface,
-                    textRight - mask->TextWidth - PH_GRAPH_LABEL_PADDING_X,
-                    textTop - 1.0f,
-                    textRight + PH_GRAPH_LABEL_PADDING_X,
-                    textTop + mask->TextHeight + 1.0f,
-                    (mask->TextHeight + 2.0f) * 0.5f,
-                    DrawInfo->BackColor,
-                    PH_GRAPH_CHIP_FILL_OPACITY,
-                    borderColor,
-                    1.0f
-                    );
-
-                // Peak marker: a dot in the top line's color with a ring in the background color.
-                PhpDrawGraphRoundRect(Surface, peakX - 3.5f, peakY - 3.5f, peakX + 3.5f, peakY + 3.5f, 3.5f, DrawInfo->BackColor, 1.0f, 0, 0.0f);
-                PhpDrawGraphRoundRect(
-                    Surface,
-                    peakX - 2.5f,
-                    peakY - 2.5f,
-                    peakX + 2.5f,
-                    peakY + 2.5f,
-                    2.5f,
-                    (flags & PH_GRAPH_USE_LINE_2) ? DrawInfo->LineColor2 : DrawInfo->LineColor1,
-                    1.0f,
-                    0,
-                    0.0f
-                    );
-
-                PhpDrawGraphTextMask(Surface, mask, textRight - mask->TextWidth, textTop, DrawInfo->LabelYColor);
-
-                if (mask == &labelMask)
-                    PhpDeleteGraphTextMask(&labelMask);
             }
             else
             {
+                GetTextExtentPoint32(hdc, label->Buffer, (ULONG)label->Length / sizeof(WCHAR), &textSize);
+
+                rect.bottom = height - yLabelMax - PhNormalGraphTextPadding.top;
+                rect.top = rect.bottom - textSize.cy;
+
+                if (rect.top < PhNormalGraphTextPadding.top)
+                {
+                    rect.top = PhNormalGraphTextPadding.top;
+                    rect.bottom = rect.top + textSize.cy;
+                }
+
+                rect.left = 0;
+                rect.right = width - min((LONG)yLabelDataIndex * 2, width) - PhNormalGraphTextPadding.right;
+
                 DrawText(hdc, label->Buffer, (ULONG)label->Length / sizeof(WCHAR), &rect, DT_NOCLIP | DT_RIGHT);
             }
 
@@ -2176,6 +2133,32 @@ BOOLEAN PhGetGraphScrollOffset(
     return TRUE;
 }
 
+static VOID PhpDrawGraphBorder(
+    _In_ PPHP_GRAPH_SURFACE Surface,
+    _In_ PPH_GRAPH_DRAW_INFO DrawInfo
+    )
+{
+    SIZE_T width;
+    ULONG color;
+
+    if (Surface->Width < 2 || Surface->Height < 2)
+        return;
+
+    width = (SIZE_T)Surface->Width;
+    color = COLORREF_TO_BITS(PhpMixGraphColor(DrawInfo->BackColor, DrawInfo->LineColor1, 72.0f / 255.0f));
+
+    PhFillMemoryUlong(Surface->Bits, color, width);
+    PhFillMemoryUlong(Surface->Bits + (Surface->Height - 1) * width, color, width);
+
+    for (LONG y = 1; y < Surface->Height - 1; y++)
+    {
+        PULONG row = Surface->Bits + y * width;
+
+        row[0] = color;
+        row[width - 1] = color;
+    }
+}
+
 // Offset shifts the data and the vertical grid right (smooth renderer only). ValueDrawInfo holds
 // the data that label values are read from when DrawInfo is an animation frame.
 static VOID PhpDrawGraphDirect(
@@ -2194,16 +2177,21 @@ static VOID PhpDrawGraphDirect(
     {
         PHP_GRAPH_SURFACE surface;
 
+        if (DrawInfo->Width <= 0 || DrawInfo->Height <= 0)
+            return;
+
         surface.Bits = Bits;
         surface.Width = DrawInfo->Width;
         surface.Height = DrawInfo->Height;
         surface.BottomUp = TRUE;
-        PhpDrawGraphText(hdc, DrawInfo, &surface, Offset, ValueDrawInfo, LabelCache, labelMaxY, labelDataIndex);
+
+        PhpDrawGraphText(hdc, DrawInfo, &surface, ValueDrawInfo, LabelCache, labelMaxY, labelDataIndex);
+        PhpDrawGraphBorder(&surface, DrawInfo);
     }
     else
     {
         PhpDrawGraphClassic(Bits, DrawInfo, &labelMaxY, &labelDataIndex);
-        PhpDrawGraphText(hdc, DrawInfo, NULL, 0, NULL, NULL, labelMaxY, labelDataIndex);
+        PhpDrawGraphText(hdc, DrawInfo, NULL, NULL, NULL, labelMaxY, labelDataIndex);
     }
 }
 

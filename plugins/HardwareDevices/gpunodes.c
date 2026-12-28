@@ -657,9 +657,7 @@ BOOLEAN GraphicsDeviceNodesMessageCallback(
 
                         if (PhIsNullOrEmptyString(context->Description))
                         {
-                            PhMoveReference(&context->Description, GraphicsDeviceGetAdapterDescription(
-                                context->DeviceEntry->Id.DevicePath
-                                ));
+                            PhMoveReference(&context->Description, GraphicsDeviceGetAdapterDescription(context->DeviceEntry));
                         }
                     }
 

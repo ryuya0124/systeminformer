@@ -11,6 +11,7 @@
  */
 
 #include "devices.h"
+#include "netgraphcolors.h"
 
 _Function_class_(PH_GRAPH_MESSAGE_CALLBACK)
 BOOLEAN NetworkDeviceGraphMessageCallback(
@@ -427,7 +428,7 @@ VOID NetworkDeviceNotifySendGraph(
             PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | PH_GRAPH_LABEL_MAX_Y;
-            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_IO_WRITE), 0, Context->SysinfoSection->Parameters->WindowDpi);
+            NetGraphSetColors(Context->SysinfoSection->Parameters, drawInfo, NetGraphSend);
 
             PhGraphStateGetDrawInfo(
                 &Context->GraphSendState,
@@ -510,7 +511,7 @@ VOID NetworkDeviceNotifyReceiveGraph(
             PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | PH_GRAPH_LABEL_MAX_Y;
-            Context->SysinfoSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_IO_READ_OTHER), 0, Context->SysinfoSection->Parameters->WindowDpi);
+            NetGraphSetColors(Context->SysinfoSection->Parameters, drawInfo, NetGraphReceive);
 
             PhGraphStateGetDrawInfo(
                 &Context->GraphReceiveState,
@@ -861,7 +862,7 @@ BOOLEAN NetworkDeviceSectionCallback(
             PPH_GRAPH_DRAW_INFO drawInfo = (PPH_GRAPH_DRAW_INFO)Parameter1;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | PH_GRAPH_LABEL_MAX_Y | PH_GRAPH_USE_LINE_2;
-            Section->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_IO_READ_OTHER), PhGetIntegerSetting(SETTING_COLOR_IO_WRITE), Section->Parameters->WindowDpi);
+            NetGraphSetColors(Section->Parameters, drawInfo, NetGraphBoth);
             PhGetDrawInfoGraphBuffers(&Section->GraphState.Buffers, drawInfo, context->AdapterEntry->InboundBuffer.Count);
 
             if (!Section->GraphState.Valid)
@@ -932,10 +933,10 @@ BOOLEAN NetworkDeviceSectionCallback(
     case SysInfoGraphDrawPanel:
         {
             PPH_SYSINFO_DRAW_PANEL drawPanel = (PPH_SYSINFO_DRAW_PANEL)Parameter1;
-            PH_FORMAT format[4];
+            PH_FORMAT format[6];
 
             if (context->AdapterEntry->PendingQuery)
-                PhMoveReference(&drawPanel->Title, PhCreateString(L"Pending..."));
+                PhMoveReference(&drawPanel->Title, PhCreateString(PhTranslate(L"Pending...")));
             else
             {
                 if (context->AdapterEntry->AdapterAlias)
@@ -945,13 +946,14 @@ BOOLEAN NetworkDeviceSectionCallback(
             }
 
             if (!drawPanel->Title)
-                drawPanel->Title = PhCreateString(L"Unknown");
+                drawPanel->Title = PhCreateString(PhTranslate(L"Unknown"));
 
-            // R: %s\nS: %s
             PhInitFormatS(&format[0], L"R: ");
-            PhInitFormatSize(&format[1], context->AdapterEntry->CurrentNetworkReceive);
-            PhInitFormatS(&format[2], L"\nS: ");
-            PhInitFormatSize(&format[3], context->AdapterEntry->CurrentNetworkSend);
+            DeviceInitFormatRateSize(&format[1], context->AdapterEntry->CurrentNetworkReceive);
+            PhInitFormatS(&format[2], L"/s");
+            PhInitFormatS(&format[3], L"\nS: ");
+            DeviceInitFormatRateSize(&format[4], context->AdapterEntry->CurrentNetworkSend);
+            PhInitFormatS(&format[5], L"/s");
 
             drawPanel->SubTitle = PhFormat(format, RTL_NUMBER_OF(format), 0);
         }

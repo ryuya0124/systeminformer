@@ -4392,6 +4392,9 @@ LRESULT CALLBACK PhpThemeWindowSubclassProc(
     return CallWindowProc(oldWndProc, hWnd, uMsg, wParam, lParam);
 }
 
+#define PH_DARK_GROUPBOX_FRAME RGB(0x3A, 0x3A, 0x3A)
+#define PH_DARK_GROUPBOX_TITLE RGB(0xA6, 0xA6, 0xA6)
+
 VOID ThemeWindowRenderGroupBoxControl(
     _In_ HWND WindowHandle,
     _In_ HDC bufferDc,
@@ -4399,13 +4402,14 @@ VOID ThemeWindowRenderGroupBoxControl(
     _In_ WNDPROC WindowProcedure
     )
 {
+    BOOLEAN darkMode = PhThemeWindowUseDarkBackground();
     ULONG returnLength;
     WCHAR text[0x80];
     LONG dpiValue;
 
     SetBkMode(bufferDc, TRANSPARENT);
     SelectFont(bufferDc, GetWindowFont(WindowHandle));
-    SetDCBrushColor(bufferDc, PhThemeWindowBackground2Color);
+    SetDCBrushColor(bufferDc, darkMode ? PH_DARK_GROUPBOX_FRAME : PhThemeWindowBackground2Color);
     FrameRect(bufferDc, clientRect, PhStockDcBrush);
 
     dpiValue = PhGetWindowDpi(WindowHandle);
@@ -4427,7 +4431,7 @@ VOID ThemeWindowRenderGroupBoxControl(
         bufferRect.right = clientRect->right;
         bufferRect.bottom = nameSize.cy;
 
-        SetTextColor(bufferDc, PhThemeWindowTextColor);
+        SetTextColor(bufferDc, darkMode ? PH_DARK_GROUPBOX_TITLE : PhThemeWindowTextColor);
         SetDCBrushColor(bufferDc, PhThemeWindowBackground2Color);
         FillRect(bufferDc, &bufferRect, PhStockDcBrush);
 
@@ -4449,6 +4453,7 @@ VOID ThemeWindowRenderClippedGroupBoxControl(
     _In_ PRECT ClientRect
     )
 {
+    BOOLEAN darkMode = PhThemeWindowUseDarkBackground();
     ULONG returnLength = 0;
     WCHAR text[0x80];
     HFONT oldFont;
@@ -4483,7 +4488,7 @@ VOID ThemeWindowRenderClippedGroupBoxControl(
 
         frameRect.top += textSize.cy / 2;
 
-        framePen = CreatePen(PS_SOLID, 1, PhThemeWindowBackground2Color);
+        framePen = CreatePen(PS_SOLID, 1, darkMode ? PH_DARK_GROUPBOX_FRAME : PhThemeWindowBackground2Color);
         oldPen = framePen ? SelectPen(BufferDc, framePen) : NULL;
         oldBrush = SelectBrush(BufferDc, PhStockNullBrush);
 
@@ -4504,7 +4509,7 @@ VOID ThemeWindowRenderClippedGroupBoxControl(
         LONG textPadding = PhScaleToDisplay(3, dpiValue);
         RECT textRect = { textOffsetX, 0, textOffsetX + textSize.cx + textPadding * 2, textSize.cy };
 
-        SetTextColor(BufferDc, PhThemeWindowTextColor);
+        SetTextColor(BufferDc, darkMode ? PH_DARK_GROUPBOX_TITLE : PhThemeWindowTextColor);
         SetDCBrushColor(BufferDc, PhThemeWindowBackgroundColor);
         FillRect(BufferDc, &textRect, PhStockDcBrush);
 
@@ -4610,6 +4615,7 @@ LRESULT CALLBACK PhThemeWindowGroupBoxExSubclassProc(
             PH_BUFFERED_PAINT paintBuffer;
             PH_PAINTPARAMS paintParams;
             BOOLEAN bufferedPaint;
+            BOOLEAN darkMode = PhThemeWindowUseDarkBackground();
 
             if (!(hdc = BeginPaint(WindowHandle, &ps)))
                 return 0;
@@ -4653,7 +4659,7 @@ LRESULT CALLBACK PhThemeWindowGroupBoxExSubclassProc(
             frameRect = clientRect;
             frameRect.top += (textSize.cy / 2);
 
-            framePen = CreatePen(PS_SOLID, 1, PhThemeWindowGroupBoxFrameColor);
+            framePen = CreatePen(PS_SOLID, 1, darkMode ? PH_DARK_GROUPBOX_FRAME : PhThemeWindowGroupBoxFrameColor);
             oldPen = SelectPen(memoryDc, framePen);
             oldBrush = SelectBrush(memoryDc, PhGetStockObject(NULL_BRUSH));
 
@@ -4677,7 +4683,7 @@ LRESULT CALLBACK PhThemeWindowGroupBoxExSubclassProc(
                 textRect.bottom = textSize.cy;
 
                 FillRect(memoryDc, &textRect, PhThemeWindowBackgroundBrush);
-                SetTextColor(memoryDc, PhThemeWindowTextColor);
+                SetTextColor(memoryDc, darkMode ? PH_DARK_GROUPBOX_TITLE : PhThemeWindowTextColor);
                 TextOut(
                     memoryDc,
                     textOffsetX + textPadding,

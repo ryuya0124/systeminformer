@@ -12,6 +12,7 @@
 
 #include "exttools.h"
 #include "etwsys.h"
+#include "../HardwareDevices/netgraphcolors.h"
 
 #define GRAPH_PADDING 3
 static PPH_SYSINFO_SECTION DiskSection;
@@ -1058,7 +1059,7 @@ BOOLEAN EtpNetworkSysInfoSectionCallback(
             PPH_GRAPH_DRAW_INFO drawInfo = Parameter1;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | PH_GRAPH_LABEL_MAX_Y | PH_GRAPH_USE_LINE_2;
-            Section->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_IO_READ_OTHER), PhGetIntegerSetting(SETTING_COLOR_IO_WRITE), Section->Parameters->WindowDpi);
+            NetGraphSetColors(Section->Parameters, drawInfo, NetGraphBoth);
             PhGetDrawInfoGraphBuffers(&Section->GraphState.Buffers, drawInfo, EtNetworkReceiveHistory.Count);
 
             if (!Section->GraphState.Valid)
@@ -1536,7 +1537,7 @@ VOID EtpNotifyNetworkReceiveGraph(
             PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | PH_GRAPH_LABEL_MAX_Y;
-            NetworkSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_IO_READ_OTHER), 0, NetworkSection->Parameters->WindowDpi);
+            NetGraphSetColors(NetworkSection->Parameters, drawInfo, NetGraphReceive);
 
             PhGraphStateGetDrawInfo(
                 &NetworkReceiveGraphState,
@@ -1664,7 +1665,7 @@ VOID EtpNotifyNetworkSendGraph(
             PPH_GRAPH_DRAW_INFO drawInfo = getDrawInfo->DrawInfo;
 
             drawInfo->Flags = PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y | PH_GRAPH_LABEL_MAX_Y;
-            NetworkSection->Parameters->ColorSetupFunction(drawInfo, PhGetIntegerSetting(SETTING_COLOR_IO_WRITE), 0, NetworkSection->Parameters->WindowDpi);
+            NetGraphSetColors(NetworkSection->Parameters, drawInfo, NetGraphSend);
 
             PhGraphStateGetDrawInfo(
                 &NetworkSendGraphState,
