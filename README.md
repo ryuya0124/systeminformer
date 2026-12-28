@@ -18,6 +18,10 @@
 
 本リポジトリは、[Winsider Seminars & Solutions, Inc.](https://github.com/winsiderss/systeminformer) によるオープンソースのシステムモニター **System Informer** と、日本語ローカライズ・プロセスグループ化等を追加した **[AoSankaku/systeminformer](https://github.com/AoSankaku/systeminformer)** をベースに、Windows 11 タスクマネージャーの使い勝手と **低負荷・正確な計測・SSD 寿命への配慮** を両立させるためのカスタムフォークです。
 
+> **macOS ネイティブ版（Swift + AppKit + Xcode）**: **[ryuya0124/systeminformer-macos](https://github.com/ryuya0124/systeminformer-macos)**
+>
+> 両リポジトリは共通の契約マニフェスト（`parity/feature-parity.json`）と自動検証ツール（`tools/parity/check_parity.py`・GitHub Actions）により、全 9 タブ構成・既定設定・配色・22 言語辞書の機能差が発生しないよう自動で監視・同期しています。
+
 ## 主な追加・強化機能
 
 ### 1. SSD 日別書き込み量モニター（`SSD 書き込み` タブ）
