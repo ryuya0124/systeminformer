@@ -93,7 +93,7 @@ VOID WeShowWindowsDialog(
 
         context = PhCreateAlloc(sizeof(WINDOWS_CONTEXT));
         memset(context, 0, sizeof(WINDOWS_CONTEXT));
-        memcpy(&context->Selector, Selector, sizeof(WE_WINDOW_SELECTOR));
+        RtlCopyMemory(&context->Selector, Selector, sizeof(WE_WINDOW_SELECTOR));
         context->ColorNew = PhGetIntegerSetting(L"ColorNew");
         context->ColorRemoved = PhGetIntegerSetting(L"ColorRemoved");
         context->HighlightingDuration = PhGetIntegerSetting(L"HighlightingDuration");
@@ -120,7 +120,7 @@ VOID WeShowWindowsPropPage(
 
     context = PhCreateAlloc(sizeof(WINDOWS_CONTEXT));
     memset(context, 0, sizeof(WINDOWS_CONTEXT));
-    memcpy(&context->Selector, Selector, sizeof(WE_WINDOW_SELECTOR));
+    RtlCopyMemory(&context->Selector, Selector, sizeof(WE_WINDOW_SELECTOR));
     context->ColorNew = PhGetIntegerSetting(L"ColorNew");
     context->ColorRemoved = PhGetIntegerSetting(L"ColorRemoved");
     context->HighlightingDuration = PhGetIntegerSetting(L"HighlightingDuration");
@@ -160,7 +160,7 @@ VOID WepRefreshWindows(
     }
     TreeNew_NodesStructured(Context->TreeNewHandle);
     TreeNew_SetRedraw(Context->TreeNewHandle, TRUE);
-    InvalidateRect(Context->TreeNewHandle, NULL, FALSE);
+    PhInvalidateRect(Context->TreeNewHandle, NULL, FALSE);
 }
 
 //VOID WepEnumerateParentChildWindows(
@@ -584,7 +584,7 @@ VOID WepSetWindowMenuState(
     PhSetFlagsEMenuItem(WindowMenu, ID_WINDOW_ENABLED, PH_EMENU_CHECKED,
         IsWindowEnabled(WindowHandle) ? PH_EMENU_CHECKED : 0);
     PhSetFlagsEMenuItem(WindowMenu, ID_WINDOW_ALWAYSONTOP, PH_EMENU_CHECKED,
-        (GetWindowLong(WindowHandle, GWL_EXSTYLE) & WS_EX_TOPMOST) ? PH_EMENU_CHECKED : 0);
+        (PhGetWindowStyleEx(WindowHandle) & WS_EX_TOPMOST) ? PH_EMENU_CHECKED : 0);
 
     if (GetLayeredWindowAttributes(WindowHandle, NULL, &alpha, &flags))
     {
@@ -723,7 +723,7 @@ BOOLEAN WepExecuteWindowCommand(
     case ID_WINDOW_ALWAYSONTOP:
         SetWindowPos(
             WindowHandle,
-            (GetWindowLong(WindowHandle, GWL_EXSTYLE) & WS_EX_TOPMOST) ? HWND_NOTOPMOST : HWND_TOPMOST,
+            (PhGetWindowStyleEx(WindowHandle) & WS_EX_TOPMOST) ? HWND_NOTOPMOST : HWND_TOPMOST,
             0,
             0,
             0,
@@ -1086,7 +1086,7 @@ INT_PTR CALLBACK WepWindowsDlgProc(
                 );
 
             PhInitializeLayoutManager(&context->LayoutManager, WindowHandle);
-            PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_SEARCHEDIT), NULL, PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
+            PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_SEARCHEDIT), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
             PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_LIST), NULL, PH_ANCHOR_ALL);
 
             if (PhValidWindowPlacementFromSetting(SETTING_NAME_WINDOWS_WINDOW_POSITION))
@@ -1206,7 +1206,7 @@ INT_PTR CALLBACK WepWindowsDlgProc(
                 ShowWindow(WindowHandle, SW_RESTORE);
             else
                 ShowWindow(WindowHandle, SW_SHOW);
-            UpdateWindow(WindowHandle);
+            PhUpdateWindow(WindowHandle);
 
             SetForegroundWindow(WindowHandle);
 
@@ -1287,7 +1287,7 @@ INT_PTR CALLBACK WepWindowsDlgProc(
                 }
 
                 TreeNew_SetRedraw(context->TreeNewHandle, TRUE);
-                InvalidateRect(context->TreeNewHandle, NULL, FALSE);
+                PhInvalidateRect(context->TreeNewHandle, NULL, FALSE);
             }
 
         }
@@ -1331,7 +1331,7 @@ INT_PTR CALLBACK WepWindowsDlgProc(
                     PPH_EMENU_ITEM findSnapshotItem;
                     PPH_EMENU_ITEM selectedItem;
 
-                    GetWindowRect(GetDlgItem(WindowHandle, IDC_OPTIONS), &rect);
+                    PhGetWindowRect(GetDlgItem(WindowHandle, IDC_OPTIONS), &rect);
 
                     menu = PhCreateEMenu();
                     PhInsertEMenuItem(menu, enumMessageOnlyItem = PhCreateEMenuItem(0, ID_WINDOW_OPTIONS_ENUM_MESSAGEONLY, L"Enumerate message-only windows", NULL, NULL), ULONG_MAX);
@@ -1581,7 +1581,7 @@ INT_PTR CALLBACK WepWindowsDlgProc(
                     {
                         LOGICAL topMost;
 
-                        topMost = GetWindowLongPtr(selectedNode->WindowHandle, GWL_EXSTYLE) & WS_EX_TOPMOST;
+                        topMost = PhGetWindowStyleEx(selectedNode->WindowHandle) & WS_EX_TOPMOST;
                         SetWindowPos(
                             selectedNode->WindowHandle,
                             topMost ? HWND_NOTOPMOST : HWND_TOPMOST,
@@ -1766,11 +1766,11 @@ INT_PTR CALLBACK WepWindowsDlgProc(
 
                     if (context->ProviderPaused)
                     {
-                        SetWindowText(context->PauseResumeButtonHandle, PhTranslate(L"Resume"));
+                        PhSetWindowText(context->PauseResumeButtonHandle, PhTranslate(L"Resume"));
                     }
                     else
                     {
-                        SetWindowText(context->PauseResumeButtonHandle, PhTranslate(L"Pause"));
+                        PhSetWindowText(context->PauseResumeButtonHandle, PhTranslate(L"Pause"));
                     }
                 }
                 break;
@@ -1781,7 +1781,7 @@ INT_PTR CALLBACK WepWindowsDlgProc(
         {
             if (LOWORD(wParam) == 'K')
             {
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(context->SearchBoxHandle);
                     return TRUE;
@@ -2090,7 +2090,7 @@ INT_PTR CALLBACK WepWindowsPageProc(
                 );
 
             PhInitializeLayoutManager(&context->LayoutManager, WindowHandle);
-            PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_SEARCHEDIT), NULL, PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
+            PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_SEARCHEDIT), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
             PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_LIST), NULL, PH_ANCHOR_ALL);
 
             if (PhValidWindowPlacementFromSetting(SETTING_NAME_WINDOWS_WINDOW_POSITION))
@@ -2364,7 +2364,7 @@ INT_PTR CALLBACK WepWindowsPageProc(
                 }
 
                 TreeNew_SetRedraw(context->TreeNewHandle, TRUE);
-                InvalidateRect(context->TreeNewHandle, NULL, FALSE);
+                PhInvalidateRect(context->TreeNewHandle, NULL, FALSE);
             }
         }
         break;
@@ -2403,7 +2403,7 @@ INT_PTR CALLBACK WepWindowsPageProc(
                     PPH_EMENU_ITEM ownerItem;
                     PPH_EMENU_ITEM selectedItem;
 
-                    GetWindowRect(GetDlgItem(WindowHandle, IDC_OPTIONS), &rect);
+                    PhGetWindowRect(GetDlgItem(WindowHandle, IDC_OPTIONS), &rect);
 
                     menu = PhCreateEMenu();
                     PhInsertEMenuItem(menu, enumMessageOnlyItem = PhCreateEMenuItem(0, ID_WINDOW_OPTIONS_ENUM_MESSAGEONLY, L"Enumerate message-only windows", NULL, NULL), ULONG_MAX);
@@ -2672,7 +2672,7 @@ INT_PTR CALLBACK WepWindowsPageProc(
                     {
                         LOGICAL topMost;
 
-                        topMost = GetWindowLong(selectedNode->WindowHandle, GWL_EXSTYLE) & WS_EX_TOPMOST;
+                        topMost = PhGetWindowStyleEx(selectedNode->WindowHandle) & WS_EX_TOPMOST;
                         SetWindowPos(selectedNode->WindowHandle, topMost ? HWND_NOTOPMOST : HWND_TOPMOST,
                             0, 0, 0, 0, SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE);
                     }
@@ -2841,11 +2841,11 @@ INT_PTR CALLBACK WepWindowsPageProc(
 
                     if (context->ProviderPaused)
                     {
-                        SetWindowText(context->PauseResumeButtonHandle, PhTranslate(L"Resume"));
+                        PhSetWindowText(context->PauseResumeButtonHandle, PhTranslate(L"Resume"));
                     }
                     else
                     {
-                        SetWindowText(context->PauseResumeButtonHandle, PhTranslate(L"Pause"));
+                        PhSetWindowText(context->PauseResumeButtonHandle, PhTranslate(L"Pause"));
                     }
                 }
                 break;
@@ -2926,7 +2926,7 @@ INT_PTR CALLBACK WepWindowsPageProc(
         {
             if (LOWORD(wParam) == 'K')
             {
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(context->SearchBoxHandle);
                     return TRUE;

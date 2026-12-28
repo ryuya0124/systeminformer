@@ -1,83 +1,55 @@
 @echo off
-setlocal enabledelayedexpansion
-cd /d "%~dp0\.."
+setlocal EnableExtensions DisableDelayedExpansion
+cd /d "%~dp0.." || exit /b 1
 
-REM -----------------------------------------------------------------------------
-REM Script: build_dyndata.cmd
-REM Description: Generates dynamic data files for a specific build output path.
-REM -----------------------------------------------------------------------------
-
-REM Initialize script state and tool paths.
-set "ExitCode=0"
 set "IsCI=false"
-set "CustomBuildTool=tools\CustomBuildTool\bin\Release\%PROCESSOR_ARCHITECTURE%\CustomBuildTool.exe"
+if "%SI_NO_PAUSE%"=="1" set "IsCI=true"
+if /i "%CI%"=="true" set "IsCI=true"
+if /i "%GITHUB_ACTIONS%"=="true" set "IsCI=true"
+if /i "%TF_BUILD%"=="true" set "IsCI=true"
 
-REM Run the main script flow and capture the final exit code.
-call :DetectCi
-call :Main "%~1"
-if errorlevel 1 set "ExitCode=%errorlevel%"
+set "ExitCode=1"
+if "%~1"=="" (
+    echo Usage: build_dyndata.cmd [BUILD_OUTPUT_PATH]
+    goto end
+)
+
+REM Force or missing manifest/output: delegate directly to CustomBuildTool.
+set "Manifest=kphlib\kphdyn.xml"
+if "%SI_FORCE_DYNDATA%"=="1" goto generate
+if not exist "%Manifest%" goto generate
+if exist "%Manifest%\" goto generate
+
+REM Locale-independent timestamp check via xcopy /D /L (no writes).
+for %%F in ("kphlib\kphdyn.c" "kphlib\include\kphdyn.h" "%~1\ksidyn.bin") do (
+    if not exist "%%~F" goto generate
+    if exist "%%~F\" goto generate
+    set "Compared="
+    for /f "delims=" %%L in ('xcopy /D /L /Y /H "%Manifest%" "%%~F" ^<nul 2^>nul ^& if not errorlevel 2 echo OK') do (
+        if /i "%%~nxL"=="kphdyn.xml" goto generate
+        if "%%L"=="OK" set "Compared=1"
+    )
+    if not defined Compared goto generate
+)
+
+REM Outputs are up-to-date: skip generation without spawning PowerShell.
+exit /b 0
+
+:generate
+set "CustomBuildTool=tools\CustomBuildTool\bin\Release\%PROCESSOR_ARCHITECTURE%\CustomBuildTool.exe"
+if not exist "%CustomBuildTool%" (
+    echo CustomBuildTool.exe not found. Run build\build_init.cmd first.
+    goto end
+)
+"%CustomBuildTool%" -dyndata "%~1"
+set "ExitCode=%errorlevel%"
 
 :end
-REM Pause only for interactive, non-CI invocations before returning.
 if /i "%IsCI%"=="false" call :PauseIfInteractive
 endlocal & exit /b %ExitCode%
 
-REM -----------------------------------------------------------------------------
-REM Function: Main
-REM Description: Validates arguments and runs the dynamic data generation action.
-REM Parameters:
-REM   %~1 - Build output path consumed by CustomBuildTool.
-REM -----------------------------------------------------------------------------
-:Main
-if "%~1"=="" (
-    echo Usage: build_dyndata.cmd [BUILD_OUTPUT_PATH]
-    exit /b 1
-)
-
-REM Verify the required build tool exists before attempting generation.
-call :CheckCustomBuildTool
-if errorlevel 1 exit /b %errorlevel%
-
-REM Run dynamic data generation for the provided build output path.
-call :RunCustomBuildTool "-dyndata" "%~1"
-if errorlevel 1 exit /b %errorlevel%
-
-REM Explicit success exit for predictable script composition.
-exit /b 0
-
-REM -----------------------------------------------------------------------------
-REM Function: CheckCustomBuildTool
-REM Description: Ensures the CustomBuildTool executable is available.
-REM -----------------------------------------------------------------------------
-:CheckCustomBuildTool
-if exist "%CustomBuildTool%" exit /b 0
-echo CustomBuildTool.exe not found in tools\CustomBuildTool\bin\Release\%PROCESSOR_ARCHITECTURE% folder.
-exit /b 1
-
-REM -----------------------------------------------------------------------------
-REM Function: RunCustomBuildTool
-REM Description: Executes CustomBuildTool with the supplied arguments.
-REM Parameters:
-REM   %* - Arguments forwarded to CustomBuildTool.
-REM -----------------------------------------------------------------------------
-:RunCustomBuildTool
-"%CustomBuildTool%" %*
-exit /b %errorlevel%
-
-REM -----------------------------------------------------------------------------
-REM Function: DetectCi
-REM Description: Detects whether the script is running under CI.
-REM -----------------------------------------------------------------------------
-:DetectCi
-if /i "%GITHUB_ACTIONS%"=="true" set "IsCI=true"
-if /i "%TF_BUILD%"=="true" set "IsCI=true"
-exit /b 0
-
-REM -----------------------------------------------------------------------------
-REM Function: PauseIfInteractive
-REM Description: Pauses only when stdin is attached to an interactive console.
-REM -----------------------------------------------------------------------------
 :PauseIfInteractive
+REM Pause only when stdin is attached to an interactive console.
 set "STDIN_REDIRECTED=False"
 for /f %%i in ('powershell -NoProfile -Command "[Console]::IsInputRedirected"') do set "STDIN_REDIRECTED=%%i"
 if /i not "%STDIN_REDIRECTED%"=="True" pause

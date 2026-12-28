@@ -11,6 +11,8 @@
  */
 
 #include <phapp.h>
+#include <sysinfo.h>
+#include <graphstyles.h>
 #include <phsettings.h>
 
 #include <shellapi.h>
@@ -25,6 +27,7 @@
 #include <notifico.h>
 #include <notificop.h>
 #include <notiftoast.h>
+#include <ntstrsafe.h>
 
 BOOLEAN PhNfMiniInfoEnabled = FALSE;
 BOOLEAN PhNfMiniInfoPinned = FALSE;
@@ -554,7 +557,7 @@ VOID PhNfForwardMessage(
 
                 if (PhNfpGetShowMiniInfoSectionData(iconIndex, registeredIcon, &showMiniInfoSectionData))
                 {
-                    GetCursorPos(&IconClickLocation);
+                    PhGetCursorPos(&IconClickLocation);
 
                     if (IconClickShowMiniInfoSectionData.SectionName)
                     {
@@ -606,7 +609,7 @@ VOID PhNfForwardMessage(
             PhNfpIconDisablePopupHoverWin11Workaround();
 
             PhPinMiniInformation(MiniInfoIconPinType, -1, 0, 0, NULL, NULL);
-            GetCursorPos(&location);
+            PhGetCursorPos(&location);
             PhShowIconContextMenu(WindowHandle, &location);
         }
         break;
@@ -646,7 +649,7 @@ VOID PhNfForwardMessage(
 
                 if (PhNfMiniInfoEnabled && !IconDisableHover && PhNfpGetShowMiniInfoSectionData(iconIndex, registeredIcon, &showMiniInfoSectionData))
                 {
-                    GetCursorPos(&location);
+                    PhGetCursorPos(&location);
                     PhPinMiniInformation(MiniInfoIconPinType, 1, 0, PH_MINIINFO_DONT_CHANGE_SECTION_IF_PINNED,
                         PhNfpGetMiniInfoInitialSectionName(registeredIcon, showMiniInfoSectionData.SectionName), &location);
                 }
@@ -842,8 +845,8 @@ BOOLEAN PhNfpShowBalloonTip(
         notifyIcon.guidItem = registeredIcon->IconGuid;
     }
 
-    wcsncpy_s(notifyIcon.szInfoTitle, RTL_NUMBER_OF(notifyIcon.szInfoTitle), Title, _TRUNCATE);
-    wcsncpy_s(notifyIcon.szInfo, RTL_NUMBER_OF(notifyIcon.szInfo), Text, _TRUNCATE);
+    RtlStringCchCopy(notifyIcon.szInfoTitle, RTL_NUMBER_OF(notifyIcon.szInfoTitle), Title);
+    RtlStringCchCopy(notifyIcon.szInfo, RTL_NUMBER_OF(notifyIcon.szInfo), Text);
     notifyIcon.uTimeout = Timeout;
 
     if (PhGetIntegerSetting(SETTING_ICON_BALLOON_SHOW_ICON) || WindowsVersion < WINDOWS_11)
@@ -1126,14 +1129,19 @@ VOID PhDrawTrayIconText(
     SIZE textSize;
     PH_RECTANGLE boxRectangle;
     PH_RECTANGLE textRectangle;
+    PH_GRAPH_STYLE_COLORS colors;
+    COLORREF textColor;
 
-    if (DrawInfo->BackColor == 0)
+    PhGsGetStyleColors(PhGraphSurfaceIcon, &colors);
+    textColor = PhGsDeriveIconColor(DrawInfo->TextColor, colors.BackColor, colors.TransparentBack);
+
+    if (colors.BackColor == 0)
     {
         memset(bits, 0, numberOfPixels * sizeof(RGBQUAD));
     }
     else
     {
-        PhFillMemoryUlong(bits, COLORREF_TO_BITS(DrawInfo->BackColor), numberOfPixels);
+        PhFillMemoryUlong(bits, COLORREF_TO_BITS(colors.BackColor), numberOfPixels);
     }
 
     if (DrawInfo->TextFont)
@@ -1167,7 +1175,7 @@ VOID PhDrawTrayIconText(
     //FillRect(hdc, &DrawInfo->TextBoxRect, GetStockBrush(DC_BRUSH));
 
     // Draw the text.
-    SetTextColor(hdc, DrawInfo->TextColor);
+    SetTextColor(hdc, textColor);
 
     DrawText(hdc, DrawInfo->Text.Buffer, (ULONG)DrawInfo->Text.Length / sizeof(WCHAR), &DrawInfo->TextRect, DT_NOCLIP | DT_SINGLELINE);
 
@@ -1235,11 +1243,7 @@ BOOLEAN PhNfpAddNotifyIcon(
         notifyIcon.guidItem = Icon->IconGuid;
     }
 
-    wcsncpy_s(
-        notifyIcon.szTip, RTL_NUMBER_OF(notifyIcon.szTip),
-        PhGetStringOrDefault(Icon->TextCache, PhApplicationName),
-        _TRUNCATE
-        );
+    RtlStringCchCopy(notifyIcon.szTip, RTL_NUMBER_OF(notifyIcon.szTip), PhGetStringOrDefault(Icon->TextCache, PhApplicationName));
     //notifyIcon.hIcon = PhNfpGetBlackIcon();
     notifyIcon.hIcon = PhNfGetApplicationIcon(0); // Fixes GH#1845 (dmex)
 
@@ -1308,7 +1312,7 @@ BOOLEAN PhNfpModifyNotifyIcon(
     if (FlagOn(Flags, NIF_TIP))
     {
         PhSwapReference(&Icon->TextCache, Text);
-        wcsncpy_s(notifyIcon.szTip, RTL_NUMBER_OF(notifyIcon.szTip), PhGetStringOrDefault(Text, PhApplicationName), _TRUNCATE);
+        RtlStringCchCopy(notifyIcon.szTip, RTL_NUMBER_OF(notifyIcon.szTip), PhGetStringOrDefault(Text, PhApplicationName));
     }
 
     if (!PhShellNotifyIcon(NIM_MODIFY, &notifyIcon))
@@ -1678,6 +1682,7 @@ VOID PhNfpCpuHistoryIconUpdateCallback(
     PVOID bits;
     HDC hdc;
     HBITMAP oldBitmap;
+    BOOLEAN transparent;
     HANDLE maxCpuProcessId;
     PPH_PROCESS_ITEM maxCpuProcessItem;
     PH_FORMAT format[8];
@@ -1699,13 +1704,10 @@ VOID PhNfpCpuHistoryIconUpdateCallback(
     drawInfo.LineDataCount = lineDataCount;
     drawInfo.LineData1 = lineData1;
     drawInfo.LineData2 = lineData2;
-    drawInfo.LineColor1 = PhCsColorCpuKernel;
-    drawInfo.LineColor2 = PhCsColorCpuUser;
-    drawInfo.LineBackColor1 = PhHalveColorBrightness(PhCsColorCpuKernel);
-    drawInfo.LineBackColor2 = PhHalveColorBrightness(PhCsColorCpuUser);
+    transparent = PhSiSetGraphStyleColors(&drawInfo, PhCsColorCpuKernel, PhCsColorCpuUser, PhGraphSurfaceIcon);
     PhDrawGraphDirect(hdc, bits, &drawInfo);
 
-    if (PhNfTransparencyEnabled)
+    if (transparent)
     {
         PhBitmapSetAlpha(bits, drawInfo.Width, drawInfo.Height);
     }
@@ -1784,6 +1786,7 @@ VOID PhNfpIoHistoryIconUpdateCallback(
     PVOID bits;
     HDC hdc;
     HBITMAP oldBitmap;
+    BOOLEAN transparent;
     HANDLE maxIoProcessId;
     PPH_PROCESS_ITEM maxIoProcessItem;
     PH_FORMAT format[8];
@@ -1819,13 +1822,10 @@ VOID PhNfpIoHistoryIconUpdateCallback(
     drawInfo.LineDataCount = lineDataCount;
     drawInfo.LineData1 = lineData1;
     drawInfo.LineData2 = lineData2;
-    drawInfo.LineColor1 = PhCsColorIoReadOther;
-    drawInfo.LineColor2 = PhCsColorIoWrite;
-    drawInfo.LineBackColor1 = PhHalveColorBrightness(PhCsColorIoReadOther);
-    drawInfo.LineBackColor2 = PhHalveColorBrightness(PhCsColorIoWrite);
+    transparent = PhSiSetGraphStyleColors(&drawInfo, PhCsColorIoReadOther, PhCsColorIoWrite, PhGraphSurfaceIcon);
     PhDrawGraphDirect(hdc, bits, &drawInfo);
 
-    if (PhNfTransparencyEnabled)
+    if (transparent)
     {
         PhBitmapSetAlpha(bits, drawInfo.Width, drawInfo.Height);
     }
@@ -1902,6 +1902,7 @@ VOID PhNfpCommitHistoryIconUpdateCallback(
     PVOID bits;
     HDC hdc;
     HBITMAP oldBitmap;
+    BOOLEAN transparent;
     FLOAT commitFraction;
     PH_FORMAT format[5];
 
@@ -1923,11 +1924,10 @@ VOID PhNfpCommitHistoryIconUpdateCallback(
 
     drawInfo.LineDataCount = lineDataCount;
     drawInfo.LineData1 = lineData1;
-    drawInfo.LineColor1 = PhCsColorPrivate;
-    drawInfo.LineBackColor1 = PhHalveColorBrightness(PhCsColorPrivate);
+    transparent = PhSiSetGraphStyleColors(&drawInfo, PhCsColorPrivate, 0, PhGraphSurfaceIcon);
     PhDrawGraphDirect(hdc, bits, &drawInfo);
 
-    if (PhNfTransparencyEnabled)
+    if (transparent)
     {
         PhBitmapSetAlpha(bits, drawInfo.Width, drawInfo.Height);
     }
@@ -1987,6 +1987,7 @@ VOID PhNfpPhysicalHistoryIconUpdateCallback(
     PVOID bits;
     HDC hdc;
     HBITMAP oldBitmap;
+    BOOLEAN transparent;
     ULONG_PTR physicalUsage;
     FLOAT physicalFraction;
     PH_FORMAT format[5];
@@ -2009,11 +2010,10 @@ VOID PhNfpPhysicalHistoryIconUpdateCallback(
 
     drawInfo.LineDataCount = lineDataCount;
     drawInfo.LineData1 = lineData1;
-    drawInfo.LineColor1 = PhCsColorPhysical;
-    drawInfo.LineBackColor1 = PhHalveColorBrightness(PhCsColorPhysical);
+    transparent = PhSiSetGraphStyleColors(&drawInfo, PhCsColorPhysical, 0, PhGraphSurfaceIcon);
     PhDrawGraphDirect(hdc, bits, &drawInfo);
 
-    if (PhNfTransparencyEnabled)
+    if (transparent)
     {
         PhBitmapSetAlpha(bits, drawInfo.Width, drawInfo.Height);
     }
@@ -2064,10 +2064,11 @@ VOID PhNfpCpuUsageIconUpdateCallback(
 
     // This stuff is copied from CpuUsageIcon.cs (PH 1.x).
     {
-        COLORREF kColor = PhCsColorCpuKernel;
-        COLORREF uColor = PhCsColorCpuUser;
-        COLORREF kbColor = PhHalveColorBrightness(PhCsColorCpuKernel);
-        COLORREF ubColor = PhHalveColorBrightness(PhCsColorCpuUser);
+        PH_GRAPH_STYLE_COLORS colors;
+        COLORREF kColor;
+        COLORREF uColor;
+        COLORREF kbColor;
+        COLORREF ubColor;
         FLOAT k = PhCpuKernelUsage;
         FLOAT u = PhCpuUserUsage;
         LONG kl = (LONG)(k * height);
@@ -2077,13 +2078,19 @@ VOID PhNfpCpuUsageIconUpdateCallback(
         HPEN dcPen;
         POINT points[2];
 
+        PhGsGetStyleColors(PhGraphSurfaceIcon, &colors);
+        kColor = PhGsDeriveIconColor(PhCsColorCpuKernel, colors.BackColor, colors.TransparentBack);
+        uColor = PhGsDeriveIconColor(PhCsColorCpuUser, colors.BackColor, colors.TransparentBack);
+        kbColor = PhGsDeriveFillColor(kColor, colors.BackColor, colors.TransparentBack);
+        ubColor = PhGsDeriveFillColor(uColor, colors.BackColor, colors.TransparentBack);
+
         dcBrush = PhStockDcBrush;
         dcPen = PhGetStockPen(DC_PEN);
         rect.left = 0;
         rect.top = 0;
         rect.right = width;
         rect.bottom = height;
-        SetDCBrushColor(hdc, RGB(0x00, 0x00, 0x00));
+        SetDCBrushColor(hdc, colors.BackColor);
         FillRect(hdc, &rect, dcBrush);
 
         // Draw the base line.
@@ -2134,11 +2141,10 @@ VOID PhNfpCpuUsageIconUpdateCallback(
                 Polyline(hdc, points, 2);
             }
         }
-    }
-
-    if (PhNfTransparencyEnabled)
-    {
-        PhBitmapSetAlpha(bits, width, height);
+        if (colors.TransparentBack)
+        {
+            PhBitmapSetAlpha(bits, width, height);
+        }
     }
 
     SelectBitmap(hdc, oldBitmap);
@@ -2186,6 +2192,16 @@ VOID PhNfpCpuUsageIconUpdateCallback(
 
 // Text icons
 
+static BOOLEAN PhNfpIsTrayIconTransparent(
+    VOID
+    )
+{
+    PH_GRAPH_STYLE_COLORS colors;
+
+    PhGsGetStyleColors(PhGraphSurfaceIcon, &colors);
+    return colors.TransparentBack;
+}
+
 _Function_class_(PH_NF_ICON_UPDATE_CALLBACK)
 VOID PhNfpCpuUsageTextIconUpdateCallback(
     _In_ PPH_NF_ICON Icon,
@@ -2232,7 +2248,7 @@ VOID PhNfpCpuUsageTextIconUpdateCallback(
     PhDrawTrayIconText(hdc, bits, &drawInfo, &text->sr);
     PhDereferenceObject(text);
 
-    if (PhNfTransparencyEnabled)
+    if (PhNfpIsTrayIconTransparent())
     {
         PhBitmapSetAlpha(bits, drawInfo.Width, drawInfo.Height);
     }
@@ -2344,7 +2360,7 @@ VOID PhNfpIoUsageTextIconUpdateCallback(
         PhDereferenceObject(text);
     }
 
-    if (PhNfTransparencyEnabled)
+    if (PhNfpIsTrayIconTransparent())
     {
         PhBitmapSetAlpha(bits, drawInfo.Width, drawInfo.Height);
     }
@@ -2442,7 +2458,7 @@ VOID PhNfpCommitTextIconUpdateCallback(
         PhDereferenceObject(text);
     }
 
-    if (PhNfTransparencyEnabled)
+    if (PhNfpIsTrayIconTransparent())
     {
         PhBitmapSetAlpha(bits, drawInfo.Width, drawInfo.Height);
     }
@@ -2524,7 +2540,7 @@ VOID PhNfpPhysicalUsageTextIconUpdateCallback(
         PhDereferenceObject(text);
     }
 
-    if (PhNfTransparencyEnabled)
+    if (PhNfpIsTrayIconTransparent())
     {
         PhBitmapSetAlpha(bits, drawInfo.Width, drawInfo.Height);
     }
@@ -2689,7 +2705,7 @@ VOID PhNfpIconShowPopupHoverTimerProc(
         PhNfpGetShowMiniInfoSectionData(PopupIconIndex, PopupRegisteredIcon, &showMiniInfoSectionData)
         )
     {
-        GetCursorPos(&location);
+        PhGetCursorPos(&location);
         PhPinMiniInformation(MiniInfoIconPinType, 1, 0, PH_MINIINFO_DONT_CHANGE_SECTION_IF_PINNED,
             PhNfpGetMiniInfoInitialSectionName(PopupRegisteredIcon, showMiniInfoSectionData.SectionName), &location);
     }

@@ -63,7 +63,7 @@ typedef struct _UPDATER_TOAST_CONTEXT
 {
     PPH_UPDATER_CONTEXT UpdaterContext;
     PPH_TOAST Toast;
-    LONG Handled;
+    volatile LONG Handled;
 } UPDATER_TOAST_CONTEXT, *PUPDATER_TOAST_CONTEXT;
 
 BOOLEAN UpdaterToastActionMatches(
@@ -178,7 +178,8 @@ VOID UpdaterUpdateProgressToast(
         PPH_STRING totalString;
         ULONG64 percent;
 
-        percent = (downloaded * 100) / total;
+        percent = 0;
+        PhMultiplyDivide128(downloaded, 100, total, 0, &percent);
         downloadedString = PhFormatSize(downloaded, ULONG_MAX);
         totalString = PhFormatSize(total, ULONG_MAX);
 

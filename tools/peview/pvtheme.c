@@ -17,30 +17,32 @@
 
 static CONST PV_THEME_COLORS PvpThemeDarkColors =
 {
-    RGB(0x12, 0x12, 0x12), // WindowBackground
-    RGB(0xe8, 0xed, 0xf3), // WindowText
+    // The neutral grays of phlib's dark palette, so the window matches the main
+    // program rather than carrying a blue tint.
+    RGB(18, 18, 18),       // WindowBackground
+    RGB(255, 255, 255),    // WindowText
     // The navigation pane shares the window surface: the separation comes from the
     // metadata cards on the right, not from a darker pane. (dmex)
-    RGB(0x12, 0x12, 0x12), // SidebarBackground
-    RGB(0xe8, 0xed, 0xf3), // SidebarText
-    RGB(0x27, 0x36, 0x4a), // SidebarSelected
-    RGB(0x12, 0x16, 0x1d), // SplitterColor
-    RGB(0x2e, 0x36, 0x42), // BorderColor
+    RGB(18, 18, 18),       // SidebarBackground
+    RGB(255, 255, 255),    // SidebarText
+    RGB(52, 52, 52),       // SidebarSelected
+    RGB(28, 28, 28),       // SplitterColor
+    RGB(60, 60, 60),       // BorderColor
     RGB(0x3d, 0x8b, 0xfd), // AccentColor
-    RGB(0x1f, 0x6f, 0xeb), // AccentFill
-    RGB(0x2f, 0x7f, 0xf5), // AccentFillHot
-    RGB(0x18, 0x56, 0xb8), // AccentFillPressed
-    RGB(0xff, 0xff, 0xff), // AccentText
-    RGB(0x22, 0x29, 0x33), // SurfaceColor
-    RGB(0x12, 0x12, 0x12), // ListBackground
-    RGB(0xe3, 0xe8, 0xee), // ListText
-    RGB(0x23, 0x2b, 0x37), // ListSelected
-    RGB(0x1b, 0x21, 0x2b), // CardBackground
-    RGB(0x2a, 0x32, 0x3e), // CardBorder
-    RGB(0x9a, 0xa5, 0xb4), // SecondaryText
-    RGB(0x1e, 0x2f, 0x4a), // ChipBackground
+    RGB(28, 44, 70),       // AccentFill
+    RGB(36, 56, 88),       // AccentFillHot
+    RGB(22, 34, 54),       // AccentFillPressed
+    RGB(255, 255, 255),    // AccentText
+    RGB(32, 32, 32),       // SurfaceColor
+    RGB(18, 18, 18),       // ListBackground
+    RGB(255, 255, 255),    // ListText
+    RGB(52, 52, 52),       // ListSelected
+    RGB(23, 23, 23),       // CardBackground
+    RGB(45, 45, 45),       // CardBorder
+    RGB(155, 155, 155),    // SecondaryText
+    RGB(38, 38, 38),       // ChipBackground
     RGB(0x7d, 0xb0, 0xff), // ChipText
-    RGB(0x1f, 0x27, 0x33)  // SidebarHot
+    RGB(36, 36, 36)        // SidebarHot
 };
 
 static CONST PV_THEME_COLORS PvpThemeLightColors =
@@ -225,13 +227,19 @@ VOID PvInitializeTheme(
     // is loaded separately from the ini by PvUpdateCachedSettings. If the two ever
     // disagree, peview paints its own surfaces while every phlib-owned control stays
     // unthemed. Make our resolved state authoritative so that cannot happen. (dmex)
-    PhEnableThemeSupport = PvpThemeEnabled;
+    //
+    // phlib reads the global as "dark": with it set, scrollbars, search box glyphs,
+    // menus and the class list it gives every child control are the dark variants
+    // whatever palette is selected. So the light mode leaves phlib alone and only
+    // PE Viewer's own surfaces are painted light.
+    PhEnableThemeSupport = PvpThemeEnabled && PvpThemeDark;
 
     if (PvpThemeEnabled)
     {
         PvpThemeBackgroundBrush = CreateSolidBrush(PvpThemeColors.WindowBackground);
 
-        PvpApplyPhlibPalette();
+        if (PvpThemeDark)
+            PvpApplyPhlibPalette();
     }
 }
 
@@ -499,6 +507,12 @@ VOID PvThemeApplyTreeView(
         return;
 
     PvThemeApplyControl(WindowHandle);
+
+    // The classic tree selection is a solid highlight fill that hides the blue
+    // page icons.
+    if (!PvpThemeEnabled)
+        PhSetControlTheme(WindowHandle, L"Explorer");
+
     TreeView_SetExtendedStyle(WindowHandle, TVS_EX_DOUBLEBUFFER, TVS_EX_DOUBLEBUFFER);
 
     if (PvpThemeEnabled)
@@ -584,8 +598,15 @@ VOID PvThemeApplyWindowFrame(
 
     if (WindowsVersion >= WINDOWS_11)
     {
-        COLORREF captionColor = 0xffffffff; // DWM caption, as in CustomSetupTool
+        COLORREF captionColor = 0xffffffff; // DWMWA_COLOR_DEFAULT
         COLORREF captionTextColor = 0xffffffff;
+
+        // Match the caption to the window surface, as phlib does for the main window.
+        if (customColors)
+        {
+            captionColor = PvpThemeColors.WindowBackground;
+            captionTextColor = PvpThemeColors.WindowText;
+        }
 
         PhSetWindowThemeAttribute(WindowHandle, DWMWA_CAPTION_COLOR, &captionColor, sizeof(COLORREF));
         PhSetWindowThemeAttribute(WindowHandle, DWMWA_TEXT_COLOR, &captionTextColor, sizeof(COLORREF));
@@ -593,6 +614,16 @@ VOID PvThemeApplyWindowFrame(
     }
 
     RedrawWindow(WindowHandle, NULL, NULL, RDW_INVALIDATE | RDW_FRAME);
+}
+
+// Only a page that registers category accents (General) draws its groups as cards;
+// the other grouped pages keep their groups flush with the window.
+static BOOLEAN PvpThemeListViewHasCards(
+    _In_ HWND ListViewHandle
+    )
+{
+    return ListView_IsGroupViewEnabled(ListViewHandle) &&
+        PhGetWindowContext(ListViewHandle, PV_THEME_ACCENT_CONTEXT_TAG);
 }
 
 VOID PvThemeApplyListView(
@@ -606,7 +637,21 @@ VOID PvThemeApplyListView(
     // theming is off, matching what the pages requested before. AllowDarkModeForWindow
     // first, so the scrollbars follow. (dmex)
     PhAllowDarkModeForWindow(WindowHandle, PvThemeDarkEnabled());
-    PhSetControlTheme(WindowHandle, PvThemeDarkEnabled() ? L"DarkMode_ItemsView" : L"Explorer");
+
+    // The dark ItemsView and Explorer classes draw column separators down the empty
+    // area of the control, which show through the gutters between cards. The dark
+    // CFD class doesn't.
+    if (PvThemeDarkEnabled())
+    {
+        if (PvpThemeListViewHasCards(WindowHandle))
+            PhSetControlTheme(WindowHandle, L"DarkMode_CFD");
+        else
+            PhSetControlTheme(WindowHandle, L"DarkMode_ItemsView");
+    }
+    else
+    {
+        PhSetControlTheme(WindowHandle, L"Explorer");
+    }
 
     {
         HWND tooltipHandle;
@@ -624,7 +669,7 @@ VOID PvThemeApplyListView(
         // the control background stays the window color behind the gutters. Ungrouped
         // pages have no cards and sit flush with the window, so both the control and
         // the rows use the window background. (dmex)
-        if (ListView_IsGroupViewEnabled(WindowHandle))
+        if (PvpThemeListViewHasCards(WindowHandle))
         {
             ListView_SetBkColor(WindowHandle, PvpThemeColors.ListBackground);
             ListView_SetTextBkColor(WindowHandle, PvpThemeColors.CardBackground);
@@ -717,7 +762,7 @@ VOID PvThemeApplyListViewGroupMetrics(
     if (!ListViewHandle || !PvpThemeEnabled)
         return;
 
-    if (!ListView_IsGroupViewEnabled(ListViewHandle))
+    if (!PvpThemeListViewHasCards(ListViewHandle))
         return;
 
     dpiValue = PhGetWindowDpi(ListViewHandle);
@@ -754,8 +799,12 @@ LRESULT PvThemeDrawListViewCards(
     case CDDS_ITEMPREPAINT:
         {
             // Rows are painted on top of the card, so they must not repaint the
-            // control background underneath their text. (dmex)
-            DrawInfo->clrTextBk = PvpThemeColors.CardBackground;
+            // control background underneath their text. (dmex) Ungrouped list views
+            // have no cards and sit flush with the window.
+            if (PvpThemeListViewHasCards(DrawInfo->nmcd.hdr.hwndFrom))
+                DrawInfo->clrTextBk = PvpThemeColors.CardBackground;
+            else
+                DrawInfo->clrTextBk = ListView_GetBkColor(DrawInfo->nmcd.hdr.hwndFrom);
         }
         return CDRF_DODEFAULT;
     }
@@ -769,12 +818,18 @@ static VOID PvpThemeDrawGroupCard(
     _In_ HDC Hdc,
     _In_ HWND ListViewHandle,
     _In_ ULONG GroupId,
+    _In_ BOOLEAN Collapsed,
     _In_ LONG DpiValue
     )
 {
     RECT cardRect;
+    LONG rectType;
 
-    if (!ListView_GetGroupRect(ListViewHandle, GroupId, LVGGR_GROUP, &cardRect))
+    // LVGGR_GROUP keeps reporting the expanded height of a collapsed group, which
+    // would paint the card over the groups below it.
+    rectType = Collapsed ? LVGGR_HEADER : LVGGR_GROUP;
+
+    if (!ListView_GetGroupRect(ListViewHandle, GroupId, rectType, &cardRect))
         return;
 
     // GetGroupRect already excludes the group metrics borders, so the gutter between
@@ -948,12 +1003,16 @@ LRESULT PvThemeDrawListViewGroup(
                 // The card first, then the heading on top of it. Both are drawn here
                 // because the group stage is the first point after the control erases
                 // its background. (dmex)
-                PvpThemeDrawGroupCard(
-                    DrawInfo->nmcd.hdc,
-                    DrawInfo->nmcd.hdr.hwndFrom,
-                    (ULONG)DrawInfo->nmcd.dwItemSpec,
-                    dpiValue
-                    );
+                if (PvpThemeListViewHasCards(DrawInfo->nmcd.hdr.hwndFrom))
+                {
+                    PvpThemeDrawGroupCard(
+                        DrawInfo->nmcd.hdc,
+                        DrawInfo->nmcd.hdr.hwndFrom,
+                        (ULONG)DrawInfo->nmcd.dwItemSpec,
+                        !!(groupInfo.state & LVGS_COLLAPSED),
+                        dpiValue
+                        );
+                }
 
                 // No fill for the heading: the card underneath already covers it, and a
                 // second rectangular fill would square off the rounded top corners.
@@ -1145,24 +1204,55 @@ static VOID PvpThemeDrawButtonGlyph(
         break;
     case PvThemeButtonGlyphSecurity:
         {
-            // A shield: straight shoulders down to a point.
-            POINT shield[6];
+            // A shield with curved shoulders tapering to a point, and a check mark.
+            POINT outline[19];
+            POINT check[3];
+            LOGBRUSH strokeBrush;
+            HPEN strokePen;
+            LONG left = X + unit / 2;
+            LONG right = X + Size - unit / 2;
+            LONG middle = X + Size / 2;
+            LONG shoulder = Y + unit * 3 / 2;
+            LONG waist = Y + Size * 9 / 16;
+            LONG bottom = Y + Size;
 
-            shield[0].x = X + Size / 2;
-            shield[0].y = Y;
-            shield[1].x = X + Size;
-            shield[1].y = Y + unit * 2;
-            shield[2].x = X + Size;
-            shield[2].y = Y + Size / 2;
-            shield[3].x = X + Size / 2;
-            shield[3].y = Y + Size;
-            shield[4].x = X;
-            shield[4].y = Y + Size / 2;
-            shield[5].x = X;
-            shield[5].y = Y + unit * 2;
+            outline[0].x = middle;                  outline[0].y = Y;
+            outline[1].x = middle + unit * 3 / 2;   outline[1].y = Y + unit;
+            outline[2].x = right - unit;            outline[2].y = shoulder;
+            outline[3].x = right;                   outline[3].y = shoulder;
+            outline[4].x = right;                   outline[4].y = shoulder;
+            outline[5].x = right;                   outline[5].y = waist;
+            outline[6].x = right;                   outline[6].y = waist;
+            outline[7].x = right;                   outline[7].y = Y + Size * 13 / 16;
+            outline[8].x = middle + unit * 2;       outline[8].y = Y + Size * 15 / 16;
+            outline[9].x = middle;                  outline[9].y = bottom;
+            outline[10].x = middle - unit * 2;      outline[10].y = Y + Size * 15 / 16;
+            outline[11].x = left;                   outline[11].y = Y + Size * 13 / 16;
+            outline[12].x = left;                   outline[12].y = waist;
+            outline[13].x = left;                   outline[13].y = waist;
+            outline[14].x = left;                   outline[14].y = shoulder;
+            outline[15].x = left;                   outline[15].y = shoulder;
+            outline[16].x = left + unit;            outline[16].y = shoulder;
+            outline[17].x = middle - unit * 3 / 2;  outline[17].y = Y + unit;
+            outline[18].x = middle;                 outline[18].y = Y;
 
-            SelectBrush(Hdc, PhStockNullBrush);
-            Polygon(Hdc, shield, RTL_NUMBER_OF(shield));
+            check[0].x = middle - unit * 3 / 2;     check[0].y = Y + Size / 2;
+            check[1].x = middle - unit / 4;         check[1].y = Y + Size / 2 + unit * 5 / 4;
+            check[2].x = middle + unit * 7 / 4;     check[2].y = Y + Size / 2 - unit * 5 / 4;
+
+            strokeBrush.lbStyle = BS_SOLID;
+            strokeBrush.lbColor = Color;
+            strokeBrush.lbHatch = 0;
+
+            if (strokePen = ExtCreatePen(PS_GEOMETRIC | PS_SOLID | PS_ENDCAP_ROUND | PS_JOIN_ROUND, max(1, Size / 12), &strokeBrush, 0, NULL))
+            {
+                SelectBrush(Hdc, PhStockNullBrush);
+                SelectPen(Hdc, strokePen);
+                PolyBezier(Hdc, outline, RTL_NUMBER_OF(outline));
+                Polyline(Hdc, check, RTL_NUMBER_OF(check));
+                SelectPen(Hdc, PhGetStockPen(DC_PEN));
+                DeletePen(strokePen);
+            }
         }
         break;
     }
@@ -1241,14 +1331,23 @@ LRESULT PvThemeDrawButton(
                 // A secondary button has to separate from the window it sits on, and the
                 // card color alone is too close to it to read as a control. Lift the
                 // resting fill and use the heavier border. (dmex)
-                if (DrawInfo->uItemState & CDIS_SELECTED)
-                    fillColor = PvpThemeBlendColor(PvpThemeColors.CardBackground, PvpThemeColors.WindowBackground, 60);
-                else if (DrawInfo->uItemState & CDIS_HOT)
-                    fillColor = PvpThemeBlendColor(PvpThemeColors.CardBackground, PvpThemeColors.WindowText, 14);
-                else
-                    fillColor = PvpThemeBlendColor(PvpThemeColors.CardBackground, PvpThemeColors.WindowText, 6);
+                // In dark mode the card surface is already lighter than the window,
+                // so lifting it again reads too bright; start from the window instead.
+                COLORREF baseColor = PvpThemeDark ? PvpThemeColors.WindowBackground : PvpThemeColors.CardBackground;
+                ULONG hotLift = PvpThemeDark ? 8 : 14;
+                ULONG restLift = PvpThemeDark ? 3 : 6;
 
-                borderColor = PvpThemeColors.BorderColor;
+                if (DrawInfo->uItemState & CDIS_SELECTED)
+                    fillColor = PvpThemeBlendColor(baseColor, PvpThemeColors.WindowBackground, 60);
+                else if (DrawInfo->uItemState & CDIS_HOT)
+                    fillColor = PvpThemeBlendColor(baseColor, PvpThemeColors.WindowText, hotLift);
+                else
+                    fillColor = PvpThemeBlendColor(baseColor, PvpThemeColors.WindowText, restLift);
+
+                if (PvpThemeDark)
+                    borderColor = PvpThemeColors.CardBorder;
+                else
+                    borderColor = PvpThemeColors.BorderColor;
                 textColor = PvpThemeColors.WindowText;
             }
 
@@ -1257,6 +1356,9 @@ LRESULT PvThemeDrawButton(
                 textColor = PvpThemeColors.SecondaryText;
             }
 
+            // The rounded corners leave the control's own erase showing, which is
+            // light, so fill them with the window color first.
+            PvThemeFillRect(DrawInfo->hdc, &DrawInfo->rc, PvpThemeColors.WindowBackground);
             PvThemeFillRoundRect(DrawInfo->hdc, &DrawInfo->rc, fillColor, borderColor, radius);
 
             if (text = PhGetWindowText(DrawInfo->hdr.hwndFrom))
@@ -1616,6 +1718,53 @@ VOID PvThemeInitializePageDialog(
     }
 }
 
+// PhReInitializeWindowTheme re-subclasses every dialog whose outermost procedure is
+// not phlib's, which would put phlib in front of PvpThemePageWindowProc and leave the
+// two procedures holding each other as "previous". Take ours out of the chain first
+// and put it back in front afterwards.
+_Function_class_(PH_WINDOW_ENUM_CALLBACK)
+static BOOLEAN NTAPI PvpThemeUnchainPageCallback(
+    _In_ HWND WindowHandle,
+    _In_opt_ PVOID Context
+    )
+{
+    WNDPROC oldWindowProc;
+
+    UNREFERENCED_PARAMETER(Context);
+
+    if (
+        PhGetWindowProcedure(WindowHandle) == PvpThemePageWindowProc &&
+        (oldWindowProc = PhGetWindowContext(WindowHandle, PV_THEME_PAGE_CONTEXT_TAG))
+        )
+    {
+        PhSetWindowProcedure(WindowHandle, oldWindowProc);
+    }
+
+    return TRUE;
+}
+
+_Function_class_(PH_WINDOW_ENUM_CALLBACK)
+static BOOLEAN NTAPI PvpThemeRechainPageCallback(
+    _In_ HWND WindowHandle,
+    _In_opt_ PVOID Context
+    )
+{
+    WNDPROC oldWindowProc;
+
+    UNREFERENCED_PARAMETER(Context);
+
+    if (
+        PhGetWindowContext(WindowHandle, PV_THEME_PAGE_CONTEXT_TAG) &&
+        (oldWindowProc = PhGetWindowProcedure(WindowHandle)) != PvpThemePageWindowProc
+        )
+    {
+        PhSetWindowContext(WindowHandle, PV_THEME_PAGE_CONTEXT_TAG, oldWindowProc);
+        PhSetWindowProcedure(WindowHandle, PvpThemePageWindowProc);
+    }
+
+    return TRUE;
+}
+
 // Re-resolves the palette and refreshes an open window after the theme
 // settings change.
 VOID PvReapplyTheme(
@@ -1644,7 +1793,11 @@ VOID PvReapplyTheme(
 
     // PvInitializeTheme re-registered the phlib palette; push it through the control
     // tree so the surfaces phlib owns pick up the new colors too. (dmex)
+    PvpThemeUnchainPageCallback(WindowHandle, NULL);
+    PhEnumChildWindows(WindowHandle, PvpThemeUnchainPageCallback, NULL);
     PhReInitializeWindowTheme(WindowHandle);
+    PvpThemeRechainPageCallback(WindowHandle, NULL);
+    PhEnumChildWindows(WindowHandle, PvpThemeRechainPageCallback, NULL);
 
     PvThemeApplyTreeView(GetDlgItem(WindowHandle, IDC_SECTIONTREE));
     PvThemeApplyControl(GetDlgItem(WindowHandle, IDD_CONTAINER));

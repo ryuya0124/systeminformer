@@ -478,7 +478,7 @@ INT_PTR CALLBACK GraphicsDeviceDetailsDlgProc(
                 ShowWindow(WindowHandle, SW_RESTORE);
             else
                 ShowWindow(WindowHandle, SW_SHOW);
-            UpdateWindow(WindowHandle);
+            PhUpdateWindow(WindowHandle);
 
             SetForegroundWindow(WindowHandle);
         }
@@ -567,7 +567,7 @@ NTSTATUS GraphicsDeviceDetailsDialogThreadStart(
         );
 
     ShowWindow(windowHandle, SW_SHOW);
-    UpdateWindow(windowHandle);
+    PhUpdateWindow(windowHandle);
     SetForegroundWindow(windowHandle);
 
     PostMessage(windowHandle, WM_PH_SHOW_DIALOG, 0, 0);

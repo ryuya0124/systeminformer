@@ -1209,7 +1209,7 @@ PPH_STRING EtWbclFormatEventData(
                 GUID guid;
                 ULONG64 nameBytes;
 
-                memcpy(&guid, variable->VariableName, sizeof(GUID));
+                RtlCopyMemory(&guid, variable->VariableName, sizeof(GUID));
                 guidString = PhFormatGuid(&guid);
 
                 if (NT_SUCCESS(RtlULongLongMult(variable->UnicodeNameLength, sizeof(WCHAR), &nameBytes)) &&
@@ -2365,7 +2365,7 @@ static INT_PTR CALLBACK EtWbclRawDlgProc(HWND hwndDlg, UINT uMsg, WPARAM wParam,
             PhDereferenceObject(hex);
         }
         PPH_STRING text = PhFinalStringBuilderString(&sb);
-        SetDlgItemText(hwndDlg, IDC_WBCL_PROP_TEXT, text->Buffer);
+        PhSetDialogItemText(hwndDlg, IDC_WBCL_PROP_TEXT, text->Buffer);
         PhDereferenceObject(text);
         return TRUE;
     }

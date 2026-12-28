@@ -24,6 +24,8 @@
 #include <netprv.h>
 #include <phconsole.h>
 #include <phsettings.h>
+#include <graphstyles.h>
+#include <sysinfo.h>
 #include <phsvc.h>
 #include <procprv.h>
 #include <devprv.h>
@@ -1581,6 +1583,7 @@ VOID PhInitializeAppSettings(
         PhDereferenceObject(language);
     }
 
+    PhGsInitialize();
     PhUpdateCachedSettings();
 
     // Apply basic global settings.
@@ -1600,10 +1603,12 @@ VOID PhInitializeAppSettings(
     if (PhEnableThemeSupport)
         PhApplyThemeModeWithColors(PhGetIntegerSetting(SETTING_THEME_MODE), NULL);
 
+    // Initialize graph colors for windows that can open before System Information.
+    PhSiNotifyChangeSettings();
+
     PhEnableThemeAcrylicSupport = WindowsVersion >= WINDOWS_11 && !!PhGetIntegerSetting(SETTING_ENABLE_THEME_ACRYLIC_SUPPORT);
     PhEnableThemeAcrylicWindowSupport = WindowsVersion >= WINDOWS_11 && !!PhGetIntegerSetting(SETTING_ENABLE_THEME_ACRYLIC_WINDOW_SUPPORT);
     PhEnableThemeNativeButtons = !!PhGetIntegerSetting(SETTING_ENABLE_THEME_NATIVE_BUTTONS);
-    PhEnableThemeListviewBorder = !!PhGetIntegerSetting(SETTING_TREE_LIST_BORDER_ENABLE);
     PhEnableDeferredLayout = !!PhGetIntegerSetting(SETTING_ENABLE_DEFERRED_LAYOUT);
     PhEnableServiceNonPoll = !!PhGetIntegerSetting(SETTING_ENABLE_SERVICE_NON_POLL);
     PhEnableServiceNonPollNotify = !!PhGetIntegerSetting(SETTING_ENABLE_SERVICE_NON_POLL_NOTIFY);

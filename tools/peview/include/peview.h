@@ -40,6 +40,7 @@
 #include "..\resource.h"
 
 EXTERN_C PPH_STRING PvFileName;
+EXTERN_C LARGE_INTEGER PvFileLastAccessTime;
 EXTERN_C PH_MAPPED_IMAGE PvMappedImage;
 EXTERN_C PIMAGE_COR20_HEADER PvImageCor20Header;
 EXTERN_C PPH_SYMBOL_PROVIDER PvSymbolProvider;
@@ -62,7 +63,7 @@ VOID PvStartPageFinishLoading(
     );
 
 BOOLEAN PvSelectFile(
-    _In_opt_ HWND WindowHandle
+    VOID
     );
 
 VOID PvAddRecentFile(
@@ -219,10 +220,6 @@ PPH_STRING PvHashBuffer(
     _In_ ULONG Length
     );
 
-NTSTATUS PvDisableFileTimestampUpdates(
-    _In_ HANDLE FileHandle
-    );
-
 // settings
 
 VOID PvInitializeSettings(
@@ -279,6 +276,16 @@ PvSearchControlMatchLongHintZ(
     )
 {
     return PhSearchControlMatchLongHintZ(MatchHandle, Text);
+}
+
+FORCEINLINE
+BOOLEAN
+PvSearchControlMatchResult(
+    _In_ ULONG_PTR MatchHandle,
+    _In_ BOOLEAN Matched
+    )
+{
+    return PhSearchControlMatchResult(MatchHandle, Matched);
 }
 
 FORCEINLINE
@@ -756,25 +763,7 @@ INT_PTR CALLBACK PvpPeProcessesDlgProc(
     _In_ LPARAM lParam
     );
 
-INT_PTR CALLBACK PvpPeGuidsDlgProc(
-    _In_ HWND hwndDlg,
-    _In_ UINT uMsg,
-    _In_ WPARAM wParam,
-    _In_ LPARAM lParam
-    );
-
 INT_PTR CALLBACK PvpPeTlsDlgProc(
-    _In_ HWND hwndDlg,
-    _In_ UINT uMsg,
-    _In_ WPARAM wParam,
-    _In_ LPARAM lParam
-    );
-
-BOOLEAN PvPeSupportsRtti(
-    VOID
-    );
-
-INT_PTR CALLBACK PvpPeRttiDlgProc(
     _In_ HWND hwndDlg,
     _In_ UINT uMsg,
     _In_ WPARAM wParam,
@@ -786,10 +775,6 @@ INT_PTR CALLBACK PvpPePreviewDlgProc(
     _In_ UINT uMsg,
     _In_ WPARAM wParam,
     _In_ LPARAM lParam
-    );
-
-BOOLEAN PvPeHasProdIdHeader(
-    VOID
     );
 
 INT_PTR CALLBACK PvpPeProdIdDlgProc(
@@ -890,6 +875,20 @@ INT_PTR CALLBACK PvpPeVersionInfoDlgProc(
     );
 
 INT_PTR CALLBACK PvpPeCHPEDlgProc(
+    _In_ HWND hwndDlg,
+    _In_ UINT uMsg,
+    _In_ WPARAM wParam,
+    _In_ LPARAM lParam
+    );
+
+INT_PTR CALLBACK PvpPeHotPatchDlgProc(
+    _In_ HWND hwndDlg,
+    _In_ UINT uMsg,
+    _In_ WPARAM wParam,
+    _In_ LPARAM lParam
+    );
+
+INT_PTR CALLBACK PvpPeHotSwapDlgProc(
     _In_ HWND hwndDlg,
     _In_ UINT uMsg,
     _In_ WPARAM wParam,

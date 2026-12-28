@@ -681,7 +681,7 @@ INT_PTR CALLBACK PvPeResourcesDlgProc(
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;
@@ -1187,16 +1187,13 @@ VOID PvInitializeResourcesTree(
     PhInitializeTreeNewFilterSupport(&Context->FilterSupport, TreeNewHandle, Context->NodeList);
 }
 
-BOOLEAN PvResourcesTreeFilterCallback(
+static BOOLEAN PvResourcesTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPV_RESOURCES_CONTEXT context = Context;
     PPV_RESOURCE_NODE node = (PPV_RESOURCE_NODE)Node;
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(node->UniqueIdString))
     {
@@ -1253,4 +1250,17 @@ BOOLEAN PvResourcesTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+BOOLEAN PvResourcesTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPV_RESOURCES_CONTEXT context = Context;
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvResourcesTreeFilterMatch(Node, context));
 }

@@ -1460,7 +1460,7 @@ BOOLEAN NTAPI PhpEnvironmentTreeNewCallback(
             switch (keyEvent->VirtualKey)
             {
             case 'C':
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                     SendMessage(context->WindowHandle, WM_COMMAND, ID_ENV_COPY, 0);
                 break;
             case VK_DELETE:
@@ -1650,6 +1650,7 @@ BOOLEAN PhpProcessEnvironmentTreeFilterCallback(
 {
     PPH_ENVIRONMENT_CONTEXT context = Context;
     PPHP_PROCESS_ENVIRONMENT_TREENODE environmentNode = (PPHP_PROCESS_ENVIRONMENT_TREENODE)Node;
+    BOOLEAN matched = FALSE;
 
     if (!environmentNode->Parent && environmentNode->Children && environmentNode->Children->Count == 0)
         return FALSE;
@@ -1671,16 +1672,16 @@ BOOLEAN PhpProcessEnvironmentTreeFilterCallback(
     if (!PhIsNullOrEmptyString(environmentNode->NameText))
     {
         if (PhSearchControlMatch(context->SearchMatchHandle, &environmentNode->NameText->sr))
-            return TRUE;
+            matched = TRUE;
     }
 
-    if (!PhIsNullOrEmptyString(environmentNode->ValueText))
+    if (!matched && !PhIsNullOrEmptyString(environmentNode->ValueText))
     {
         if (PhSearchControlMatch(context->SearchMatchHandle, &environmentNode->ValueText->sr))
-            return TRUE;
+            matched = TRUE;
     }
 
-    return FALSE;
+    return PhSearchControlMatchResult(context->SearchMatchHandle, matched);
 }
 
 _Function_class_(PH_SEARCHCONTROL_CALLBACK)
@@ -1796,7 +1797,7 @@ INT_PTR CALLBACK PhpProcessEnvironmentDlgProc(
 
             if (dialogItem = PhBeginPropPageLayout(hwndDlg, propPageContext))
             {
-                PhAddPropPageLayoutItem(hwndDlg, context->SearchWindowHandle, dialogItem, PH_ANCHOR_RIGHT | PH_ANCHOR_TOP);
+                PhAddPropPageLayoutItem(hwndDlg, context->SearchWindowHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
                 PhAddPropPageLayoutItem(hwndDlg, context->TreeNewHandle, dialogItem, PH_ANCHOR_ALL);
                 PhEndPropPageLayout(hwndDlg, propPageContext);
             }
@@ -2027,7 +2028,7 @@ INT_PTR CALLBACK PhpProcessEnvironmentDlgProc(
         {
             if (LOWORD(wParam) == 'K')
             {
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(context->SearchWindowHandle);
                     return TRUE;

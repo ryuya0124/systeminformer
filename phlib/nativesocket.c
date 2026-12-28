@@ -1590,7 +1590,7 @@ PPH_STRING PhAfdFormatInterfaceOption(
         WCHAR addressString[INET6_ADDRSTRLEN];
 
         // Values with a non-zero first octet identify an interface by IP address
-        interfaceIp.S_un.S_addr = Interface;
+        interfaceIp.s_addr = Interface;
 
         status = PhIpv4AddressToString(
             &interfaceIp,
@@ -1761,22 +1761,20 @@ NTSTATUS PhAfdInitializeOperation(
 {
     NTSTATUS status;
 
-    if (!Operation)
-        return STATUS_INVALID_PARAMETER;
-
-    RtlZeroMemory(Operation, sizeof(PH_AFD_IO_OPERATION));
-
-    status = NtCreateEvent(
-        &Operation->EventHandle,
-        EVENT_ALL_ACCESS,
-        NULL,
-        NotificationEvent,
-        FALSE
-        );
-
-    if (!NT_SUCCESS(status))
+    if (Operation)
     {
-        Operation->EventHandle = NULL;
+        RtlZeroMemory(Operation, sizeof(PH_AFD_IO_OPERATION));
+
+        status = PhCreateEvent(
+            &Operation->EventHandle,
+            EVENT_ALL_ACCESS,
+            NotificationEvent,
+            FALSE
+            );
+    }
+    else
+    {
+        status = STATUS_INVALID_PARAMETER;
     }
 
     return status;
@@ -1911,7 +1909,7 @@ NTSTATUS PhAfdCancelOperation(
  * \param[in] AddressFamily The address family. Only AF_INET is supported.
  * \param[in] SocketType The socket type, SOCK_STREAM or SOCK_DGRAM.
  * \param[in] Protocol The protocol.
- * \param[in] EndpointFlags AFD endpoint flags.
+ * \param[in] Flags AFD endpoint flags (AFD_ENDPOINT_FLAGS).
  * \return Successful or errant status.
  */
 NTSTATUS PhAfdCreateSocket(

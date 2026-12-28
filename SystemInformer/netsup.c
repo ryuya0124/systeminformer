@@ -447,17 +447,14 @@ NTSTATUS PhNsiGetParameter(
     nsiGetParameter.BufferLength = ParameterBufferSize;
     nsiGetParameter.ParameterOffset = 0;
 
-    status = NtDeviceIoControlFile(
+    status = PhDeviceIoControlFile(
         deviceHandle,
-        NULL,
-        NULL,
-        NULL,
-        &ioStatusBlock,
         IOCTL_NSI_GET_PARAMETER,
         &nsiGetParameter,
         sizeof(NSI_GET_PARAMETER_EX_REQUEST),
         &nsiGetParameter,
-        sizeof(NSI_GET_PARAMETER_EX_REQUEST)
+        sizeof(NSI_GET_PARAMETER_EX_REQUEST),
+        NULL
         );
 
     NtClose(deviceHandle);
@@ -550,17 +547,14 @@ NTSTATUS PhNsiSetAllParameters(
     nsiSetAllParameters.ReadWriteBuffer = ReadWriteBuffer;
     nsiSetAllParameters.ReadWriteBufferSize = ReadWriteBufferSize;
 
-    status = NtDeviceIoControlFile(
+    status = PhDeviceIoControlFile(
         deviceHandle,
-        NULL,
-        NULL,
-        NULL,
-        &ioStatusBlock,
         IOCTL_NSI_SET_ALL_PARAMETERS,
         &nsiSetAllParameters,
         sizeof(NSI_SET_ALL_PARAMETERS_EX_REQUEST),
         &nsiSetAllParameters,
-        sizeof(NSI_SET_ALL_PARAMETERS_EX_REQUEST)
+        sizeof(NSI_SET_ALL_PARAMETERS_EX_REQUEST),
+        NULL
         );
 
     NtClose(deviceHandle);
@@ -653,7 +647,7 @@ NTSTATUS PhNsiDeviceIoControl(
 
     if (status == STATUS_PENDING)
     {
-        status = NtWaitForSingleObject(deviceHandle, FALSE, NULL);
+        status = PhWaitForSingleObject(deviceHandle, 0);
 
         if (NT_SUCCESS(status))
             status = ioStatusBlock.Status;
@@ -821,7 +815,7 @@ NTSTATUS PhNsiAsyncDeviceIoControl(
 
     if (status == STATUS_PENDING)
     {
-        status = NtWaitForSingleObject(eventHandle, FALSE, NULL);
+        status = PhWaitForSingleObject(eventHandle, 0);
 
         if (NT_SUCCESS(status))
         {
@@ -1167,8 +1161,8 @@ NTSTATUS PhNsiDeregisterChangeNotification(
     NSI_DEREGISTER_CHANGE_NOTIFICATION_EX_REQUEST request;
 
     RtlZeroMemory(&request, sizeof(NSI_DEREGISTER_CHANGE_NOTIFICATION_EX_REQUEST));
-    request.ModuleId = ModuleId;
-    request.ObjectId = ObjectId;
+    request.Header.ModuleId = ModuleId;
+    request.Header.ObjectId = ObjectId;
     request.NotificationHandle = NotificationHandle;
 
     return PhNsiDeregisterChangeNotificationEx(&request);
@@ -1707,8 +1701,8 @@ NTSTATUS PhNsiRegisterChangeNotification(
     NSI_REGISTER_CHANGE_NOTIFICATION_EX_REQUEST request;
 
     RtlZeroMemory(&request, sizeof(NSI_REGISTER_CHANGE_NOTIFICATION_EX_REQUEST));
-    request.ModuleId = ModuleId;
-    request.ObjectId = ObjectId;
+    request.Header.ModuleId = ModuleId;
+    request.Header.ObjectId = ObjectId;
     request.ChangeCallback = ChangeCallback;
     request.NotifyCurrent = NotifyCurrent;
     request.CallerContext = CallerContext;
@@ -1785,9 +1779,9 @@ NTSTATUS PhNsiRequestChangeNotification(
     NSI_REQUEST_CHANGE_NOTIFICATION_EX_REQUEST request;
 
     RtlZeroMemory(&request, sizeof(NSI_REQUEST_CHANGE_NOTIFICATION_EX_REQUEST));
-    request.ModuleHandle = ModuleHandle;
-    request.ModuleId = ModuleId;
-    request.ObjectIndex = ObjectId;
+    request.Header.ModuleHandle = ModuleHandle;
+    request.Header.ModuleId = ModuleId;
+    request.Header.ObjectId = ObjectId;
     request.Overlapped = Overlapped;
     request.NotificationHandle = NotificationHandle;
 
@@ -3020,7 +3014,7 @@ BOOLEAN PhIsInvalidIcmpHandle(
     _In_ HANDLE IcmpHandle
     )
 {
-    const ULONG_PTR value = (ULONG_PTR)(IcmpHandle);
+    const ULONG_PTR value = (ULONG_PTR)IcmpHandle;
 
     return value == 0
         || value == (ULONG_PTR)NtCurrentProcess()
@@ -3599,7 +3593,7 @@ static VOID PhFillVirtualInterfaceRow(
     InterfaceRow->Origin = ReadOnlyStatic->VirtualInterfaceType;
     InterfaceRow->VirtualIfLuid = ReadOnlyStatic->VirtualInterfaceLuid;
     InterfaceRow->VirtualIfIndex = ReadOnlyDynamic->VirtualInterfaceIndex;
-    InterfaceRow->AllowLocalNd = ReadWrite->ClientInterfaceFlag;
+    InterfaceRow->AllowLocalNd = ReadWrite->AllowLocalNd;
     InterfaceRow->AttachedFlsnpiClients = ReadOnlyDynamic->AttachedFlsnpiClients;
     InterfaceRow->FlsnpiClientConfigErrors = ReadOnlyDynamic->FlsnpiClientConfigErrors;
     InterfaceRow->FlsnpiClientInjectErrors = ReadOnlyDynamic->FlsnpiClientInjectErrors;
@@ -3699,15 +3693,18 @@ NTSTATUS PhConvertInterfaceLuidToNameW(
     if (Prefix == NULL)
     {
         PPH_STRING prefixString;
+        NTSTATUS status;
 
-        prefixString = PhFormatString(L"iftype%I64u", (ULONGLONG)(InterfaceLuid->Info.IfType));
+        prefixString = PhFormatString(L"iftype%I64u", (ULONGLONG)InterfaceLuid->Info.IfType);
         if (!prefixString)
             return STATUS_NO_MEMORY;
 
-        if (!NT_SUCCESS(PhCopyStringZ(prefixString->Buffer, prefixString->Length / sizeof(WCHAR), PrefixBuffer, RTL_NUMBER_OF(PrefixBuffer), NULL)))
+        status = PhCopyStringZ(prefixString->Buffer, prefixString->Length / sizeof(WCHAR), PrefixBuffer, RTL_NUMBER_OF(PrefixBuffer), NULL);
+
+        if (!NT_SUCCESS(status))
         {
             PhDereferenceObject(prefixString);
-            return STATUS_NO_MEMORY;
+            return status;
         }
 
         PhDereferenceObject(prefixString);
@@ -3717,7 +3714,7 @@ NTSTATUS PhConvertInterfaceLuidToNameW(
     {
         PPH_STRING interfaceName;
 
-        interfaceName = PhFormatString(L"%s_%I64u", Prefix, (ULONGLONG)(InterfaceLuid->Info.NetLuidIndex));
+        interfaceName = PhFormatString(L"%s_%I64u", Prefix, (ULONGLONG)InterfaceLuid->Info.NetLuidIndex);
         if (!interfaceName)
             return STATUS_NO_MEMORY;
 
@@ -4336,25 +4333,23 @@ NTSTATUS PhConvertRemoteInterfaceLuidToIndex(
 /**
  * Converts a GUID string to a GUID.
  *
- * \param SourceString The GUID string, with or without braces.
+ * \param SourceString The GUID string enclosed in braces.
  * \param Guid Receives the GUID.
  * \return An NTSTATUS value; use NT_SUCCESS() to check for success.
- * \sa https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/wdm/nf-wdm-rtlguidfromstring
+ * \sa PhStringToGuid
  */
 NTSTATUS PhConvertStringToGuidW(
     _In_z_ PCWSTR SourceString,
     _Out_ GUID* Guid
     )
 {
-    UNICODE_STRING UnicodeGuid;
-
-    RtlZeroMemory(&UnicodeGuid, sizeof(UNICODE_STRING));
-
     if (SourceString && Guid)
     {
-        RtlInitUnicodeString(&UnicodeGuid, SourceString);
+        PH_STRINGREF string;
 
-        if (NT_SUCCESS(RtlGUIDFromString(&UnicodeGuid, Guid)))
+        PhInitializeStringRef(&string, SourceString);
+
+        if (NT_SUCCESS(PhStringToGuid(&string, Guid)))
         {
             return STATUS_SUCCESS;
         }
@@ -4555,8 +4550,8 @@ ULONG PhNtStatusToIpStatus(
             return IP_GENERAL_FAILURE;
 
         return Ipv4
-            ? PhIcmpv4ErrorToIpStatus((LONG)(StatusBlock->IcmpType), StatusBlock->IcmpCode)
-            : PhIcmpv6ErrorToIpStatus((LONG)(StatusBlock->IcmpType), (LONG)(StatusBlock->IcmpCode));
+            ? PhIcmpv4ErrorToIpStatus((LONG)StatusBlock->IcmpType, StatusBlock->IcmpCode)
+            : PhIcmpv6ErrorToIpStatus((LONG)StatusBlock->IcmpType, (LONG)StatusBlock->IcmpCode);
     }
 
     if (StatusBlock->Status == STATUS_INSUFFICIENT_RESOURCES)
@@ -4591,7 +4586,7 @@ VOID PhIcmpEchoRequestComplete(
 {
     ICMP_ECHO_REQUEST_CONTEXT* context;
 
-    context = (ICMP_ECHO_REQUEST_CONTEXT*)(Data);
+    context = (ICMP_ECHO_REQUEST_CONTEXT*)Data;
     
     if (context->EventHandle)
     {
@@ -4692,7 +4687,7 @@ ULONG NTAPI PhIcmpIndicateParameterChange(
     requestContext->Link.Flink->Blink = requestContext->Link.Blink;
     RtlLeaveCriticalSection(&handle->Lock);
 
-    reply = (PICMP_ECHO_REPLY)(requestContext->ReplyBuffer);
+    reply = (PICMP_ECHO_REPLY)requestContext->ReplyBuffer;
     RtlZeroMemory(reply, sizeof(ICMP_ECHO_REPLY));
 
     dataLength = 0;
@@ -4705,13 +4700,13 @@ ULONG NTAPI PhIcmpIndicateParameterChange(
         optionsSize = notificationData->OptionsSize;
         reply->Address = notificationData->Address;
         reply->RoundTripTime = notificationData->RoundTripTime;
-        reply->DataSize = (USHORT)(dataLength);
+        reply->DataSize = (USHORT)dataLength;
         reply->Reserved = 1;
         reply->Data = PTR_ADD_OFFSET(reply, sizeof(ICMP_ECHO_REPLY));
         reply->Options.Ttl = notificationData->Ttl;
         reply->Options.Tos = notificationData->Tos;
-        reply->Options.Flags = notificationData->Flags;
-        reply->Options.OptionsSize = (UCHAR)(optionsSize);
+        reply->Options.Flags = notificationData->Flags.Flags;
+        reply->Options.OptionsSize = (UCHAR)optionsSize;
         reply->Options.OptionsData = PTR_ADD_OFFSET(reply->Data, dataLength);
     }
 
@@ -4773,7 +4768,7 @@ ULONG NTAPI PhIcmp6IndicateParameterChange(
     requestContext->Link.Flink->Blink = requestContext->Link.Blink;
     RtlLeaveCriticalSection(&handle->Lock);
 
-    reply =(PICMPV6_ECHO_REPLY)(requestContext->ReplyBuffer);
+    reply =(PICMPV6_ECHO_REPLY)requestContext->ReplyBuffer;
     RtlZeroMemory(reply, sizeof(ICMPV6_ECHO_REPLY));
 
     if ((notificationData->Header.Status == STATUS_UNSUCCESSFUL && notificationData->Header.HasIcmpError != 0)
@@ -4788,7 +4783,7 @@ ULONG NTAPI PhIcmp6IndicateParameterChange(
     reply->Status = PhNtStatusToIpStatus(&notificationData->Header, FALSE);
     requestContext->IoStatusBlock.Status = notificationData->Header.Status;
     requestContext->IoStatusBlock.Information = replySize;
-    PhIcmpEchoRequestComplete((ULONG_PTR)(requestContext));
+    PhIcmpEchoRequestComplete((ULONG_PTR)requestContext);
     return reply->Status;
 }
 
@@ -5125,8 +5120,8 @@ NTSTATUS PhIcmp6ParseReplies(
     if (ReplyBuffer == NULL || ReplySize < sizeof(ICMPV6_ECHO_REPLY))
         return STATUS_INVALID_PARAMETER;
 
-    ipStatus = ((PICMPV6_ECHO_REPLY)(ReplyBuffer))->Status;
-    *ReplyCount = (ipStatus == IP_SUCCESS || ipStatus == IP_TTL_EXPIRED_TRANSIT) ? 1 : 0;
+    ipStatus = ((PICMPV6_ECHO_REPLY)ReplyBuffer)->Status;
+    *ReplyCount = ipStatus == IP_SUCCESS || ipStatus == IP_TTL_EXPIRED_TRANSIT ? 1 : 0;
     return STATUS_SUCCESS;
 }
 
@@ -5177,7 +5172,7 @@ NTSTATUS PhIcmp6SendEcho2(
     if (PhIsInvalidIcmpHandle(IcmpHandle))
         return STATUS_INVALID_HANDLE;
 
-    handle = (ICMP_HANDLE_INTERNAL*)(IcmpHandle);
+    handle = (ICMP_HANDLE_INTERNAL*)IcmpHandle;
     if (handle->IsIpv4 || ReplySize < sizeof(ICMPV6_ECHO_REPLY))
         return STATUS_INVALID_PARAMETER;
 
@@ -5241,7 +5236,7 @@ NTSTATUS PhIcmp6SendEcho2(
     if (asynchronous)
         return STATUS_PENDING;
 
-    NtWaitForSingleObject(waitEvent, FALSE, NULL);
+    PhWaitForSingleObject(waitEvent, 0);
     NtClose(waitEvent);
 
     status = PhIcmp6ParseReplies(ReplyBuffer, ReplySize, &replyCount);
@@ -5273,7 +5268,7 @@ NTSTATUS PhIcmpParseReplies(
     if (ReplyBuffer == NULL || ReplySize < sizeof(ICMP_ECHO_REPLY))
         return STATUS_INVALID_PARAMETER;
 
-    reply = (PICMP_ECHO_REPLY)(ReplyBuffer);
+    reply = (PICMP_ECHO_REPLY)ReplyBuffer;
     *ReplyCount = reply->Reserved;
     reply->Reserved = 0;
     return STATUS_SUCCESS;
@@ -5328,7 +5323,7 @@ NTSTATUS PhIcmpSendEcho2Ex(
     if (PhIsInvalidIcmpHandle(IcmpHandle))
         return STATUS_INVALID_HANDLE;
 
-    handle = (ICMP_HANDLE_INTERNAL*)(IcmpHandle);
+    handle = (ICMP_HANDLE_INTERNAL*)IcmpHandle;
     if (!handle->IsIpv4 || ReplySize < sizeof(ICMP_ECHO_REPLY))
         return STATUS_INVALID_PARAMETER;
 
@@ -5387,10 +5382,10 @@ NTSTATUS PhIcmpSendEcho2Ex(
     if (asynchronous)
         return STATUS_PENDING;
 
-    NtWaitForSingleObject(waitEvent, FALSE, NULL);
+    PhWaitForSingleObject(waitEvent, 0);
     NtClose(waitEvent);
 
-    reply = (PICMP_ECHO_REPLY)(ReplyBuffer);
+    reply = (PICMP_ECHO_REPLY)ReplyBuffer;
     parsedReplySize = sizeof(ICMP_ECHO_REPLY) + reply->DataSize + reply->Options.OptionsSize;
     status = PhIcmpParseReplies(ReplyBuffer, parsedReplySize, &replyCount);
 
@@ -6390,7 +6385,7 @@ NTSTATUS PhIcmpCloseHandle(
     if (PhIsInvalidIcmpHandle(IcmpHandle))
         return STATUS_INVALID_HANDLE;
 
-    handle = (ICMP_HANDLE_INTERNAL*)(IcmpHandle);
+    handle = (ICMP_HANDLE_INTERNAL*)IcmpHandle;
     for (;;)
     {
         RtlEnterCriticalSection(&handle->Lock);
@@ -6408,12 +6403,12 @@ NTSTATUS PhIcmpCloseHandle(
     if (handle->IsIpv4)
     {
         notificationHandle = PingNotificationHandleV4;
-        deregister = (--PingNotificationCountV4 == 0);
+        deregister = --PingNotificationCountV4 == 0;
     }
     else
     {
         notificationHandle = PingNotificationHandleV6;
-        deregister = (--PingNotificationCountV6 == 0);
+        deregister = --PingNotificationCountV6 == 0;
     }
 
     if (deregister)
@@ -6691,16 +6686,35 @@ NTSTATUS PhSetPerTcp6ConnectionEStats(
 
     switch (EstatsType)
     {
-    case TcpConnectionEstatsSynOpts:   objectId = NsiTcpObjectEstatsSynOpts;   break;
-    case TcpConnectionEstatsData:      objectId = NsiTcpObjectEstatsData;      break;
-    case TcpConnectionEstatsSndCong:   objectId = NsiTcpObjectEstatsSndCong;   break;
-    case TcpConnectionEstatsPath:      objectId = NsiTcpObjectEstatsPath;      break;
-    case TcpConnectionEstatsSendBuff:  objectId = NsiTcpObjectEstatsSendBuff;  break;
-    case TcpConnectionEstatsRec:       objectId = NsiTcpObjectEstatsRec;       break;
-    case TcpConnectionEstatsObsRec:    objectId = NsiTcpObjectEstatsObsRec;    break;
-    case TcpConnectionEstatsBandwidth: objectId = NsiTcpObjectEstatsBandwidth; break;
-    case TcpConnectionEstatsFineRtt:   objectId = NsiTcpObjectEstatsFineRtt;   break;
-    default: return STATUS_INVALID_PARAMETER;
+    case TcpConnectionEstatsSynOpts:
+        objectId = NsiTcpObjectEstatsSynOpts;
+        break;
+    case TcpConnectionEstatsData:
+        objectId = NsiTcpObjectEstatsData;
+        break;
+    case TcpConnectionEstatsSndCong:
+        objectId = NsiTcpObjectEstatsSndCong;
+        break;
+    case TcpConnectionEstatsPath:
+        objectId = NsiTcpObjectEstatsPath;
+        break;
+    case TcpConnectionEstatsSendBuff:
+        objectId = NsiTcpObjectEstatsSendBuff;
+        break;
+    case TcpConnectionEstatsRec:
+        objectId = NsiTcpObjectEstatsRec;
+        break;
+    case TcpConnectionEstatsObsRec:
+        objectId = NsiTcpObjectEstatsObsRec;
+        break;
+    case TcpConnectionEstatsBandwidth:
+        objectId = NsiTcpObjectEstatsBandwidth;
+        break;
+    case TcpConnectionEstatsFineRtt:
+        objectId = NsiTcpObjectEstatsFineRtt;
+        break;
+    default:
+        return STATUS_INVALID_PARAMETER;
     }
 
     RtlZeroMemory(&key, sizeof(NSI_ESTATS_TCP_KEY));
@@ -6845,22 +6859,6 @@ PCWSTR PhNeighborStateToString(
     }
 }
 
- VOID PhSystemTimeToTm(
-    _In_  const SYSTEMTIME* st,
-    _Out_ struct tm* tm
-    )
-{
-    tm->tm_year = st->wYear - 1900;   // tm_year = years since 1900
-    tm->tm_mon = st->wMonth - 1;     // tm_mon  = [0, 11]
-    tm->tm_mday = st->wDay;
-    tm->tm_hour = st->wHour;
-    tm->tm_min = st->wMinute;
-    tm->tm_sec = st->wSecond;
-    tm->tm_wday = st->wDayOfWeek;     // Sunday = 0 (matches tm)
-    tm->tm_yday = -1;                 // Let CRT recompute if needed
-    tm->tm_isdst = -1;                // Unknown DST
-}
-
 /**
  * Compares two GUIDs.
  *
@@ -6877,7 +6875,7 @@ BOOLEAN PhTcpipGuidEquals(
     return Left->Data1 == Right->Data1
         && Left->Data2 == Right->Data2
         && Left->Data3 == Right->Data3
-        && memcmp(Left->Data4, Right->Data4, RTL_NUMBER_OF(Left->Data4)) == 0;
+        && RtlEqualMemory(Left->Data4, Right->Data4, RTL_NUMBER_OF(Left->Data4));
 }
 
 /**
@@ -6907,7 +6905,7 @@ VOID PhFormatNeighborMacAddress(
 
     if (!AddressLength)
     {
-        RtlStringCchCopyW(Buffer, BufferCount, L"(none)");
+        RtlStringCchCopy(Buffer, BufferCount, L"(none)");
         return;
     }
 
@@ -6954,8 +6952,8 @@ static VOID PhpFillIfRow2(
     Row->InterfaceGuid = Ros->InterfaceGuid;
     length = min(Rw->ifAlias.Length, (sizeof(WCHAR) * RTL_NUMBER_OF(Row->Alias)) - sizeof(WCHAR));
     memcpy(Row->Alias, Rw->ifAlias.String, length);
-    length = min(Ros->ifDescr.Length, (sizeof(WCHAR) * RTL_NUMBER_OF(Row->Description)) - sizeof(WCHAR));
-    memcpy(Row->Description, Ros->ifDescr.String, length);
+    length = min(Ros->ifDescription.Length, (sizeof(WCHAR) * RTL_NUMBER_OF(Row->Description)) - sizeof(WCHAR));
+    memcpy(Row->Description, Ros->ifDescription.String, length);
     Row->PhysicalAddressLength = min(Rw->ifPhysAddress.Length, RTL_NUMBER_OF(Row->PhysicalAddress));
     memcpy(Row->PhysicalAddress, Rw->ifPhysAddress.Address, Row->PhysicalAddressLength);
     length = min(Ros->PermanentPhysAddress.Length, RTL_NUMBER_OF(Row->PermanentPhysicalAddress));
@@ -7021,6 +7019,7 @@ NTSTATUS PhGetIfEntry2(
         return STATUS_INVALID_PARAMETER;
 
     interfaceLuid = Row->InterfaceLuid;
+
     if (!interfaceLuid.Value)
     {
         if (!Row->InterfaceIndex)
@@ -7043,7 +7042,8 @@ NTSTATUS PhGetIfEntry2(
         &rod,
         sizeof(NDIS_NSI_INTERFACE_INFORMATION_ROD),
         &ros,
-        sizeof(NDIS_NSI_INTERFACE_INFORMATION_ROS));
+        sizeof(NDIS_NSI_INTERFACE_INFORMATION_ROS)
+        );
 
     if (!NT_SUCCESS(status))
         return status;
@@ -7146,10 +7146,47 @@ NTSTATUS PhGetMulticastIpAddressTable(
 }
 
 /**
- * Checks that a caller buffer can hold a table with a count header and the specified rows.
+ * Computes the size of a MIB table with a count header followed by rows.
  *
  * \param HeaderSize The offset of the row array in the table (FIELD_OFFSET(<table>, table)).
  * \param RowCount The number of rows.
+ * \param RowSize The size, in bytes, of each row.
+ * \param IncludeOneEntry TRUE to include one additional row.
+ * \param Size Receives the table size, in bytes.
+ * \return STATUS_SUCCESS on success, or the arithmetic failure status.
+ * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-freemibtable
+ */
+static NTSTATUS PhpNetioMibSizeofTable(
+    _In_ ULONG HeaderSize,
+    _In_ ULONG RowCount,
+    _In_ ULONG RowSize,
+    _In_ BOOLEAN IncludeOneEntry,
+    _Out_ PULONG Size
+    )
+{
+    ULONG64 rows;
+    ULONG64 tableSize;
+
+    if (!Size)
+        return STATUS_INVALID_PARAMETER;
+
+    rows = (ULONG64)RowCount + (IncludeOneEntry ? 1 : 0);
+    if (rows > MAXULONG)
+        return STATUS_INTEGER_OVERFLOW;
+
+    tableSize = (ULONG64)HeaderSize + rows * RowSize;
+    if (tableSize > MAXULONG)
+        return STATUS_INTEGER_OVERFLOW;
+
+    *Size = (ULONG)tableSize;
+    return STATUS_SUCCESS;
+}
+
+/**
+ * Checks that a caller buffer can hold a table with a count header and the specified rows.
+ *
+ * \param HeaderSize The offset of the row array in the table (FIELD_OFFSET(<table>, table)).
+ * \param RowCount The number of rows to fit.
  * \param RowSize The size, in bytes, of each row.
  * \param Table The caller buffer.
  * \param SizePointer On input, the size of the buffer in bytes; on output, the required or used size.
@@ -7166,17 +7203,11 @@ static NTSTATUS PhpNetioMibCheckTableBufferSize(
 {
     NTSTATUS status;
     ULONG requiredSize;
-    ULONG rowBytes;
 
     if (!SizePointer)
         return STATUS_INVALID_PARAMETER;
 
-    status = RtlULongMult(RowCount, RowSize, &rowBytes);
-
-    if (!NT_SUCCESS(status))
-        return status;
-
-    status = RtlULongAdd(HeaderSize, rowBytes, &requiredSize);
+    status = PhpNetioMibSizeofTable(HeaderSize, RowCount, RowSize, FALSE, &requiredSize);
 
     if (!NT_SUCCESS(status))
         return status;
@@ -7195,66 +7226,27 @@ static NTSTATUS PhpNetioMibCheckTableBufferSize(
  * Determines whether a buffer can hold the specified rows without overflow.
  *
  * \param HeaderSize The offset of the row array in the table (FIELD_OFFSET(<table>, table)).
- * \param RowCount The number of rows.
+ * \param RowCount The number of rows already in the table.
  * \param RowSize The size, in bytes, of each row.
  * \param BufferSize The size, in bytes, of the buffer.
- * \return TRUE if the rows fit, otherwise FALSE.
+ * \return STATUS_SUCCESS if the rows fit, STATUS_BUFFER_TOO_SMALL if they do not, or an arithmetic failure status.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-freemibtable
  */
-static BOOLEAN PhpNetioMibTableHasCapacity(
+static NTSTATUS PhpNetioMibTableHasCapacity(
     _In_ ULONG HeaderSize,
     _In_ ULONG RowCount,
     _In_ ULONG RowSize,
     _In_ ULONG BufferSize
     )
 {
+    NTSTATUS status;
     ULONG requiredSize;
 
-    if (!NT_SUCCESS(RtlULongMult(RowCount, RowSize, &requiredSize)))
-        return FALSE;
+    status = PhpNetioMibSizeofTable(HeaderSize, RowCount, RowSize, TRUE, &requiredSize);
+    if (!NT_SUCCESS(status))
+        return status;
 
-    if (!NT_SUCCESS(RtlULongAdd(HeaderSize, requiredSize, &requiredSize)))
-        return FALSE;
-
-    return BufferSize >= requiredSize;
-}
-
-/**
- * Computes the size of a MIB table with a count header followed by rows.
- *
- * \param HeaderSize The offset of the row array in the table (FIELD_OFFSET(<table>, table)).
- * \param RowCount The number of rows.
- * \param RowSize The size, in bytes, of each row.
- * \param IncludeOneEntry TRUE if the header already includes one row (ANY_SIZE array).
- * \param Size Receives the table size, in bytes.
- * \return TRUE on success, FALSE on overflow.
- * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-freemibtable
- */
-static BOOLEAN PhpNetioMibSizeofTable(
-    _In_ ULONG HeaderSize,
-    _In_ ULONG RowCount,
-    _In_ ULONG RowSize,
-    _In_ BOOLEAN IncludeOneEntry,
-    _Out_ PULONG Size
-    )
-{
-    ULONG rows;
-    ULONG tableSize;
-
-    if (!Size)
-        return FALSE;
-
-    if (!NT_SUCCESS(RtlULongAdd(RowCount, IncludeOneEntry ? 1 : 0, &rows)))
-        return FALSE;
-
-    if (!NT_SUCCESS(RtlULongMult(rows, RowSize, &tableSize)))
-        return FALSE;
-
-    if (!NT_SUCCESS(RtlULongAdd(HeaderSize, tableSize, &tableSize)))
-        return FALSE;
-
-    *Size = tableSize;
-    return TRUE;
+    return BufferSize >= requiredSize ? STATUS_SUCCESS : STATUS_BUFFER_TOO_SMALL;
 }
 
 // N.B. Tables whose rows contain 8-byte fields put the row array at offset 8, not 4.
@@ -7390,8 +7382,8 @@ static VOID PhpFillIfEntry(
     IfRow->dwOutErrors = (ULONG)rod->ifOutErrors;
 
     PPH_BYTES description = PhConvertUtf16ToMultiByteEx(
-        ros->ifDescr.String,
-        ros->ifDescr.Length
+        ros->ifDescription.String,
+        ros->ifDescription.Length
         );
 
     if (description)
@@ -7470,8 +7462,8 @@ static NTSTATUS PhpGetTcpTableInternal(
         0,
         &statusTable,
         sizeof(NSI_TCP_STATUS_ROW),
-        (OwnerClass == 0) ? NULL : &ownerTable,
-        (OwnerClass == 0) ? 0 : sizeof(NSI_TCP_OWNER_ROW),
+        OwnerClass == 0 ? NULL : &ownerTable,
+        OwnerClass == 0 ? 0 : sizeof(NSI_TCP_OWNER_ROW),
         &count,
         0
         );
@@ -7479,10 +7471,11 @@ static NTSTATUS PhpGetTcpTableInternal(
     if (!NT_SUCCESS(status))
         return status;
 
-    if (!PhpNetioMibSizeofTable(headerSize, count, rowSize, FALSE, &requiredSize))
+    status = PhpNetioMibSizeofTable(headerSize, count, rowSize, FALSE, &requiredSize);
+    if (!NT_SUCCESS(status))
     {
         PhNsiFreeTable(keyTable, NULL, statusTable, ownerTable);
-        return STATUS_UNSUCCESSFUL;
+        return status;
     }
 
     if (!TcpTable || *SizePointer < requiredSize)
@@ -7518,13 +7511,19 @@ static NTSTATUS PhpGetTcpTableInternal(
             break;
         }
 
-        if (!PhpNetioMibTableHasCapacity(
+        status = PhpNetioMibTableHasCapacity(
             headerSize,
             tcpTable->dwNumEntries + 1,
             rowSize,
             *SizePointer
-            ))
+            );
+        if (!NT_SUCCESS(status))
         {
+            if (status != STATUS_BUFFER_TOO_SMALL)
+            {
+                PhNsiFreeTable(keyTable, NULL, statusTable, ownerTable);
+                return status;
+            }
             errorCount++;
             continue;
         }
@@ -7540,9 +7539,9 @@ static NTSTATUS PhpGetTcpTableInternal(
                 row = &table->table[table->dwNumEntries];
                 RtlZeroMemory(row, sizeof(MIB_TCPROW));
                 row->dwState = statusTable[i].State;
-                row->dwLocalAddr = key->LocalAddress.Ipv4.sin_addr.S_un.S_addr;
+                row->dwLocalAddr = key->LocalAddress.Ipv4.sin_addr.s_addr;
                 row->dwLocalPort = key->LocalAddress.Ipv4.sin_port;
-                row->dwRemoteAddr = key->RemoteAddress.Ipv4.sin_addr.S_un.S_addr;
+                row->dwRemoteAddr = key->RemoteAddress.Ipv4.sin_addr.s_addr;
                 row->dwRemotePort = key->RemoteAddress.Ipv4.sin_port;
             }
             break;
@@ -7555,9 +7554,9 @@ static NTSTATUS PhpGetTcpTableInternal(
                 row = &table->table[table->dwNumEntries];
                 RtlZeroMemory(row, sizeof(MIB_TCPROW2));
                 row->dwState = statusTable[i].State;
-                row->dwLocalAddr = key->LocalAddress.Ipv4.sin_addr.S_un.S_addr;
+                row->dwLocalAddr = key->LocalAddress.Ipv4.sin_addr.s_addr;
                 row->dwLocalPort = key->LocalAddress.Ipv4.sin_port;
-                row->dwRemoteAddr = key->RemoteAddress.Ipv4.sin_addr.S_un.S_addr;
+                row->dwRemoteAddr = key->RemoteAddress.Ipv4.sin_addr.s_addr;
                 row->dwRemotePort = key->RemoteAddress.Ipv4.sin_port;
                 row->dwOwningPid = ownerTable[i].OwningPid;
                 row->dwOffloadState = statusTable[i].OffloadState;
@@ -7572,9 +7571,9 @@ static NTSTATUS PhpGetTcpTableInternal(
                 row = &table->table[table->dwNumEntries];
                 RtlZeroMemory(row, sizeof(MIB_TCPROW_OWNER_MODULE));
                 row->dwState = statusTable[i].State;
-                row->dwLocalAddr = key->LocalAddress.Ipv4.sin_addr.S_un.S_addr;
+                row->dwLocalAddr = key->LocalAddress.Ipv4.sin_addr.s_addr;
                 row->dwLocalPort = key->LocalAddress.Ipv4.sin_port;
-                row->dwRemoteAddr = key->RemoteAddress.Ipv4.sin_addr.S_un.S_addr;
+                row->dwRemoteAddr = key->RemoteAddress.Ipv4.sin_addr.s_addr;
                 row->dwRemotePort = key->RemoteAddress.Ipv4.sin_port;
                 row->dwOwningPid = ownerTable[i].OwningPid;
                 row->liCreateTimestamp = ownerTable[i].CreateTimestamp;
@@ -7590,9 +7589,9 @@ static NTSTATUS PhpGetTcpTableInternal(
                 row = &table->table[table->dwNumEntries];
                 RtlZeroMemory(row, sizeof(MIB_TCPROW_OWNER_PID));
                 row->dwState = statusTable[i].State;
-                row->dwLocalAddr = key->LocalAddress.Ipv4.sin_addr.S_un.S_addr;
+                row->dwLocalAddr = key->LocalAddress.Ipv4.sin_addr.s_addr;
                 row->dwLocalPort = key->LocalAddress.Ipv4.sin_port;
-                row->dwRemoteAddr = key->RemoteAddress.Ipv4.sin_addr.S_un.S_addr;
+                row->dwRemoteAddr = key->RemoteAddress.Ipv4.sin_addr.s_addr;
                 row->dwRemotePort = key->RemoteAddress.Ipv4.sin_port;
                 row->dwOwningPid = ownerTable[i].OwningPid;
             }
@@ -7604,15 +7603,16 @@ static NTSTATUS PhpGetTcpTableInternal(
 
     PhNsiFreeTable(keyTable, NULL, statusTable, ownerTable);
 
-    if (!PhpNetioMibSizeofTable(
+    status = PhpNetioMibSizeofTable(
         headerSize,
         errorCount + tcpTable->dwNumEntries,
         rowSize,
         errorCount != 0,
         &requiredSize
-        ))
+        );
+    if (!NT_SUCCESS(status))
     {
-        return STATUS_UNSUCCESSFUL;
+        return status;
     }
 
     *SizePointer = requiredSize;
@@ -7687,7 +7687,7 @@ VOID PhpNetioSetSocketAddress(
         ScopeId = 0;
     }
 
-    if ((ScopeId >> 28) == level)
+    if (ScopeId >> 28 == level)
         Address->Ipv6.sin6_scope_id = ScopeId & 0x0FFFFFFF;
 }
 
@@ -7806,7 +7806,7 @@ NTSTATUS PhNetioGetAddress(
     if (!Row || (ULONG)AddressType >= RTL_NUMBER_OF(PhpNetioAddressTypeInfo))
         return STATUS_INVALID_PARAMETER;
 
-    static_assert((sizeof(ULONG) * RTL_NUMBER_OF(rod)) >= sizeof(MIB_IP_UNICAST_DYNAMIC_ROW));
+    static_assert(sizeof(ULONG) * RTL_NUMBER_OF(rod) >= sizeof(MIB_IP_UNICAST_DYNAMIC_ROW));
     static_assert(sizeof(MIB_IP_UNICAST_STATIC_ROW) >= sizeof(NET_IFINDEX));
 
     switch (AddressType)
@@ -8082,8 +8082,8 @@ static NTSTATUS PhpGetTcp6TableInternal(
         0,
         &statusTable,
         sizeof(NSI_TCP_STATUS_ROW),
-        (OwnerClass == 0) ? NULL : &ownerTable,
-        (OwnerClass == 0) ? 0 : sizeof(NSI_TCP_OWNER_ROW),
+        OwnerClass == 0 ? NULL : &ownerTable,
+        OwnerClass == 0 ? 0 : sizeof(NSI_TCP_OWNER_ROW),
         &count,
         0
         );
@@ -8091,10 +8091,11 @@ static NTSTATUS PhpGetTcp6TableInternal(
     if (!NT_SUCCESS(status))
         return status;
 
-    if (!PhpNetioMibSizeofTable(headerSize, count, rowSize, FALSE, &requiredSize))
+    status = PhpNetioMibSizeofTable(headerSize, count, rowSize, FALSE, &requiredSize);
+    if (!NT_SUCCESS(status))
     {
         PhNsiFreeTable(keyTable, NULL, statusTable, ownerTable);
-        return STATUS_UNSUCCESSFUL;
+        return status;
     }
 
     if (!TcpTable || *SizePointer < requiredSize)
@@ -8135,13 +8136,19 @@ static NTSTATUS PhpGetTcp6TableInternal(
             break;
         }
 
-        if (!PhpNetioMibTableHasCapacity(
+        status = PhpNetioMibTableHasCapacity(
             headerSize,
             tcp6Table->dwNumEntries + 1,
             rowSize,
             *SizePointer
-            ))
+            );
+        if (!NT_SUCCESS(status))
         {
+            if (status != STATUS_BUFFER_TOO_SMALL)
+            {
+                PhNsiFreeTable(keyTable, NULL, statusTable, ownerTable);
+                return status;
+            }
             errorCount++;
             continue;
         }
@@ -8221,15 +8228,16 @@ static NTSTATUS PhpGetTcp6TableInternal(
 
     PhNsiFreeTable(keyTable, NULL, statusTable, ownerTable);
 
-    if (!PhpNetioMibSizeofTable(
+    status = PhpNetioMibSizeofTable(
         headerSize,
         errorCount + tcp6Table->dwNumEntries,
         rowSize,
         errorCount != 0,
         &requiredSize
-        ))
+        );
+    if (!NT_SUCCESS(status))
     {
-        return STATUS_UNSUCCESSFUL;
+        return status;
     }
 
     *SizePointer = requiredSize;
@@ -8300,8 +8308,8 @@ static NTSTATUS PhGetUdp6TableInternal(
         0,
         NULL,
         0,
-        (TableClass == UDP_TABLE_BASIC) ? NULL : &ownerTable,
-        (TableClass == UDP_TABLE_BASIC) ? 0 : sizeof(NSI_UDP_OWNER_ROW),
+        TableClass == UDP_TABLE_BASIC ? NULL : &ownerTable,
+        TableClass == UDP_TABLE_BASIC ? 0 : sizeof(NSI_UDP_OWNER_ROW),
         &count,
         0
         );
@@ -8309,10 +8317,11 @@ static NTSTATUS PhGetUdp6TableInternal(
     if (!NT_SUCCESS(status))
         return status;
 
-    if (!PhpNetioMibSizeofTable(headerSize, count, rowSize, FALSE, &requiredSize))
+    status = PhpNetioMibSizeofTable(headerSize, count, rowSize, FALSE, &requiredSize);
+    if (!NT_SUCCESS(status))
     {
         PhNsiFreeTable(keyTable, NULL, NULL, ownerTable);
-        return STATUS_UNSUCCESSFUL;
+        return status;
     }
 
     if (!UdpTable || *SizePointer < requiredSize)
@@ -8337,13 +8346,19 @@ static NTSTATUS PhGetUdp6TableInternal(
             continue;
         }
 
-        if (!PhpNetioMibTableHasCapacity(
+        status = PhpNetioMibTableHasCapacity(
             headerSize,
             udp6Table->dwNumEntries + 1,
             rowSize,
             *SizePointer
-            ))
+            );
+        if (!NT_SUCCESS(status))
         {
+            if (status != STATUS_BUFFER_TOO_SMALL)
+            {
+                PhNsiFreeTable(keyTable, NULL, NULL, ownerTable);
+                return status;
+            }
             errorCount++;
             continue;
         }
@@ -8394,15 +8409,16 @@ static NTSTATUS PhGetUdp6TableInternal(
 
     PhNsiFreeTable(keyTable, NULL, NULL, ownerTable);
 
-    if (!PhpNetioMibSizeofTable(
+    status = PhpNetioMibSizeofTable(
         headerSize,
         errorCount + udp6Table->dwNumEntries,
         rowSize,
         errorCount != 0,
         &requiredSize
-        ))
+        );
+    if (!NT_SUCCESS(status))
     {
-        return STATUS_UNSUCCESSFUL;
+        return status;
     }
 
     *SizePointer = requiredSize;
@@ -8473,8 +8489,8 @@ static NTSTATUS PhGetUdpTableInternal(
         0,
         NULL,
         0,
-        (TableClass == UDP_TABLE_BASIC) ? NULL : &ownerTable,
-        (TableClass == UDP_TABLE_BASIC) ? 0 : sizeof(NSI_UDP_OWNER_ROW),
+        TableClass == UDP_TABLE_BASIC ? NULL : &ownerTable,
+        TableClass == UDP_TABLE_BASIC ? 0 : sizeof(NSI_UDP_OWNER_ROW),
         &count,
         0
         );
@@ -8482,10 +8498,11 @@ static NTSTATUS PhGetUdpTableInternal(
     if (!NT_SUCCESS(status))
         return status;
 
-    if (!PhpNetioMibSizeofTable(headerSize, count, rowSize, FALSE, &requiredSize))
+    status = PhpNetioMibSizeofTable(headerSize, count, rowSize, FALSE, &requiredSize);
+    if (!NT_SUCCESS(status))
     {
         PhNsiFreeTable(keyTable, NULL, NULL, ownerTable);
-        return STATUS_UNSUCCESSFUL;
+        return status;
     }
 
     if (!UdpTable || *SizePointer < requiredSize)
@@ -8505,13 +8522,19 @@ static NTSTATUS PhGetUdpTableInternal(
         if (key->AddressFamily != AF_INET)
             continue;
 
-        if (!PhpNetioMibTableHasCapacity(
+        status = PhpNetioMibTableHasCapacity(
             headerSize,
             udpTable->dwNumEntries + 1,
             rowSize,
             *SizePointer
-            ))
+            );
+        if (!NT_SUCCESS(status))
         {
+            if (status != STATUS_BUFFER_TOO_SMALL)
+            {
+                PhNsiFreeTable(keyTable, NULL, NULL, ownerTable);
+                return status;
+            }
             errorCount++;
             continue;
         }
@@ -8559,15 +8582,16 @@ static NTSTATUS PhGetUdpTableInternal(
 
     PhNsiFreeTable(keyTable, NULL, NULL, ownerTable);
 
-    if (!PhpNetioMibSizeofTable(
+    status = PhpNetioMibSizeofTable(
         headerSize,
         errorCount + udpTable->dwNumEntries,
         rowSize,
         errorCount != 0,
         &requiredSize
-        ))
+        );
+    if (!NT_SUCCESS(status))
     {
-        return STATUS_UNSUCCESSFUL;
+        return status;
     }
 
     *SizePointer = requiredSize;
@@ -8640,7 +8664,7 @@ static VOID PhpSetAddressString(
 {
     RtlIpv4AddressToStringA(Address, AddressString->IpAddress.String);
     RtlIpv4AddressToStringA(Mask, AddressString->IpMask.String);
-    AddressString->Context = Address->S_un.S_addr;
+    AddressString->Context = Address->s_addr;
 }
 
 /**
@@ -8735,6 +8759,7 @@ NTSTATUS PhpAllocateAndGetFixedInfo(
     // NetBT Parameters
     HANDLE keyHandle;
     PH_STRINGREF keyName;
+    MIB_IPSTATS stats;
 
     PhInitializeStringRef(&keyName, L"SYSTEM\\CurrentControlSet\\Services\\NetBT\\Parameters");
 
@@ -8766,7 +8791,7 @@ NTSTATUS PhpAllocateAndGetFixedInfo(
                 NULL,
                 scopeIdStr->Buffer,
                 scopeIdStr->Length
-            );
+                );
             PhDereferenceObject(scopeIdStr);
         }
         else
@@ -8796,10 +8821,9 @@ NTSTATUS PhpAllocateAndGetFixedInfo(
         fixedInfo->EnableDns = 0;
     }
 
-    MIB_IPSTATS stats;
     if (NT_SUCCESS(PhGetIpStatisticsEx(&stats, AF_INET)))
     {
-        fixedInfo->EnableRouting = (stats.dwForwarding == MIB_IP_FORWARDING);
+        fixedInfo->EnableRouting = stats.dwForwarding == MIB_IP_FORWARDING;
     }
     else
     {
@@ -9183,8 +9207,8 @@ static NTSTATUS PhpNsiAllocateAndGetAdaptersAddresses(
         cursor += ALIGN_UP_BY((IF_MAX_STRING_SIZE + 1) * sizeof(WCHAR), sizeof(ULONG64));
 
         adapter->Description = (PWCHAR)cursor;
-        addressLength = min(staticRows[i].ifDescr.Length, IF_MAX_STRING_SIZE * sizeof(WCHAR));
-        memcpy(adapter->Description, staticRows[i].ifDescr.String, addressLength);
+        addressLength = min(staticRows[i].ifDescription.Length, IF_MAX_STRING_SIZE * sizeof(WCHAR));
+        memcpy(adapter->Description, staticRows[i].ifDescription.String, addressLength);
         cursor += ALIGN_UP_BY((IF_MAX_STRING_SIZE + 1) * sizeof(WCHAR), sizeof(ULONG64));
 
         for (ULONG familyIndex = 0; familyIndex < 2; familyIndex++)
@@ -9741,7 +9765,7 @@ NTSTATUS PhGetTcp6Table(
 {
     NTSTATUS status;
     MIB_TCPSTATS_LH statistics;
-    PTCP_KEY_ROW keyTable = NULL;
+    PNSI_TCP_KEY_ROW keyTable = NULL;
     PNSI_TCP_STATUS_ROW dynamicTable = NULL;
     ULONG count = 0;
     ULONG errorCount = 0;
@@ -9771,7 +9795,7 @@ NTSTATUS PhGetTcp6Table(
         &NPI_MS_TCP_MODULEID,
         NsiTcpObjectAllConnections,
         &keyTable,
-        sizeof(TCP_KEY_ROW),
+        sizeof(NSI_TCP_KEY_ROW),
         NULL,
         0,
         &dynamicTable,
@@ -9788,26 +9812,32 @@ NTSTATUS PhGetTcp6Table(
 
         for (ULONG i = 0; i < count; i++)
         {
-            const PTCP_KEY_ROW key = &keyTable[i];
+            const PNSI_TCP_KEY_ROW key = &keyTable[i];
             
-            if (key->Family == AF_INET6 &&
-                !IN6_IS_ADDR_V4MAPPED(&key->LocalAddress))
+            if (key->LocalFamily == AF_INET6 &&
+                !IN6_IS_ADDR_V4MAPPED(&key->LocalAddressV6))
             {
-                if (PhpNetioMibTableHasCapacity(FIELD_OFFSET(MIB_TCP6TABLE, table), TcpTable->dwNumEntries + 1, sizeof(MIB_TCP6ROW), *SizePointer))
+                status = PhpNetioMibTableHasCapacity(FIELD_OFFSET(MIB_TCP6TABLE, table), TcpTable->dwNumEntries + 1, sizeof(MIB_TCP6ROW), *SizePointer);
+                if (NT_SUCCESS(status))
                 {
                     const ULONG idx = TcpTable->dwNumEntries;
 
                     TcpTable->table[idx].State = dynamicTable[i].State;
-                    TcpTable->table[idx].LocalAddr = key->LocalAddress;
+                    TcpTable->table[idx].LocalAddr = key->LocalAddressV6;
                     TcpTable->table[idx].dwLocalScopeId = key->LocalScopeId.Value;
                     TcpTable->table[idx].dwLocalPort = key->LocalPort;
-                    TcpTable->table[idx].RemoteAddr = key->RemoteAddress;
+                    TcpTable->table[idx].RemoteAddr = key->RemoteAddressV6;
                     TcpTable->table[idx].dwRemoteScopeId = key->RemoteScopeId.Value;
                     TcpTable->table[idx].dwRemotePort = key->RemotePort;
                     TcpTable->dwNumEntries++;
                 }
                 else
                 {
+                    if (status != STATUS_BUFFER_TOO_SMALL)
+                    {
+                        PhNsiFreeTable(keyTable, NULL, dynamicTable, NULL);
+                        return status;
+                    }
                     errorCount++;
                 }
             }
@@ -9817,13 +9847,14 @@ NTSTATUS PhGetTcp6Table(
 
         ULONG requiredSize = 0;
 
-        if (PhpNetioMibSizeofTable(
+        status = PhpNetioMibSizeofTable(
             FIELD_OFFSET(MIB_TCP6TABLE, table),
             errorCount + TcpTable->dwNumEntries,
             sizeof(MIB_TCP6ROW),
             errorCount != 0,
             &requiredSize
-            ))
+            );
+        if (NT_SUCCESS(status))
         {
             *SizePointer = requiredSize;
 
@@ -9842,7 +9873,7 @@ NTSTATUS PhGetTcp6Table(
         }
         else
         {
-            return STATUS_UNSUCCESSFUL;
+            return status;
         }
     }
 
@@ -9866,7 +9897,7 @@ NTSTATUS PhGetTcp6Table2(
 {
     NTSTATUS status;
     MIB_TCPSTATS_LH statistics;
-    PTCP_KEY_ROW keyTable = NULL;
+    PNSI_TCP_KEY_ROW keyTable = NULL;
     PNSI_TCP_STATUS_ROW dynamicTable = NULL;
     PNSI_TCP_OWNER_ROW staticTable = NULL;
     ULONG count = 0;
@@ -9889,7 +9920,7 @@ NTSTATUS PhGetTcp6Table2(
         &NPI_MS_TCP_MODULEID,
         NsiTcpObjectAllConnections,
         &keyTable,
-        sizeof(TCP_KEY_ROW),
+        sizeof(NSI_TCP_KEY_ROW),
         NULL,
         0,
         &dynamicTable,
@@ -9906,25 +9937,26 @@ NTSTATUS PhGetTcp6Table2(
 
         for (ULONG i = 0; i < count; i++)
         {
-            const PTCP_KEY_ROW key = &keyTable[i];
+            const PNSI_TCP_KEY_ROW key = &keyTable[i];
             
-            if (key->Family == AF_INET6 &&
-                !IN6_IS_ADDR_V4MAPPED(&key->LocalAddress))
+            if (key->LocalFamily == AF_INET6 &&
+                !IN6_IS_ADDR_V4MAPPED(&key->LocalAddressV6))
             {
-                if (PhpNetioMibTableHasCapacity(
+                status = PhpNetioMibTableHasCapacity(
                     FIELD_OFFSET(MIB_TCP6TABLE2, table),
                     TcpTable->dwNumEntries + 1,
                     sizeof(MIB_TCP6ROW2),
                     *SizePointer
-                    ))
+                    );
+                if (NT_SUCCESS(status))
                 {
                     const ULONG idx = TcpTable->dwNumEntries;
 
                     TcpTable->table[idx].State = dynamicTable[i].State;
-                    TcpTable->table[idx].LocalAddr = key->LocalAddress;
+                    TcpTable->table[idx].LocalAddr = key->LocalAddressV6;
                     TcpTable->table[idx].dwLocalScopeId = key->LocalScopeId.Value;
                     TcpTable->table[idx].dwLocalPort = key->LocalPort;
-                    TcpTable->table[idx].RemoteAddr = key->RemoteAddress;
+                    TcpTable->table[idx].RemoteAddr = key->RemoteAddressV6;
                     TcpTable->table[idx].dwRemoteScopeId = key->RemoteScopeId.Value;
                     TcpTable->table[idx].dwRemotePort = key->RemotePort;
                     TcpTable->table[idx].dwOffloadState = dynamicTable[i].OffloadState;
@@ -9933,6 +9965,11 @@ NTSTATUS PhGetTcp6Table2(
                 }
                 else
                 {
+                    if (status != STATUS_BUFFER_TOO_SMALL)
+                    {
+                        PhNsiFreeTable(keyTable, NULL, dynamicTable, staticTable);
+                        return status;
+                    }
                     errorCount++;
                 }
             }
@@ -9942,13 +9979,14 @@ NTSTATUS PhGetTcp6Table2(
 
         ULONG requiredSize = 0;
 
-        if (PhpNetioMibSizeofTable(
+        status = PhpNetioMibSizeofTable(
             FIELD_OFFSET(MIB_TCP6TABLE2, table),
             errorCount + TcpTable->dwNumEntries,
             sizeof(MIB_TCP6ROW2),
             errorCount != 0,
             &requiredSize
-            ))
+            );
+        if (NT_SUCCESS(status))
         {
             *SizePointer = requiredSize;
 
@@ -9967,7 +10005,7 @@ NTSTATUS PhGetTcp6Table2(
         }
         else
         {
-            return STATUS_UNSUCCESSFUL;
+            return status;
         }
     }
 
@@ -9991,7 +10029,7 @@ NTSTATUS PhGetUdp6Table(
 {
     NTSTATUS status;
     MIB_UDPSTATS statistics;
-    PUDP_KEY_ROW keyTable = NULL;
+    PNSI_UDP_KEY_ROW keyTable = NULL;
     ULONG count = 0;
     ULONG errorCount = 0;
     ULONG requiredSize = 0;
@@ -10021,7 +10059,7 @@ NTSTATUS PhGetUdp6Table(
         &NPI_MS_UDP_MODULEID,
         NsiUdpObjectEndpoint,
         &keyTable,
-        sizeof(UDP_KEY_ROW),
+        sizeof(NSI_UDP_KEY_ROW),
         NULL,
         0,
         NULL,
@@ -10038,21 +10076,27 @@ NTSTATUS PhGetUdp6Table(
 
         for (ULONG i = 0; i < count; i++)
         {
-            PUDP_KEY_ROW row = &keyTable[i];
+            PNSI_UDP_KEY_ROW row = &keyTable[i];
             
-            if (row->Family == AF_INET6 &&
-                !IN6_IS_ADDR_V4MAPPED(&row->Address))
+            if (row->AddressFamily == AF_INET6 &&
+                !IN6_IS_ADDR_V4MAPPED(&row->LocalAddressV6))
             {
-                if (PhpNetioMibTableHasCapacity(FIELD_OFFSET(MIB_UDP6TABLE, table), Udp6Table->dwNumEntries + 1, sizeof(MIB_UDP6ROW), *SizePointer))
+                status = PhpNetioMibTableHasCapacity(FIELD_OFFSET(MIB_UDP6TABLE, table), Udp6Table->dwNumEntries + 1, sizeof(MIB_UDP6ROW), *SizePointer);
+                if (NT_SUCCESS(status))
                 {
                     ULONG idx = Udp6Table->dwNumEntries;
-                    Udp6Table->table[idx].dwLocalAddr = row->Address;
-                    Udp6Table->table[idx].dwLocalScopeId = row->ScopeId.Value;
-                    Udp6Table->table[idx].dwLocalPort = row->Port;
+                    Udp6Table->table[idx].dwLocalAddr = row->LocalAddressV6;
+                    Udp6Table->table[idx].dwLocalScopeId = row->LocalScopeId.Value;
+                    Udp6Table->table[idx].dwLocalPort = row->LocalPort;
                     Udp6Table->dwNumEntries++;
                 }
                 else
                 {
+                    if (status != STATUS_BUFFER_TOO_SMALL)
+                    {
+                        PhNsiFreeTable(keyTable, NULL, NULL, NULL);
+                        return status;
+                    }
                     errorCount++;
                 }
             }
@@ -10060,13 +10104,14 @@ NTSTATUS PhGetUdp6Table(
 
         PhNsiFreeTable(keyTable, NULL, NULL, NULL);
 
-        if (PhpNetioMibSizeofTable(
+        status = PhpNetioMibSizeofTable(
             FIELD_OFFSET(MIB_UDP6TABLE, table),
             errorCount + Udp6Table->dwNumEntries,
             sizeof(MIB_UDP6ROW),
             errorCount != 0,
             &requiredSize
-            ))
+            );
+        if (NT_SUCCESS(status))
         {
             *SizePointer = requiredSize;
 
@@ -10085,7 +10130,7 @@ NTSTATUS PhGetUdp6Table(
         }
         else
         {
-            return STATUS_UNSUCCESSFUL;
+            return status;
         }
     }
 
@@ -10111,9 +10156,9 @@ NTSTATUS PhNotifyRouteChange(
 /**
  * NSI callback that converts a route change into a MIB_IPFORWARD_ROW2 and forwards it to the caller.
  *
- * \param Context The context.
- * \param ChangeKey The key of the object that changed.
- * \param ChangeParameter The changed parameters.
+ * \param CallerContext The context.
+ * \param ObjectKey The key of the object that changed.
+ * \param ObjectParameter The changed parameters.
  * \param NotificationType The type of change.
  * \return ERROR_SUCCESS (NO_ERROR) on success, otherwise a Win32 error code.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-notifyroutechange2
@@ -10246,7 +10291,7 @@ NTSTATUS PhNotifyRouteChange2(
             NsiIpObjectRoute, PhpRouteChangeCallback, InitialNotification,
             &registration->Ipv6Callback, &registration->Header.Ipv6NotificationHandle);
         if (AddressFamily == AF_UNSPEC)
-            status = (!NT_SUCCESS(ipv4Result) && !NT_SUCCESS(status)) ? ipv4Result : STATUS_SUCCESS;
+            status = !NT_SUCCESS(ipv4Result) && !NT_SUCCESS(status) ? ipv4Result : STATUS_SUCCESS;
     }
 
     if (!NT_SUCCESS(status))
@@ -10665,7 +10710,7 @@ NTSTATUS PhGetIfTable(
                 qsort_s(IfTable->table, entryCount, sizeof(MIB_IFROW), PhpCompareMibIfRow, NULL);
             }
             
-            entryCount = (entryCount == 0) ? STATUS_NO_MORE_ENTRIES : 0;
+            entryCount = entryCount == 0 ? STATUS_NO_MORE_ENTRIES : 0;
         }
 
         PhNsiFreeTable(keyTable, readWriteTable, dynamicTable, staticTable);
@@ -11010,7 +11055,7 @@ static VOID PhpFillIpInterfaceRow(
     Row->PathMtuDiscoveryTimeout = Rw->PathMtuDiscoveryTimeout;
     Row->LinkLocalAddressBehavior = Rw->LinkLocalAddressBehavior;
     Row->LinkLocalAddressTimeout = Rw->LinkLocalAddressTimeout;
-    memcpy(Row->ZoneIndices, Rw->ZoneIndices, (sizeof(ULONG) * RTL_NUMBER_OF(Row->ZoneIndices)));
+    memcpy(Row->ZoneIndices, Rw->ZoneIndices, sizeof(ULONG) * RTL_NUMBER_OF(Row->ZoneIndices));
     Row->SitePrefixLength = Rw->SitePrefixLength;
     Row->Metric = Rw->Metric;
     Row->NlMtu = Rw->NlMtu;
@@ -11256,7 +11301,7 @@ static VOID PhpFillIpNetRow2(
     Row->PhysicalAddressLength = physicalAddressLength;
     memcpy(Row->PhysicalAddress, Rw, physicalAddressLength);
 
-    Row->State = (NL_NEIGHBOR_STATE)(*(const ULONG *)PTR_ADD_OFFSET(Rod, FIELD_OFFSET(MIB_IP_NEIGHBOR_DYNAMIC_ROW, State)));
+    Row->State = (NL_NEIGHBOR_STATE)*(const ULONG *)PTR_ADD_OFFSET(Rod, FIELD_OFFSET(MIB_IP_NEIGHBOR_DYNAMIC_ROW, State));
 }
 
 /**
@@ -11592,7 +11637,7 @@ Cleanup:
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-convertinterfaceluidtoguid
  */
 NTSTATUS PhNhGetGuidFromInterfaceName(
-    _In_ PWSTR InterfaceName,
+    _In_z_ PCWSTR InterfaceName,
     _Out_ GUID *InterfaceGuid
     )
 {
@@ -11670,10 +11715,10 @@ NTSTATUS PhGetPerTcpConnectionStats(
 
     RtlZeroMemory(&key, sizeof(NSI_TCP_KEY_ROW));
     key.LocalAddress.Ipv4.sin_family = AF_INET;
-    key.LocalAddress.Ipv4.sin_addr.S_un.S_addr = TcpRow->dwLocalAddr;
+    key.LocalAddress.Ipv4.sin_addr.s_addr = TcpRow->dwLocalAddr;
     key.LocalAddress.Ipv4.sin_port = (USHORT)TcpRow->dwLocalPort;
     key.RemoteAddress.Ipv4.sin_family = AF_INET;
-    key.RemoteAddress.Ipv4.sin_addr.S_un.S_addr = TcpRow->dwRemoteAddr;
+    key.RemoteAddress.Ipv4.sin_addr.s_addr = TcpRow->dwRemoteAddr;
     key.RemoteAddress.Ipv4.sin_port = (USHORT)TcpRow->dwRemotePort;
     
     return PhNsiGetAllParameters(
@@ -11786,7 +11831,8 @@ NTSTATUS PhGetIfStackTable(
         {
             dwBytes = 0;
 
-            if (PhpNetioMibSizeofTable(FIELD_OFFSET(MIB_IFSTACK_TABLE, Table), count, sizeof(MIB_IFSTACK_ROW), FALSE, &dwBytes))
+            status = PhpNetioMibSizeofTable(FIELD_OFFSET(MIB_IFSTACK_TABLE, Table), count, sizeof(MIB_IFSTACK_ROW), FALSE, &dwBytes);
+            if (NT_SUCCESS(status))
             {
                 memory = PhAllocateSafe(dwBytes);
                 if (memory)
@@ -11804,10 +11850,6 @@ NTSTATUS PhGetIfStackTable(
                 {
                     status = STATUS_NO_MEMORY;
                 }
-            }
-            else
-            {
-                status = STATUS_INTEGER_OVERFLOW;
             }
         }
         else
@@ -11857,21 +11899,24 @@ NTSTATUS PhGetInvertedIfStackTable(
 /**
  * Retrieves information for a network interface at the specified access level.
  *
- * \param AccessType The level of interface information to retrieve.
+ * \param Level The level of interface information to retrieve.
  * \param Row On input, InterfaceLuid or InterfaceIndex identifies the interface; on output, the interface row.
  * \return An NTSTATUS value; use NT_SUCCESS() to check for success.
+ * \remarks The statistics are read in the same NSI query as the rest of the row, so
+ * MibIfEntryNormalWithoutStatistics returns them too.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-getifentry2ex
  */
 NTSTATUS PhGetIfEntry2Ex(
-    _In_ NET_IF_ACCESS_TYPE AccessType,
+    _In_ MIB_IF_ENTRY_LEVEL Level,
     _Inout_ PMIB_IF_ROW2 Row
     )
 {
-    if (!AccessType)
+    switch (Level)
+    {
+    case MibIfEntryNormal:
+    case MibIfEntryNormalWithoutStatistics:
         return PhGetIfEntry2(Row);
-
-    if (AccessType == NET_IF_ACCESS_BROADCAST)
-        return PhGetIfEntry2(Row);
+    }
 
     return STATUS_INVALID_PARAMETER;
 }
@@ -11998,7 +12043,7 @@ NTSTATUS PhGetBestInterface(
 
     RtlZeroMemory(&destination, sizeof(struct sockaddr_in));
     destination.sin_family = AF_INET;
-    destination.sin_addr.S_un.S_addr = DestinationAddress;
+    destination.sin_addr.s_addr = DestinationAddress;
     
     return PhInternalGetBestInterface(
         (struct sockaddr *)&destination,
@@ -12430,13 +12475,14 @@ NTSTATUS PhGetIpPathEntry(
     _Inout_ PMIB_IPPATH_ROW Row
     )
 {
+    NTSTATUS status;
     ADDRESS_FAMILY sin_family;
     ADDRESS_FAMILY sourceFamily;
     NET_IF_COMPARTMENT_ID CurrentThreadCompartmentId;
     VOID* keyTable = NULL;
     VOID* rodTable = NULL;
     ULONG count = 0;
-    NTSTATUS status;
+    NET_LUID interfaceLuid;
 
     if (!Row)
         return STATUS_INVALID_PARAMETER;
@@ -12453,7 +12499,6 @@ NTSTATUS PhGetIpPathEntry(
     }
 
     CurrentThreadCompartmentId = PhGetCurrentThreadCompartmentId();
-    NET_LUID interfaceLuid;
     interfaceLuid = Row->InterfaceLuid;
 
     if (!interfaceLuid.Value)
@@ -12470,10 +12515,9 @@ NTSTATUS PhGetIpPathEntry(
         }
     }
 
-    ULONG keySize = (sin_family == AF_INET) ? sizeof(NSI_IP_PATH_KEY_V4) : sizeof(NSI_IP_PATH_KEY_V6);
-    ULONG rodSize = (sin_family == AF_INET) ? sizeof(NSI_IP_PATH_ROD_V4) : sizeof(NSI_IP_PATH_ROD_V6);
-
-    const NPI_MODULEID* moduleId = (sin_family == AF_INET) ? &NPI_MS_IPV4_MODULEID : &NPI_MS_IPV6_MODULEID;
+    ULONG keySize = sin_family == AF_INET ? sizeof(NSI_IP_PATH_KEY_V4) : sizeof(NSI_IP_PATH_KEY_V6);
+    ULONG rodSize = sin_family == AF_INET ? sizeof(NSI_IP_PATH_ROD_V4) : sizeof(NSI_IP_PATH_ROD_V6);
+    const NPI_MODULEID* moduleId = sin_family == AF_INET ? &NPI_MS_IPV4_MODULEID : &NPI_MS_IPV6_MODULEID;
 
     status = PhNsiAllocateAndGetTable(
         NsiActive,
@@ -12503,9 +12547,9 @@ NTSTATUS PhGetIpPathEntry(
 
                 if (key->CompartmentId == CurrentThreadCompartmentId && key->InterfaceLuid.Value == interfaceLuid.Value)
                 {
-                    if (key->Destination.S_un.S_addr == Row->Destination.Ipv4.sin_addr.S_un.S_addr)
+                    if (IN4_ADDR_EQUAL(&key->Destination, &Row->Destination.Ipv4.sin_addr))
                     {
-                        if (sourceFamily == 0 || key->Source.S_un.S_addr == Row->Source.Ipv4.sin_addr.S_un.S_addr)
+                        if (sourceFamily == 0 || IN4_ADDR_EQUAL(&key->Source, &Row->Source.Ipv4.sin_addr))
                         {
                             PhpFillIpPathRow(AF_INET, Row, key, &((const NSI_IP_PATH_ROD_V4*)rodTable)[i]);
                             status = STATUS_SUCCESS;
@@ -12589,12 +12633,12 @@ NTSTATUS PhGetInterfaceInfo(
             {
                 if (PhpIsIpv4Interface(&keyTable[i], rosTable[i].ifType))
                 {
-                    if (IfTable && PhpNetioMibTableHasCapacity(FIELD_OFFSET(IP_INTERFACE_INFO, Adapter), outputCount + 1, sizeof(IP_ADAPTER_INDEX_MAP), *SizePointer))
+                    if (IfTable && NT_SUCCESS(PhpNetioMibTableHasCapacity(FIELD_OFFSET(IP_INTERFACE_INFO, Adapter), outputCount + 1, sizeof(IP_ADAPTER_INDEX_MAP), *SizePointer)))
                     {
                         PIP_ADAPTER_INDEX_MAP dest = &IfTable->Adapter[outputCount];
-                        dest->Index = rosTable[i].ifIndex;
-
                         WCHAR guidString[RTL_GUID_STRING_SIZE + 1];
+
+                        dest->Index = rosTable[i].ifIndex;
 
                         if (NT_SUCCESS(PhConvertGuidToStringW(&rosTable[i].InterfaceGuid, guidString, RTL_NUMBER_OF(guidString))))
                         {
@@ -12826,11 +12870,11 @@ static NTSTATUS PhpCopyOwnerModuleInfo(
     PWSTR nameBuffer;
     PWSTR pathBuffer;
 
-    if (NameLength > MAXULONG - sizeof(TCPIP_OWNER_MODULE_BASIC_INFO) - 2 * sizeof(WCHAR) ||
-        PathLength > MAXULONG - sizeof(TCPIP_OWNER_MODULE_BASIC_INFO) - 2 * sizeof(WCHAR) - NameLength)
+    if (!NT_SUCCESS(RtlULongAdd(NameLength, PathLength, &requiredSize)) ||
+        !NT_SUCCESS(RtlULongAdd(requiredSize, sizeof(TCPIP_OWNER_MODULE_BASIC_INFO) + 2 * sizeof(WCHAR), &requiredSize)))
+    {
         return STATUS_INTEGER_OVERFLOW;
-
-    requiredSize = sizeof(TCPIP_OWNER_MODULE_BASIC_INFO) + NameLength + PathLength + 2 * sizeof(WCHAR);
+    }
     if (*SizePointer < requiredSize || !Buffer)
     {
         *SizePointer = requiredSize;
@@ -12871,6 +12915,7 @@ static NTSTATUS PhpGetOwnerModuleFromPidAndInfo(
     HANDLE processHandle;
     PPH_STRING imagePath;
     PCWSTR imageName;
+    ULONG imagePathLength;
     ULONG imageNameLength;
     NTSTATUS status;
 
@@ -12886,9 +12931,9 @@ static NTSTATUS PhpGetOwnerModuleFromPidAndInfo(
         // IP Helper includes the existing terminators in these string lengths.
         return PhpCopyOwnerModuleInfo(
             systemName,
-            (sizeof(WCHAR) * RTL_NUMBER_OF(systemName)),
+            sizeof(WCHAR) * RTL_NUMBER_OF(systemName),
             systemName,
-            (sizeof(WCHAR) * RTL_NUMBER_OF(systemName)),
+            sizeof(WCHAR) * RTL_NUMBER_OF(systemName),
             Buffer,
             SizePointer
             );
@@ -12908,48 +12953,74 @@ static NTSTATUS PhpGetOwnerModuleFromPidAndInfo(
         tagInformation.InParams.ProcessId = ProcessId;
         tagInformation.InParams.ServiceTag = (ULONG)Info[0];
         status = PhNetioDosErrorToNtStatus(queryTagInformation(NULL, eTagInfoLevelNameFromTag, &tagInformation));
+        
         if (!NT_SUCCESS(status))
             return status;
+
         if (!tagInformation.OutParams.Name)
             return STATUS_NOT_FOUND;
 
-        serviceNameLength = wcslen(tagInformation.OutParams.Name) * sizeof(WCHAR);
+        serviceNameLength = PhCountStringZ(tagInformation.OutParams.Name) * sizeof(WCHAR);
+
         if (serviceNameLength > MAXULONG)
         {
             LocalFree((HLOCAL)tagInformation.OutParams.Name);
             return STATUS_INTEGER_OVERFLOW;
         }
-        status = PhpCopyOwnerModuleInfo(tagInformation.OutParams.Name, (ULONG)serviceNameLength,
-            tagInformation.OutParams.Name, (ULONG)serviceNameLength, Buffer, SizePointer);
+        
+        status = PhpCopyOwnerModuleInfo(
+            tagInformation.OutParams.Name, 
+            (ULONG)serviceNameLength,
+            tagInformation.OutParams.Name, 
+            (ULONG)serviceNameLength, 
+            Buffer, 
+            SizePointer
+            );
+        
         LocalFree((HLOCAL)tagInformation.OutParams.Name);
         return status;
     }
 
-    status = PhOpenProcess(&processHandle, PROCESS_QUERY_LIMITED_INFORMATION, UlongToHandle(ProcessId));
+    status = PhOpenProcess(
+        &processHandle, 
+        PROCESS_QUERY_LIMITED_INFORMATION, 
+        UlongToHandle(ProcessId)
+        );
+
     if (!NT_SUCCESS(status))
         return status;
 
     status = PhGetProcessImageFileNameWin32(processHandle, &imagePath);
     NtClose(processHandle);
+    
     if (!NT_SUCCESS(status))
         return status;
 
-    if (imagePath->Length > MAXULONG)
+    status = RtlSizeTToULong(imagePath->Length, &imagePathLength);
+    if (!NT_SUCCESS(status))
     {
         PhDereferenceObject(imagePath);
-        return STATUS_INTEGER_OVERFLOW;
+        return status;
     }
 
     // The module name is the final component of the Win32 image path.
     imageName = imagePath->Buffer;
-    for (ULONG i = 0; i < (ULONG)(imagePath->Length / sizeof(WCHAR)); i++)
+    
+    for (ULONG i = 0; i < imagePathLength / sizeof(WCHAR); i++)
     {
         if (imagePath->Buffer[i] == L'\\' || imagePath->Buffer[i] == L'/')
             imageName = &imagePath->Buffer[i + 1];
     }
-    imageNameLength = (ULONG)imagePath->Length - (ULONG)((PUCHAR)imageName - (PUCHAR)imagePath->Buffer);
-    status = PhpCopyOwnerModuleInfo(imageName, imageNameLength,
-        imagePath->Buffer, (ULONG)imagePath->Length, Buffer, SizePointer);
+
+    imageNameLength = imagePathLength - (ULONG)(imageName - imagePath->Buffer) * sizeof(WCHAR);
+    status = PhpCopyOwnerModuleInfo(
+        imageName, 
+        imageNameLength,
+        imagePath->Buffer, 
+        imagePathLength, 
+        Buffer, 
+        SizePointer
+        );
     PhDereferenceObject(imagePath);
     return status;
 }
@@ -13036,12 +13107,14 @@ NTSTATUS PhGetOwnerModuleFromTcp6Entry(
     )
 {
     if (TcpEntry && Class == TCPIP_OWNER_MODULE_INFO_BASIC && SizePointer)
+    {
         return PhpGetOwnerModuleFromPidAndInfo(
             TcpEntry->dwOwningPid,
             TcpEntry->OwningModuleInfo,
             TCPIP_OWNER_MODULE_INFO_BASIC,
             Buffer,
             SizePointer);
+    }
     else
     {
         return STATUS_INVALID_PARAMETER;
@@ -13066,12 +13139,14 @@ NTSTATUS PhGetOwnerModuleFromUdp6Entry(
     )
 {
     if (UdpEntry && Class == TCPIP_OWNER_MODULE_INFO_BASIC && SizePointer)
+    {
         return PhpGetOwnerModuleFromPidAndInfo(
             UdpEntry->dwOwningPid,
             UdpEntry->OwningModuleInfo,
             TCPIP_OWNER_MODULE_INFO_BASIC,
             Buffer,
             SizePointer);
+    }
     else
     {
         return STATUS_INVALID_PARAMETER;
@@ -13118,15 +13193,11 @@ NTSTATUS PhGetIpNetEntry2(
 
         if (Row->Address.si_family == AF_INET)
         {
-            addressMatch = entry->Address.Ipv4.sin_addr.S_un.S_addr ==
-                Row->Address.Ipv4.sin_addr.S_un.S_addr;
+            addressMatch = IN4_ADDR_EQUAL(&entry->Address.Ipv4.sin_addr, &Row->Address.Ipv4.sin_addr);
         }
         else
         {
-            addressMatch = memcmp(
-                &entry->Address.Ipv6.sin6_addr,
-                &Row->Address.Ipv6.sin6_addr,
-                sizeof(IN6_ADDR)) == 0;
+            addressMatch = IN6_ADDR_EQUAL(&entry->Address.Ipv6.sin6_addr, &Row->Address.Ipv6.sin6_addr);
         }
 
         if (!addressMatch)
@@ -13286,14 +13357,13 @@ NTSTATUS PhGetIpErrorString(
 {
     ULONG length;
     PWSTR message = NULL;
-    HMODULE iphlpapiModule;
+    PVOID iphlpapiModule;
     ULONG lastError;
 
     if (!Size)
         return STATUS_INVALID_PARAMETER;
 
-    iphlpapiModule = LoadLibraryExW(L"iphlpapi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
-    if (!iphlpapiModule)
+    if (!NT_SUCCESS(PhLoadLibraryEx(&iphlpapiModule, L"iphlpapi.dll", LOAD_LIBRARY_SEARCH_SYSTEM32)))
         return PhNetioDosErrorToNtStatus(PhGetLastError());
 
     length = FormatMessageW(
@@ -13306,7 +13376,7 @@ NTSTATUS PhGetIpErrorString(
         NULL
         );
     lastError = PhGetLastError();
-    FreeLibrary(iphlpapiModule);
+    PhFreeLibrary(iphlpapiModule);
 
     if (!length)
         return PhNetioDosErrorToNtStatus(lastError);
@@ -13590,7 +13660,7 @@ static void PhpConnectivityHintFromConnectivityState(
         if ((byte4 & PH_NSI_CONNECTIVITY_COST_FIXED) != 0)
             cost = NetworkConnectivityCostHintFixed;
         else
-            cost = (byte4 & PH_NSI_CONNECTIVITY_COST_UNRESTRICTED) ? NetworkConnectivityCostHintUnrestricted : NetworkConnectivityCostHintUnknown;
+            cost = byte4 & PH_NSI_CONNECTIVITY_COST_UNRESTRICTED ? NetworkConnectivityCostHintUnrestricted : NetworkConnectivityCostHintUnknown;
     }
 
     Hint->ConnectivityCost = cost;
@@ -13624,7 +13694,7 @@ static NTSTATUS NTAPI PhpConnectivityStateChangeCallback(
         PhpConnectivityHintFromConnectivityState((PVOID)Buffer, &hint);
 
         PhAcquireQueuedLockExclusive(&PhpConnectivityHintLock);
-        BOOLEAN changed = (hint.ConnectivityLevel != PhpConnectivityLevel || hint.ConnectivityCost != PhpConnectivityCost);
+        BOOLEAN changed = hint.ConnectivityLevel != PhpConnectivityLevel || hint.ConnectivityCost != PhpConnectivityCost;
         if (changed)
         {
             PhpConnectivityLevel = (ULONG)hint.ConnectivityLevel;
@@ -13801,9 +13871,9 @@ NTSTATUS PhNotifyStableUnicastIpAddressTable(
 /**
  * NSI callback that forwards Teredo port changes to the caller.
  *
- * \param Context The Teredo registration.
- * \param ChangeKey The key of the object that changed.
- * \param ChangeData The changed data.
+ * \param CallerContext The Teredo registration.
+ * \param ObjectKey The key of the object that changed.
+ * \param ObjectParameter The changed data.
  * \param NotificationType The type of change.
  * \return ERROR_SUCCESS (NO_ERROR) on success, otherwise a Win32 error code.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-notifyteredoportchange
@@ -14109,7 +14179,7 @@ NTSTATUS PhGetAdaptersInfo(
 
         info->Index = adapter->IfIndex;
         info->Type = adapter->IfType;
-        info->DhcpEnabled = (adapter->Flags & IP_ADAPTER_DHCP_ENABLED) ? 1 : 0;
+        info->DhcpEnabled = adapter->Flags & IP_ADAPTER_DHCP_ENABLED ? 1 : 0;
 
         // IpAddressList: first inline, extras chained into the trailing node pool.
         addressTail = &info->IpAddressList;
@@ -14122,8 +14192,11 @@ NTSTATUS PhGetAdaptersInfo(
                 continue;
 
             address = ((struct sockaddr_in *)unicast->Address.lpSockaddr)->sin_addr;
-            if (!NT_SUCCESS(PhConvertLengthToIpv4Mask(unicast->OnLinkPrefixLength, &mask.S_un.S_addr)))
-                mask.S_un.S_addr = 0;
+            
+            if (!NT_SUCCESS(PhConvertLengthToIpv4Mask(unicast->OnLinkPrefixLength, &mask.s_addr)))
+            {
+                mask.s_addr = 0;
+            }
 
             if (addressTail == &info->IpAddressList && info->IpAddressList.IpAddress.String[0] == UNICODE_NULL)
             {
@@ -14151,7 +14224,7 @@ NTSTATUS PhGetAdaptersInfo(
                 continue;
 
             address = ((struct sockaddr_in *)gateway->Address.lpSockaddr)->sin_addr;
-            mask.S_un.S_addr = 0;
+            mask.s_addr = 0;
 
             if (gatewayTail == &info->GatewayList && info->GatewayList.IpAddress.String[0] == UNICODE_NULL)
             {
@@ -14271,7 +14344,7 @@ NTSTATUS PhGetUniDirectionalAdapterInfo(
             if (unicast->DadState >= IpDadStateDeprecated)
             {
                 if (unicast->Address.lpSockaddr && unicast->Address.lpSockaddr->sa_family == AF_INET)
-                    IpIfInfo->Address[count++] = ((PSOCKADDR_IN)unicast->Address.lpSockaddr)->sin_addr.S_un.S_addr;
+                    IpIfInfo->Address[count++] = ((PSOCKADDR_IN)unicast->Address.lpSockaddr)->sin_addr.s_addr;
                 break;
             }
         }
@@ -14313,7 +14386,7 @@ NTSTATUS PhGetInterfaceDnsSettings(
  * \return An NTSTATUS value. STATUS_BUFFER_TOO_SMALL is returned when the buffer is too small and SizePointer receives the required size.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-getnetworkparams
  */
-NTSTATUS PhGetNetworkParams(
+NTSTATUS NTAPI PhGetNetworkParams(
     _Out_writes_bytes_opt_(*SizePointer) PFIXED_INFO FixedInfo,
     _Inout_ PULONG SizePointer
     )
@@ -14436,35 +14509,29 @@ NTSTATUS PhGetInterfaceSupportedTimestampCapabilities(
 /**
  * Captures a hardware cross timestamp from a network interface.
  *
- * \param InterfaceIndex The local index of the network interface.
+ * \param InterfaceLuid The locally unique identifier (LUID) of the network interface.
  * \param Timestamp Receives the cross timestamp.
  * \return An NTSTATUS value; use NT_SUCCESS() to check for success.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-captureinterfacehardwarecrosstimestamp
  */
 NTSTATUS PhCaptureInterfaceHardwareCrossTimestamp(
-    _In_ NET_IFINDEX InterfaceIndex,
+    _In_ const NET_LUID* InterfaceLuid,
     _Out_ PNETIO_INTERFACE_HARDWARE_CROSSTIMESTAMP Timestamp
     )
 {
     NTSTATUS status;
     IO_STATUS_BLOCK ioStatusBlock;
     HANDLE deviceHandle;
-    NET_LUID interfaceLuid;
     NETIO_NDIS_CROSSTIMESTAMP_REQUEST request;
     NETIO_NDIS_HARDWARE_CROSSTIMESTAMP_DATA crossTimestamp;
 
     RtlZeroMemory(&request, sizeof(NETIO_NDIS_CROSSTIMESTAMP_REQUEST));
 
-    if (!Timestamp)
+    if (!InterfaceLuid || !Timestamp)
         return STATUS_INVALID_PARAMETER;
 
     deviceHandle = NULL;
-    status = PhConvertInterfaceIndexToLuid(InterfaceIndex, &interfaceLuid);
-
-    if (!NT_SUCCESS(status))
-        return status;
-
-    status = PhGetInterfaceHandle(&interfaceLuid, &deviceHandle);
+    status = PhGetInterfaceHandle(InterfaceLuid, &deviceHandle);
 
     if (!NT_SUCCESS(status))
         return status;
@@ -14492,7 +14559,7 @@ NTSTATUS PhCaptureInterfaceHardwareCrossTimestamp(
 
     if (status == STATUS_PENDING)
     {
-        status = NtWaitForSingleObject(deviceHandle, FALSE, NULL);
+        status = PhWaitForSingleObject(deviceHandle, 0);
 
         if (NT_SUCCESS(status))
             status = ioStatusBlock.Status;
@@ -14514,9 +14581,9 @@ NTSTATUS PhCaptureInterfaceHardwareCrossTimestamp(
     }
 
     memcpy(&crossTimestamp, PTR_ADD_OFFSET(&request, request.RequestHeader.DataOffset), sizeof(NETIO_NDIS_HARDWARE_CROSSTIMESTAMP_DATA));
-    Timestamp->SystemTimestamp1 = crossTimestamp.SystemTimestamp1;
-    Timestamp->HardwareClockTimestamp = crossTimestamp.HardwareClockTimestamp;
-    Timestamp->SystemTimestamp2 = crossTimestamp.SystemTimestamp2;
+    Timestamp->SystemTimestamp1 = ((ULONG64)crossTimestamp.SystemTimestamp1High << 32) | crossTimestamp.SystemTimestamp1Low;
+    Timestamp->HardwareClockTimestamp = ((ULONG64)crossTimestamp.HardwareClockTimestampHigh << 32) | crossTimestamp.HardwareClockTimestampLow;
+    Timestamp->SystemTimestamp2 = ((ULONG64)crossTimestamp.SystemTimestamp2High << 32) | crossTimestamp.SystemTimestamp2Low;
 
 CleanupExit:
     NtClose(deviceHandle);
@@ -14538,9 +14605,9 @@ static_assert(FIELD_OFFSET(PH_TIMESTAMP_CONFIG_CHANGE_REGISTRATION, Callback) ==
 /**
  * NSI callback that forwards timestamp configuration changes to the caller.
  *
- * \param Registration The registration context.
- * \param ChangeKey The key of the object that changed.
- * \param Reserved Unused.
+ * \param CallerContext The registration context.
+ * \param ObjectKey The key of the object that changed.
+ * \param ObjectParameter Unused.
  * \param NotificationType The type of change.
  * \return ERROR_SUCCESS (NO_ERROR) on success, otherwise a Win32 error code.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/iphlpapi/nf-iphlpapi-registerinterfacetimestampconfigchange
@@ -14964,7 +15031,7 @@ NTSTATUS PhGetIpNetTable(
                         PVOID physAddr = PTR_ADD_OFFSET(readWriteTable, neighborIndex * sizeof(MIB_IP_NEIGHBOR_RW_ROW));
                         memcpy(row->bPhysAddr, physAddr, physAddrLen);
 
-                        row->dwAddr = keyElement->Address.S_un.S_addr;
+                        row->dwAddr = keyElement->Address.s_addr;
 
                         NL_NEIGHBOR_STATE neighborState = dynamicElement->State;
                         row->dwType = PhpNeighborStateToMibState(neighborState);
@@ -15053,11 +15120,11 @@ NTSTATUS PhGetBestRoute2(
         key.CompartmentId = PhGetCurrentThreadCompartmentId();
         
         if (isMapped)
-            key.DestinationAddress = *(PIN_ADDR)(&DestinationAddress->Ipv6.sin6_addr.s6_addr[PH_IPV4_MAPPED_IN6_ADDRESS_OFFSET]);
+            key.DestinationAddress = *(PIN_ADDR)&DestinationAddress->Ipv6.sin6_addr.s6_addr[PH_IPV4_MAPPED_IN6_ADDRESS_OFFSET];
         else
             key.DestinationAddress = DestinationAddress->Ipv4.sin_addr;
 
-        key.DestinationScopeId.Value = (DestinationAddress->si_family == AF_INET6) ? DestinationAddress->Ipv6.sin6_scope_id : 0;
+        key.DestinationScopeId.Value = DestinationAddress->si_family == AF_INET6 ? DestinationAddress->Ipv6.sin6_scope_id : 0;
 
         if (hasSource)
         {
@@ -15068,14 +15135,14 @@ NTSTATUS PhGetBestRoute2(
                     return STATUS_INVALID_PARAMETER;
                 }
 
-                key.SourceAddress = *(PIN_ADDR)(&SourceAddress->Ipv6.sin6_addr.s6_addr[PH_IPV4_MAPPED_IN6_ADDRESS_OFFSET]);
+                key.SourceAddress = *(PIN_ADDR)&SourceAddress->Ipv6.sin6_addr.s6_addr[PH_IPV4_MAPPED_IN6_ADDRESS_OFFSET];
             }
             else
             {
                 key.SourceAddress = SourceAddress->Ipv4.sin_addr;
             }
 
-            key.SourceScopeId.Value = (SourceAddress->si_family == AF_INET6) ? SourceAddress->Ipv6.sin6_scope_id : 0;
+            key.SourceScopeId.Value = SourceAddress->si_family == AF_INET6 ? SourceAddress->Ipv6.sin6_scope_id : 0;
         }
 
         key.InterfaceLuid = luid;
@@ -15553,20 +15620,16 @@ NTSTATUS NTAPI PhCancelMibChangeNotify2(
  * \param DeviceGuid The device GUID.
  * \param InterfaceDescription Receives the null-terminated alias.
  * \param InterfaceDescriptionLength On input, the size of InterfaceDescription in bytes; on output, the required size.
- * \param Cache Unused.
- * \param Refresh Unused.
  * \return An NTSTATUS value; use NT_SUCCESS() to check for success.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-convertinterfaceluidtoalias
  */
-NTSTATUS NTAPI PhNhGetInterfaceNameFromDeviceGuid(
-    _In_ PGUID DeviceGuid,
-    _Out_writes_(InterfaceDescriptionLength) PWCHAR InterfaceDescription,
-    _Inout_ PULONG InterfaceDescriptionLength,
-    _In_ BOOLEAN Cache,
-    _In_ BOOLEAN Refresh
+NTSTATUS PhNhGetInterfaceNameFromDeviceGuid(
+    _In_ const GUID *DeviceGuid,
+    _Out_writes_bytes_(*InterfaceDescriptionLength) PWSTR InterfaceDescription,
+    _Inout_ PULONG InterfaceDescriptionLength
     )
 {
-    return (ULONG)PhNhGetInterfaceNameFromGuid(DeviceGuid, InterfaceDescription, InterfaceDescriptionLength);
+    return PhNhGetInterfaceNameFromGuid(DeviceGuid, InterfaceDescription, InterfaceDescriptionLength);
 }
 
 /**
@@ -15601,6 +15664,8 @@ NTSTATUS NTAPI PhGetIpAddrTable(
     NTSTATUS status;
     PIP_ADAPTER_ADDRESSES addresses = NULL;
     ULONG entryCount = 0;
+    ULONG index = 0;
+    USHORT type = 0;
 
     if (!SizePointer)
         return STATUS_INVALID_PARAMETER;
@@ -15654,8 +15719,6 @@ NTSTATUS NTAPI PhGetIpAddrTable(
     }
 
     IpAddrTable->dwNumEntries = entryCount;
-
-    ULONG index = 0;
     adapter = (PIP_ADAPTER_ADDRESSES)addresses;
 
     while (adapter)
@@ -15669,10 +15732,13 @@ NTSTATUS NTAPI PhGetIpAddrTable(
                 if (unicast->DadState >= IpDadStateDeprecated)
                 {
                     PMIB_IPADDRROW row = &IpAddrTable->table[index];
-                    row->dwAddr = ((PSOCKADDR_IN)unicast->Address.lpSockaddr)->sin_addr.S_un.S_addr;
+                    row->dwAddr = ((PSOCKADDR_IN)unicast->Address.lpSockaddr)->sin_addr.s_addr;
                     row->dwIndex = adapter->IfIndex;
                     
-                    status = PhConvertLengthToIpv4Mask(unicast->OnLinkPrefixLength, &row->dwMask);
+                    status = PhConvertLengthToIpv4Mask(
+                        unicast->OnLinkPrefixLength,
+                        &row->dwMask
+                        );
 
                     if (!NT_SUCCESS(status))
                     {
@@ -15684,7 +15750,6 @@ NTSTATUS NTAPI PhGetIpAddrTable(
                     row->dwReasmSize = MAXUSHORT;
                     row->unused1 = 0;
                     
-                    USHORT type = 0;
                     if (FALSE)
                     {
                         type |= MIB_IPADDR_TRANSIENT;
@@ -15926,40 +15991,6 @@ NTSTATUS NTAPI PhCloseGetIPPhysicalInterfaceForDestination(
 }
 
 /**
- * Determines whether an IPv6 address is an IPv4-mapped address.
- *
- * \param Address The address.
- * \return TRUE if the address is IPv4-mapped, otherwise FALSE.
- * \sa https://learn.microsoft.com/en-us/windows/win32/api/in6addr/ns-in6addr-in6_addr
- */
-static BOOLEAN PhpIsIpv4MappedAddress(
-    _In_ const IN6_ADDR* Address
-    )
-{
-    return IN6_IS_ADDR_V4MAPPED(Address);
-}
-
-/**
- * Determines whether an IPv6 address is the unspecified address (::).
- *
- * \param Address The address.
- * \return TRUE if the address is unspecified, otherwise FALSE.
- * \sa https://learn.microsoft.com/en-us/windows/win32/api/in6addr/ns-in6addr-in6_addr
- */
-static BOOLEAN PhpIsUnspecifiedIpv6Address(
-    _In_ const IN6_ADDR* Address
-    )
-{
-    for (ULONG i = 0; i < RTL_NUMBER_OF(Address->u.Word); i++)
-    {
-        if (Address->u.Word[i] != 0)
-            return FALSE;
-    }
-
-    return TRUE;
-}
-
-/**
  * Sort routine that orders MIB_TCPROW2 entries by local and remote endpoint.
  *
  * \param Context Unused.
@@ -16068,8 +16099,8 @@ static NTSTATUS PhpAllocateAndGetBoundTcpTable(
                 remoteAddress = key->RemoteAddress.Ipv4.sin_addr.s_addr;
             }
             else if (key->LocalAddress.si_family == AF_INET6 && (
-                PhpIsIpv4MappedAddress(&key->LocalAddress.Ipv6.sin6_addr) ||
-                (ownerTable[i].DualMode && PhpIsUnspecifiedIpv6Address(&key->LocalAddress.Ipv6.sin6_addr))
+                IN6_IS_ADDR_V4MAPPED(&key->LocalAddress.Ipv6.sin6_addr) ||
+                (ownerTable[i].DualMode && IN6_IS_ADDR_UNSPECIFIED(&key->LocalAddress.Ipv6.sin6_addr))
                 ))
             {
                 // IPv4-mapped endpoint, or a dual-mode IPv6 wildcard socket (listed as 0.0.0.0).
@@ -16095,7 +16126,7 @@ static NTSTATUS PhpAllocateAndGetBoundTcpTable(
         {
             PMIB_TCP6ROW2 row;
 
-            if (key->LocalAddress.si_family != AF_INET6 || PhpIsIpv4MappedAddress(&key->LocalAddress.Ipv6.sin6_addr))
+            if (key->LocalAddress.si_family != AF_INET6 || IN6_IS_ADDR_V4MAPPED(&key->LocalAddress.Ipv6.sin6_addr))
                 continue;
 
             row = &((PMIB_TCP6TABLE2)table)->table[numberOfEntries++];
@@ -16217,9 +16248,9 @@ NTSTATUS WINAPI PhInternalGetBoundTcp6EndpointTable(
 /**
  * NSI callback that converts an IP interface change into a MIB_IPINTERFACE_ROW and forwards it to the caller.
  *
- * \param Context The context.
- * \param ChangeKey The key of the object that changed.
- * \param Reserved Unused.
+ * \param CallerContext The context.
+ * \param ObjectKey The key of the object that changed.
+ * \param ObjectParameter Unused.
  * \param NotificationType The type of change.
  * \return ERROR_SUCCESS (NO_ERROR) on success, otherwise a Win32 error code.
  * \sa https://learn.microsoft.com/en-us/windows/win32/api/netioapi/nf-netioapi-notifyipinterfacechange
@@ -16353,7 +16384,7 @@ NTSTATUS NTAPI PhNotifyIpInterfaceChange(
 
         // InternalRegisterChangeNotification: AF_UNSPEC succeeds when either module registers.
         if (Family == AF_UNSPEC)
-            status = (!NT_SUCCESS(result4) && !NT_SUCCESS(status)) ? result4 : STATUS_SUCCESS;
+            status = !NT_SUCCESS(result4) && !NT_SUCCESS(status) ? result4 : STATUS_SUCCESS;
     }
 
     if (!NT_SUCCESS(status))
@@ -16528,9 +16559,9 @@ NTSTATUS NTAPI PhParseNetworkString(
 
     // IPv4 address, with or without a port.
 
-    if ((Types & (NET_STRING_IPV4_ADDRESS | NET_STRING_IPV4_SERVICE)) &&
+    if (Types & (NET_STRING_IPV4_ADDRESS | NET_STRING_IPV4_SERVICE) &&
         PhIpv4StringToAddressEx(NetworkString, TRUE, &ipv4Address, &port) == STATUS_SUCCESS &&
-        (port ? (Types & NET_STRING_IPV4_SERVICE) : (Types & NET_STRING_IPV4_ADDRESS)))
+        (port ? Types & NET_STRING_IPV4_SERVICE : Types & NET_STRING_IPV4_ADDRESS))
     {
         if (AddressInfo)
         {
@@ -16551,19 +16582,19 @@ NTSTATUS NTAPI PhParseNetworkString(
 
     // IPv4 network: "a.b.c.d/len" (partial addresses are completed with zeros).
 
-    if ((Types & NET_STRING_IPV4_NETWORK) &&
+    if (Types & NET_STRING_IPV4_NETWORK &&
         (separator = wcschr(NetworkString, L'/')) && separator[1] &&
         (prefix = PhpParsePrefixLength(separator + 1)) <= sizeof(IN_ADDR) * CHAR_BIT)
     {
         WCHAR addressString[PH_IPV4_NETWORK_ADDRESS_BUFFER_LENGTH];
 
-        if (NT_SUCCESS(RtlStringCchCopyNW(addressString, RTL_NUMBER_OF(addressString), NetworkString, separator - NetworkString)))
+        if (NT_SUCCESS(PhCopyStringZ(NetworkString, separator - NetworkString, addressString, RTL_NUMBER_OF(addressString), NULL)))
         {
             PhpCompleteIfPartialIpv4(addressString, RTL_NUMBER_OF(addressString));
 
             if (PhIpv4StringToAddressEx(addressString, TRUE, &ipv4Address, &port) == STATUS_SUCCESS &&
                 port == 0 &&
-                (prefix == sizeof(IN_ADDR) * CHAR_BIT || (_byteswap_ulong(ipv4Address.s_addr) << prefix) == 0))
+                (prefix == sizeof(IN_ADDR) * CHAR_BIT || _byteswap_ulong(ipv4Address.s_addr) << prefix == 0))
             {
                 if (AddressInfo)
                 {
@@ -16585,7 +16616,7 @@ NTSTATUS NTAPI PhParseNetworkString(
 
     // IPv6 address, with or without a port and scope.
 
-    if ((Types & (NET_STRING_IPV6_ADDRESS | NET_STRING_IPV6_ADDRESS_NO_SCOPE | NET_STRING_IPV6_SERVICE | NET_STRING_IPV6_SERVICE_NO_SCOPE)) &&
+    if (Types & (NET_STRING_IPV6_ADDRESS | NET_STRING_IPV6_ADDRESS_NO_SCOPE | NET_STRING_IPV6_SERVICE | NET_STRING_IPV6_SERVICE_NO_SCOPE) &&
         PhIpv6StringToAddressEx(NetworkString, &ipv6Address, &scopeId, &port) == STATUS_SUCCESS)
     {
         BOOLEAN portAllowed;
@@ -16597,8 +16628,8 @@ NTSTATUS NTAPI PhParseNetworkString(
             portAllowed = !!(Types & (NET_STRING_IPV6_ADDRESS | NET_STRING_IPV6_ADDRESS_NO_SCOPE));
 
         scopeAllowed =
-            (scopeId == 0 && (Types & (NET_STRING_IPV6_ADDRESS_NO_SCOPE | NET_STRING_IPV6_SERVICE_NO_SCOPE))) ||
-            (Types & (NET_STRING_IPV6_ADDRESS | NET_STRING_IPV6_SERVICE));
+            (scopeId == 0 && Types & (NET_STRING_IPV6_ADDRESS_NO_SCOPE | NET_STRING_IPV6_SERVICE_NO_SCOPE)) ||
+            Types & (NET_STRING_IPV6_ADDRESS | NET_STRING_IPV6_SERVICE);
 
         if (portAllowed && scopeAllowed)
         {
@@ -16622,13 +16653,13 @@ NTSTATUS NTAPI PhParseNetworkString(
 
     // IPv6 network: "addr/len" (no scope, no port, host bits clear).
 
-    if ((Types & NET_STRING_IPV6_NETWORK) &&
+    if (Types & NET_STRING_IPV6_NETWORK &&
         (separator = wcschr(NetworkString, L'/')) && separator[1] &&
         (prefix = PhpParsePrefixLength(separator + 1)) != UCHAR_MAX)
     {
         WCHAR addressString[PH_IPV6_NETWORK_ADDRESS_BUFFER_LENGTH];
 
-        if (NT_SUCCESS(RtlStringCchCopyNW(addressString, RTL_NUMBER_OF(addressString), NetworkString, separator - NetworkString)) &&
+        if (NT_SUCCESS(PhCopyStringZ(NetworkString, separator - NetworkString, addressString, RTL_NUMBER_OF(addressString), NULL)) &&
             PhIpv6StringToAddressEx(addressString, &ipv6Address, &scopeId, &port) == STATUS_SUCCESS &&
             port == 0 &&
             scopeId == 0)
@@ -16675,6 +16706,7 @@ NTSTATUS NTAPI PhParseNetworkString(
 
     if (Types & (NET_STRING_NAMED_ADDRESS | NET_STRING_NAMED_SERVICE))
     {
+        NTSTATUS status;
         PCWSTR colon;
         SIZE_T nameLength;
         WCHAR asciiName[DNS_MAX_NAME_BUFFER_LENGTH];
@@ -16709,8 +16741,19 @@ NTSTATUS NTAPI PhParseNetworkString(
 
         asciiLength = RTL_NUMBER_OF(asciiName) - 1;
 
-        if (!NT_SUCCESS(RtlIdnToAscii(0, NetworkString, (LONG)nameLength, asciiName, &asciiLength)))
-            asciiLength = 0;
+        status = RtlIdnToAscii(
+            0,
+            NetworkString,
+            (LONG)nameLength,
+            asciiName,
+            &asciiLength
+            );
+
+        if (!NT_SUCCESS(status))
+            return status;
+
+        if (asciiLength < 0 || asciiLength >= (LONG)RTL_NUMBER_OF(asciiName))
+            return STATUS_INVALID_PARAMETER;
 
         if (asciiLength > 0)
         {
@@ -16720,15 +16763,14 @@ NTSTATUS NTAPI PhParseNetworkString(
         else
         {
             CHAR utf8Name[PH_DNS_UTF8_NAME_BUFFER_LENGTH];
-            ULONG utf8Length;
-            NTSTATUS status;
+            SIZE_T utf8Length;
 
-            status = RtlUnicodeToUTF8N(
+            status = PhConvertUtf16ToUtf8Buffer(
                 utf8Name,
                 RTL_NUMBER_OF(utf8Name) - 2,
                 &utf8Length,
                 NetworkString,
-                (ULONG)(nameLength * sizeof(WCHAR))
+                nameLength * sizeof(WCHAR)
                 );
 
             if (!NT_SUCCESS(status) || !utf8Length)
@@ -16745,17 +16787,18 @@ NTSTATUS NTAPI PhParseNetworkString(
         {
             AddressInfo->Format = NET_ADDRESS_DNS_NAME;
 
-            if (!NT_SUCCESS(RtlStringCchCopyNW(
+            status = PhCopyStringZ(
+                NetworkString,
+                nameLength,
                 AddressInfo->NamedAddress.Address,
                 RTL_NUMBER_OF(AddressInfo->NamedAddress.Address),
-                NetworkString,
-                nameLength
-                )))
-            {
-                return STATUS_BUFFER_TOO_SMALL;
-            }
+                NULL
+                );
 
-            RtlStringCchCopyW(AddressInfo->NamedAddress.Port, RTL_NUMBER_OF(AddressInfo->NamedAddress.Port), colon ? colon + 1 : L"");
+            if (!NT_SUCCESS(status))
+                return status;
+
+            RtlStringCchCopy(AddressInfo->NamedAddress.Port, RTL_NUMBER_OF(AddressInfo->NamedAddress.Port), colon ? colon + 1 : L"");
         }
 
         if (PrefixLength)

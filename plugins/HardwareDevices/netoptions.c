@@ -632,7 +632,7 @@ VOID FindNetworkAdapters(
                     id.InterfaceLuid = adapterEntry->DeviceLuid;
                     id.InterfaceIndex = 0;
 
-                    if (NetworkAdapterQueryInterfaceRow(&id, MibIfEntryNormalWithoutStatistics, &interfaceRow))
+                    if (NT_SUCCESS(NetworkAdapterQueryInterfaceRow(&id, MibIfEntryNormalWithoutStatistics, &interfaceRow)))
                     {
                         //adapterEntry->InterfaceIndex = interfaceRow.InterfaceIndex;
                         adapterEntry->SoftwareDevice = !interfaceRow.InterfaceAndOperStatusFlags.ConnectorPresent;
@@ -758,7 +758,7 @@ VOID FindNetworkAdapters(
             id.InterfaceIndex = entry->AdapterId.InterfaceIndex;
 
             // Try query the description from the interface entry (if it exists). (dmex)
-            if (NetworkAdapterQueryInterfaceRow(&id, MibIfEntryNormalWithoutStatistics, &interfaceRow))
+            if (NT_SUCCESS(NetworkAdapterQueryInterfaceRow(&id, MibIfEntryNormalWithoutStatistics, &interfaceRow)))
                 description = PhCreateString(interfaceRow.Description);
             else
                 description = PhCreateString(L"Unknown network adapter");

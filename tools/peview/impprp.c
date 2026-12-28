@@ -612,7 +612,7 @@ INT_PTR CALLBACK PvPeImportsDlgProc(
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;
@@ -963,7 +963,7 @@ BOOLEAN NTAPI PvImportTreeNewCallback(
             {
             case 'C':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -1101,16 +1101,13 @@ VOID PvInitializeImportTree(
     PhInitializeTreeNewFilterSupport(&Context->FilterSupport, TreeNewHandle, Context->NodeList);
 }
 
-BOOLEAN PvImportTreeFilterCallback(
+static BOOLEAN PvImportTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPV_IMPORT_CONTEXT context = Context;
     PPV_IMPORT_NODE node = (PPV_IMPORT_NODE)Node;
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(node->AddressString))
     {
@@ -1168,4 +1165,17 @@ BOOLEAN PvImportTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+BOOLEAN PvImportTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPV_IMPORT_CONTEXT context = Context;
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvImportTreeFilterMatch(Node, context));
 }

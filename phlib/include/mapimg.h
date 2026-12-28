@@ -1516,6 +1516,146 @@ PhGetMappedImageCHPE(
     _Out_ PPH_MAPPED_IMAGE_CHPE Chpe
     );
 
+typedef struct _PH_IMAGE_HOT_PATCH_RECORD
+{
+    ULONG BaseIndex;
+    ULONG Chunk; // IMAGE_HOT_PATCH_CHUNK_* bits of the chunk that holds the record.
+    ULONG NumberOfValues;
+    PULONG Values; // points into the mapped view
+} PH_IMAGE_HOT_PATCH_RECORD, *PPH_IMAGE_HOT_PATCH_RECORD;
+
+typedef struct _PH_MAPPED_IMAGE_HOT_PATCH
+{
+    PPH_MAPPED_IMAGE MappedImage;
+    PIMAGE_HOT_PATCH_INFO Info; // points into the mapped view
+    ULONG InfoSize; // Bytes of Info valid for its version.
+
+    ULONG NumberOfBases;
+    PIMAGE_HOT_PATCH_BASE* Bases; // heap-allocated, entries point into the mapped view
+
+    ULONG NumberOfRecords;
+    PPH_IMAGE_HOT_PATCH_RECORD Records; // heap-allocated
+} PH_MAPPED_IMAGE_HOT_PATCH, *PPH_MAPPED_IMAGE_HOT_PATCH;
+
+PHLIBAPI
+NTSTATUS
+NTAPI
+PhGetMappedImageHotPatch(
+    _In_ PPH_MAPPED_IMAGE MappedImage,
+    _Out_ PPH_MAPPED_IMAGE_HOT_PATCH HotPatch
+    );
+
+PHLIBAPI
+VOID
+NTAPI
+PhFreeMappedImageHotPatch(
+    _In_ PPH_MAPPED_IMAGE_HOT_PATCH HotPatch
+    );
+
+// Windows SDK 10.0.26100 環境でもビルドできるようにする互換定義（本家上位コミット由来）
+#ifndef IMAGE_HOTSWAP_ENDPOINT_INFO_V2
+#define IMAGE_HOTSWAP_ENDPOINT_TABLE_SECTION ".shsept"
+
+typedef enum _IMAGE_HOTSWAP_ARM64_ENDPOINT_INFO_CC_RETURN
+{
+    EndpointReturnTypeNone = 0,
+    EndpointReturnTypeX0,
+    EndpointReturnTypeX0_X1,
+    EndpointReturnTypeX0_X2,
+    EndpointReturnTypeX0_X3,
+    EndpointReturnTypeQ0,
+    EndpointReturnTypeQ0_Q1,
+    EndpointReturnTypeQ0_Q2,
+    EndpointReturnTypeQ0_Q3,
+    EndpointReturnTypeX8
+} IMAGE_HOTSWAP_ARM64_ENDPOINT_INFO_CC_RETURN, *PIMAGE_HOTSWAP_ARM64_ENDPOINT_INFO_CC_RETURN;
+
+typedef enum _IMAGE_HOTSWAP_X64_ENDPOINT_INFO_CC_REG
+{
+    EndpointParamRegNone = 0x00,
+    EndpointParamRegRAX = 0x01,
+    EndpointParamRegRCX = 0x02,
+    EndpointParamRegRDX = 0x03,
+    EndpointParamRegR8 = 0x09,
+    EndpointParamRegR9 = 0x0A,
+    EndpointParamRegXMM0 = 0xC8,
+    EndpointParamRegXMM1 = 0xC9,
+    EndpointParamRegXMM2 = 0xCA,
+    EndpointParamRegXMM3 = 0xCB
+} IMAGE_HOTSWAP_X64_ENDPOINT_INFO_CC_REG, *PIMAGE_HOTSWAP_X64_ENDPOINT_INFO_CC_REG;
+
+typedef struct _IMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_COMMON
+{
+    ULONG Version;
+    ULONG Size;
+} IMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_COMMON, *PIMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_COMMON;
+
+typedef struct _IMAGE_HOTSWAP_ENDPOINT_INFO_ENTRY_COMMON
+{
+    ULONG Size; // Size of this current entry structure.
+    ULONG Rva;  // RVA of the endpoint within the image.
+    ULONG NameSize;
+    ULONG NameOffset;
+} IMAGE_HOTSWAP_ENDPOINT_INFO_ENTRY_COMMON, *PIMAGE_HOTSWAP_ENDPOINT_INFO_ENTRY_COMMON;
+
+#define IMAGE_HOTSWAP_ENDPOINT_INFO_V2 2
+
+typedef struct _IMAGE_HOTSWAP_X64_ENDPOINT_INFO_ENTRY_V2
+{
+    IMAGE_HOTSWAP_ENDPOINT_INFO_ENTRY_COMMON Common;
+    IMAGE_HOTSWAP_X64_ENDPOINT_INFO_CC_REG ArgRegs[4];
+    ULONG ArgStackSize;
+    IMAGE_HOTSWAP_X64_ENDPOINT_INFO_CC_REG RetReg;
+    UCHAR Name[ANYSIZE_ARRAY];
+} IMAGE_HOTSWAP_X64_ENDPOINT_INFO_ENTRY_V2, *PIMAGE_HOTSWAP_X64_ENDPOINT_INFO_ENTRY_V2;
+
+typedef struct _IMAGE_HOTSWAP_ARM64_ENDPOINT_INFO_ENTRY_V2
+{
+    IMAGE_HOTSWAP_ENDPOINT_INFO_ENTRY_COMMON Common;
+    ULONG IntArgs;
+    ULONG FloatArgs;
+    ULONG ArgStackSize;
+    IMAGE_HOTSWAP_ARM64_ENDPOINT_INFO_CC_RETURN ReturnType;
+    UCHAR Name[ANYSIZE_ARRAY];
+} IMAGE_HOTSWAP_ARM64_ENDPOINT_INFO_ENTRY_V2, *PIMAGE_HOTSWAP_ARM64_ENDPOINT_INFO_ENTRY_V2;
+
+typedef struct _IMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_V2
+{
+    IMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_COMMON Common;
+    ULONG Count;
+} IMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_V2, *PIMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_V2;
+#endif
+
+typedef struct _PH_IMAGE_HOTSWAP_ENDPOINT
+{
+    PIMAGE_HOTSWAP_ENDPOINT_INFO_ENTRY_COMMON Entry; // points into the mapped view
+    PCSTR Name; // points into the mapped view, null-terminated
+} PH_IMAGE_HOTSWAP_ENDPOINT, *PPH_IMAGE_HOTSWAP_ENDPOINT;
+
+typedef struct _PH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS
+{
+    PPH_MAPPED_IMAGE MappedImage;
+    PIMAGE_HOTSWAP_ENDPOINT_INFO_HEADER_V2 Header; // points into the mapped view
+
+    ULONG NumberOfEntries;
+    PPH_IMAGE_HOTSWAP_ENDPOINT Entries; // heap-allocated
+} PH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS, *PPH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS;
+
+PHLIBAPI
+NTSTATUS
+NTAPI
+PhGetMappedImageHotSwapEndpoints(
+    _In_ PPH_MAPPED_IMAGE MappedImage,
+    _Out_ PPH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS Endpoints
+    );
+
+PHLIBAPI
+VOID
+NTAPI
+PhFreeMappedImageHotSwapEndpoints(
+    _In_ PPH_MAPPED_IMAGE_HOTSWAP_ENDPOINTS Endpoints
+    );
+
 // ELF binary support
 
 NTSTATUS PhInitializeMappedWslImage(

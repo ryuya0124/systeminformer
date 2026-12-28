@@ -40,7 +40,7 @@ typedef struct _PH_SEARCHCONTROL_BUTTON
     ULONG ActiveImageIndex;
 } PH_SEARCHCONTROL_BUTTON, *PPH_SEARCHCONTROL_BUTTON;
 
-#define PH_SC_BUTTON_COUNT 4
+#define PH_SC_BUTTON_COUNT 5
 
 typedef struct _PH_SEARCHCONTROL_CONTEXT
 {
@@ -69,12 +69,12 @@ typedef struct _PH_SEARCHCONTROL_CONTEXT
     PCWSTR SearchButtonActiveResource;
     PCWSTR RegexButtonResource;
     PCWSTR CaseButtonResource;
-    PCWSTR FuzzyButtonResource;
 
     PH_SEARCHCONTROL_BUTTON SearchButton;
     PH_SEARCHCONTROL_BUTTON RegexButton;
     PH_SEARCHCONTROL_BUTTON CaseButton;
     PH_SEARCHCONTROL_BUTTON FuzzyButton;
+    PH_SEARCHCONTROL_BUTTON NegateButton;
 
     LONG ButtonWidth;
     LONG BorderSize;
@@ -82,6 +82,8 @@ typedef struct _PH_SEARCHCONTROL_CONTEXT
     LONG ImageHeight;
     WNDPROC DefaultWindowProc;
     HFONT WindowFont;
+    HFONT NegateFont;
+    LONG NegateGlyphOffsetY;
     HIMAGELIST ImageListHandle;
     PPH_STRING CueBannerText;
     HWND TooltipHandle;
@@ -156,16 +158,106 @@ VOID PhSearchControlInitializeColors(
     Context->WindowBorderOuterColor = PhThemeWindowBackground2Color;
     Context->WindowBorderInnerColor = PhSearchControlSelectColor(WindowBorderInnerThemeColor, WindowBorderInnerClassicColor);
     Context->WindowBackgroundColor = PhSearchControlSelectColor(PhThemeWindowBackgroundColor, GetSysColor(COLOR_WINDOW));
-    Context->FrameDefaultColor = PhSearchControlSelectColor(PhThemeWindowWindowFrameColor, GetSysColor(COLOR_WINDOWFRAME));
+    Context->FrameDefaultColor = PhSearchControlSelectColor(PhThemeWindowEditNormalBorderColor, GetSysColor(COLOR_WINDOWFRAME));
     Context->ButtonPushedColor = PhSearchControlSelectColor(ButtonPushedThemeColor, ButtonPushedClassicColor);
     Context->ButtonHotActiveColor = PhSearchControlSelectColor(ButtonHotActiveThemeColor, ButtonHotActiveClassicColor);
     Context->ButtonHotColor = PhSearchControlSelectColor(ButtonHotThemeColor, ButtonHotClassicColor);
     Context->ButtonErrorColor = PhSearchControlSelectColor(ButtonErrorThemeColor, ButtonErrorClassicColor);
     Context->ButtonActiveColor = PhSearchControlSelectColor(ButtonActiveThemeColor, ButtonActiveClassicColor);
-    Context->ButtonDefaultColor = PhSearchControlSelectColor(WindowBorderInnerThemeColor, GetSysColor(COLOR_WINDOW));
-    Context->FrameHotColor = PhSearchControlSelectColor(PhThemeWindowHighlight2Color, FrameHotClassicColor);
+    Context->ButtonDefaultColor = PhSearchControlSelectColor(PhThemeWindowEditColor, GetSysColor(COLOR_WINDOW));
+    Context->FrameHotColor = PhSearchControlSelectColor(PhThemeWindowEditHotBorderColor, FrameHotClassicColor);
     Context->CueBannerTextColor = PhSearchControlSelectColor(CueBannerTextThemeColor, GetSysColor(COLOR_GRAYTEXT));
-    Context->CueBannerBackgroundColor = PhSearchControlSelectColor(WindowBorderInnerThemeColor, GetSysColor(COLOR_WINDOW));
+    Context->CueBannerBackgroundColor = PhSearchControlSelectColor(PhThemeWindowEditColor, GetSysColor(COLOR_WINDOW));
+}
+
+/**
+ * Measures how far a centered text label must move vertically for its ink to be centered.
+ *
+ * \param Hdc A device context compatible with the search window.
+ * \param Font The font the label is drawn with.
+ * \param Text The label.
+ * \return The offset to add to the label rectangle, in pixels.
+ * \remarks The label is rendered and scanned rather than measured from font metrics, because
+ * GDI font linking can draw the glyph from a different font than the one selected.
+ */
+static LONG PhpSearchControlGlyphOffsetY(
+    _In_ HDC Hdc,
+    _In_ HFONT Font,
+    _In_ PCWSTR Text
+    )
+{
+    LONG offset = 0;
+    HDC memoryDc;
+    HBITMAP bitmap;
+    HBITMAP oldBitmap;
+    HFONT oldFont;
+    BITMAPINFO bitmapInfo;
+    PVOID bitsBuffer;
+    PULONG bits;
+    TEXTMETRIC textMetrics;
+    RECT rect;
+    LONG width;
+    LONG height;
+    LONG top = LONG_MAX;
+    LONG bottom = LONG_MIN;
+
+    if (!(memoryDc = CreateCompatibleDC(Hdc)))
+        return 0;
+
+    oldFont = SelectFont(memoryDc, Font);
+
+    if (!GetTextMetrics(memoryDc, &textMetrics))
+        goto CleanupExit;
+
+    width = textMetrics.tmMaxCharWidth * 2;
+    height = textMetrics.tmHeight * 2;
+
+    memset(&bitmapInfo, 0, sizeof(BITMAPINFO));
+    bitmapInfo.bmiHeader.biSize = sizeof(BITMAPINFOHEADER);
+    bitmapInfo.bmiHeader.biWidth = width;
+    bitmapInfo.bmiHeader.biHeight = -height;
+    bitmapInfo.bmiHeader.biPlanes = 1;
+    bitmapInfo.bmiHeader.biBitCount = 32;
+    bitmapInfo.bmiHeader.biCompression = BI_RGB;
+
+    if (!(bitmap = CreateDIBSection(memoryDc, &bitmapInfo, DIB_RGB_COLORS, &bitsBuffer, NULL, 0)))
+        goto CleanupExit;
+
+    bits = bitsBuffer;
+
+    oldBitmap = SelectBitmap(memoryDc, bitmap);
+    memset(bits, 0, (SIZE_T)width * height * sizeof(ULONG));
+    SetBkMode(memoryDc, TRANSPARENT);
+    SetTextColor(memoryDc, RGB(255, 255, 255));
+
+    SetRect(&rect, 0, 0, width, height);
+    DrawText(memoryDc, Text, -1, &rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOCLIP);
+    GdiFlush();
+
+    for (LONG y = 0; y < height; y++)
+    {
+        for (LONG x = 0; x < width; x++)
+        {
+            if (bits[y * width + x] & 0xffffff)
+            {
+                top = __min(top, y);
+                bottom = __max(bottom, y);
+                break;
+            }
+        }
+    }
+
+    if (top <= bottom)
+        offset = height / 2 - (top + bottom + 1) / 2;
+
+    SelectBitmap(memoryDc, oldBitmap);
+    DeleteBitmap(bitmap);
+
+CleanupExit:
+    SelectFont(memoryDc, oldFont);
+    DeleteDC(memoryDc);
+
+    return offset;
 }
 
 /**
@@ -186,6 +278,47 @@ VOID PhSearchControlInitializeFont(
     }
 
     Context->WindowFont = PhCreateCommonFont(10, FW_MEDIUM, WindowHandle, Context->WindowDpi);
+
+    if (Context->NegateFont)
+    {
+        DeleteFont(Context->NegateFont);
+        Context->NegateFont = NULL;
+    }
+
+    Context->NegateGlyphOffsetY = 0;
+
+    // The not-equal glyph is much narrower than the two-letter labels, so it gets a larger font
+    // sized to roughly the width of "Aa". DT_VCENTER centers the font's line box, and this glyph
+    // sits low in it, so also measure its ink to center it on the button like the icons.
+    {
+        LONG negateSize = 10;
+        HDC hdc;
+
+        if (hdc = GetDC(WindowHandle))
+        {
+            HFONT oldFont;
+            SIZE labelSize;
+            SIZE glyphSize;
+
+            oldFont = SelectFont(hdc, Context->WindowFont);
+
+            if (GetTextExtentPoint32(hdc, L"Aa", 2, &labelSize) &&
+                GetTextExtentPoint32(hdc, L"\x2260", 1, &glyphSize) &&
+                glyphSize.cx > 0)
+            {
+                negateSize = MulDiv(9, labelSize.cx, glyphSize.cx);
+                negateSize = __min(__max(negateSize, 10), 16);
+            }
+
+            Context->NegateFont = PhCreateCommonFont(negateSize, FW_MEDIUM, NULL, Context->WindowDpi);
+
+            if (Context->NegateFont)
+                Context->NegateGlyphOffsetY = PhpSearchControlGlyphOffsetY(hdc, Context->NegateFont, L"\x2260");
+
+            SelectFont(hdc, oldFont);
+            ReleaseDC(WindowHandle, hdc);
+        }
+    }
 }
 
 /**
@@ -203,10 +336,11 @@ VOID PhSearchControlInitializeTheme(
 
     borderSize = PhGetSystemMetrics(SM_CXBORDER, Context->WindowDpi);
 
-    Context->CaseButton.Index = 0;
-    Context->FuzzyButton.Index = 1;
-    Context->RegexButton.Index = 2;
-    Context->SearchButton.Index = 3;
+    Context->NegateButton.Index = 0;
+    Context->CaseButton.Index = 1;
+    Context->FuzzyButton.Index = 2;
+    Context->RegexButton.Index = 3;
+    Context->SearchButton.Index = 4;
 
     Context->ButtonWidth = PhScaleToDisplay(20, Context->WindowDpi);
     Context->BorderSize = borderSize;
@@ -262,7 +396,7 @@ VOID PhSearchControlInitializeImages(
             );
     }
 
-    PhImageListSetImageCount(Context->ImageListHandle, 5);
+    PhImageListSetImageCount(Context->ImageListHandle, 4);
 
     // Search Button
     Context->SearchButton.ImageIndex = ULONG_MAX;
@@ -308,19 +442,11 @@ VOID PhSearchControlInitializeImages(
         DeleteBitmap(bitmap);
     }
 
+    // The fuzzy and exclude buttons draw text labels instead of images.
     Context->FuzzyButton.ImageIndex = ULONG_MAX;
     Context->FuzzyButton.ActiveImageIndex = ULONG_MAX;
-
-    if (Context->FuzzyButtonResource)
-    {
-        bitmap = PhLoadImageFormatFromResource(Context->ImageBaseAddress, Context->FuzzyButtonResource, L"PNG", PH_IMAGE_FORMAT_TYPE_PNG, Context->ImageWidth, Context->ImageHeight);
-        if (bitmap)
-        {
-            Context->FuzzyButton.ImageIndex = 4;
-            PhImageListReplace(Context->ImageListHandle, 4, bitmap, NULL);
-            DeleteBitmap(bitmap);
-        }
-    }
+    Context->NegateButton.ImageIndex = ULONG_MAX;
+    Context->NegateButton.ActiveImageIndex = ULONG_MAX;
 }
 
 /**
@@ -366,6 +492,9 @@ VOID PhSearchControlCreateTooltip(
     )
 {
     TOOLINFO toolInfo;
+
+    if (GetCapture() == ParentWindow)
+        return;
 
     MapWindowRect(HWND_DESKTOP, ParentWindow, TooltipRect);
     PhInflateRect(TooltipRect, -1, -1);
@@ -460,7 +589,12 @@ COLORREF PhSearchControlFrameColor(
     )
 {
     if (GetFocus() == WindowHandle)
+    {
+        if (PhEnableThemeSupport)
+            return Context->FrameHotColor;
+
         return PhThemeWindowHighlightColor;
+    }
 
     if (Context->Hot)
         return Context->FrameHotColor;
@@ -556,16 +690,32 @@ VOID PhSearchControlPaintButton(
 
     if (imageIndex == ULONG_MAX)
     {
+        PCWSTR buttonText = NULL;
+
         if (Button == &Context->FuzzyButton)
+            buttonText = L"Fz";
+        else if (Button == &Context->NegateButton)
+            buttonText = L"\x2260";
+
+        if (buttonText)
         {
             HFONT oldFont;
+            HFONT buttonFont = Context->WindowFont;
             COLORREF textColor = PhEnableThemeSupport ? RGB(222, 222, 222) : GetSysColor(COLOR_BTNTEXT);
 
-            oldFont = SelectFont(Hdc, Context->WindowFont);
+            if (Button == &Context->NegateButton && Context->NegateFont)
+                buttonFont = Context->NegateFont;
+
+            oldFont = SelectFont(Hdc, buttonFont);
             SetBkMode(Hdc, TRANSPARENT);
             SetTextColor(Hdc, textColor);
-            PhOffsetRect(&buttonRect, 0, -PhScaleToDisplay(1, Context->WindowDpi));
-            DrawText(Hdc, L"Fz", -1, &buttonRect, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOCLIP);
+
+            if (buttonFont == Context->NegateFont)
+                PhOffsetRect(&buttonRect, 0, Context->NegateGlyphOffsetY);
+            else
+                PhOffsetRect(&buttonRect, 0, -PhScaleToDisplay(1, Context->WindowDpi));
+
+            DrawText(Hdc, buttonText, -1, &buttonRect, DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOCLIP);
             SelectFont(Hdc, oldFont);
         }
 
@@ -600,6 +750,7 @@ VOID PhSearchControlPaintButtons(
     PhSearchControlPaintButton(Context, &Context->RegexButton, Hdc, WindowRect);
     PhSearchControlPaintButton(Context, &Context->CaseButton, Hdc, WindowRect);
     PhSearchControlPaintButton(Context, &Context->FuzzyButton, Hdc, WindowRect);
+    PhSearchControlPaintButton(Context, &Context->NegateButton, Hdc, WindowRect);
 }
 
 /**
@@ -687,6 +838,7 @@ VOID PhpSearchSyncMatchFlags(
     Context->Match.CaseActive = !!Context->CaseButton.Active;
     Context->Match.RegexActive = !!Context->RegexButton.Active;
     Context->Match.FuzzyActive = !!Context->FuzzyButton.Active;
+    Context->Match.NegateActive = !!Context->NegateButton.Active;
 }
 
 /**
@@ -786,7 +938,7 @@ BOOLEAN PhSearchUpdateText(
 
     PhDereferenceObject(searchboxTextString);
 
-    //PhSearchUpdateRegex(WindowHandle, Context);
+    PhpSearchUpdateRegex(WindowHandle, Context);
 
     if (!Context->Callback)
         return TRUE;
@@ -862,8 +1014,8 @@ BOOLEAN PhSearchControlHandleNonClientPaint(
     HDC bufferDc;
     HRGN updateRegion;
     ULONG flags;
-    HPAINTBUFFER bufferedPaint;
-    BP_PAINTPARAMS bufferParams;
+    PH_BUFFERED_PAINT bufferedPaint;
+    PH_PAINTPARAMS bufferParams;
 
     if (!PhGetWindowRect(WindowHandle, &windowRect))
         return FALSE;
@@ -901,27 +1053,28 @@ BOOLEAN PhSearchControlHandleNonClientPaint(
 
         PhSearchControlExcludeClient(Context, WindowHandle, hdc, &windowRect);
 
-        memset(&bufferParams, 0, sizeof(BP_PAINTPARAMS));
-        bufferParams.cbSize = sizeof(BP_PAINTPARAMS);
-        bufferParams.dwFlags = BPPF_NONCLIENT;
+        memset(&bufferParams, 0, sizeof(PH_PAINTPARAMS));
+        bufferParams.Size = sizeof(PH_PAINTPARAMS);
+        bufferParams.Flags = BPPF_NONCLIENT;
 
-        if (bufferedPaint = BeginBufferedPaint(
+        if (PhBeginBufferedPaint(
             hdc,
             &bufferRect,
-            BPBF_COMPATIBLEBITMAP,
+            PHBF_COMPATIBLEBITMAP,
             &bufferParams,
+            &bufferedPaint,
             &bufferDc
             ))
         {
             PhSearchControlPaintNonClient(Context, WindowHandle, bufferDc, &windowRect, &bufferRect);
-            EndBufferedPaint(bufferedPaint, TRUE);
+            PhEndBufferedPaint(&bufferedPaint, TRUE);
         }
         else
         {
             PhSearchControlPaintNonClient(Context, WindowHandle, hdc, &windowRect, &bufferRect);
         }
 
-        ReleaseDC(WindowHandle, hdc);
+        PhReleaseDC(WindowHandle, hdc);
         return TRUE;
     }
 
@@ -991,6 +1144,7 @@ BOOLEAN PhSearchControlHandleClientPaint(
     HDC bufferDc;
     LONG width;
     LONG height;
+    PH_PAINTPARAMS paintParams;
 
     if (PhIsNullOrEmptyString(Context->CueBannerText) ||
         Context->WindowFocus ||
@@ -1010,11 +1164,15 @@ BOOLEAN PhSearchControlHandleClientPaint(
 
     if (hdc = BeginPaint(WindowHandle, &ps))
     {
+        memset(&paintParams, 0, sizeof(paintParams));
+        paintParams.Size = sizeof(paintParams);
+        paintParams.Flags = BPPF_NOCLIP | (ps.fErase ? BPPF_ERASE : 0);
+
         if (PhBeginBufferedPaint(
             hdc,
             &clientRect,
             PHBF_COMPATIBLEBITMAP,
-            NULL,
+            &paintParams,
             &bufferedPaint,
             &bufferDc
             ))
@@ -1069,6 +1227,12 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             {
                 DeleteFont(context->WindowFont);
                 context->WindowFont = NULL;
+            }
+
+            if (context->NegateFont)
+            {
+                DeleteFont(context->NegateFont);
+                context->NegateFont = NULL;
             }
 
             if (context->ImageListHandle)
@@ -1156,6 +1320,10 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             PhSearchControlButtonRect(context, &context->FuzzyButton, &windowRect, &buttonRect);
             if (PhPtInRect(&buttonRect, &windowPoint))
                 return HTBORDER;
+
+            PhSearchControlButtonRect(context, &context->NegateButton, &windowRect, &buttonRect);
+            if (PhPtInRect(&buttonRect, &windowPoint))
+                return HTBORDER;
         }
         break;
     case WM_NCLBUTTONDOWN:
@@ -1191,7 +1359,15 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             PhSearchControlButtonRect(context, &context->FuzzyButton, &windowRect, &buttonRect);
             context->FuzzyButton.Pushed = PhPtInRect(&buttonRect, &windowPoint);
 
+            PhSearchControlButtonRect(context, &context->NegateButton, &windowRect, &buttonRect);
+            context->NegateButton.Pushed = PhPtInRect(&buttonRect, &windowPoint);
+
             SetCapture(WindowHandle);
+
+            // Keep the subclassed tooltip from reopening during the press.
+            if (context->TooltipHandle)
+                SendMessage(context->TooltipHandle, TTM_ACTIVATE, FALSE, 0);
+
             RedrawWindow(WindowHandle, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
         }
         break;
@@ -1235,7 +1411,7 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             {
                 context->CaseButton.Active = !context->CaseButton.Active;
                 PhSetIntegerSetting(context->CaseSetting, context->CaseButton.Active);
-                PhSearchUpdateText(WindowHandle, context, FALSE);
+                PhSearchUpdateText(WindowHandle, context, TRUE);
             }
 
             PhSearchControlButtonRect(context, &context->FuzzyButton, &windowRect, &buttonRect);
@@ -1251,12 +1427,20 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
                 PhSearchUpdateText(WindowHandle, context, TRUE);
             }
 
+            PhSearchControlButtonRect(context, &context->NegateButton, &windowRect, &buttonRect);
+            if (PhPtInRect(&buttonRect, &windowPoint))
+            {
+                context->NegateButton.Active = !context->NegateButton.Active;
+                PhSearchUpdateText(WindowHandle, context, TRUE);
+            }
+
             if (GetCapture() == WindowHandle)
             {
                 context->SearchButton.Pushed = FALSE;
                 context->RegexButton.Pushed = FALSE;
                 context->CaseButton.Pushed = FALSE;
                 context->FuzzyButton.Pushed = FALSE;
+                context->NegateButton.Pushed = FALSE;
                 ReleaseCapture();
             }
 
@@ -1271,6 +1455,10 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             context->RegexButton.Pushed = FALSE;
             context->CaseButton.Pushed = FALSE;
             context->FuzzyButton.Pushed = FALSE;
+            context->NegateButton.Pushed = FALSE;
+
+            if (context->TooltipHandle)
+                SendMessage(context->TooltipHandle, TTM_ACTIVATE, TRUE, 0);
 
             RedrawWindow(WindowHandle, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
         }
@@ -1330,7 +1518,7 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
                         {
                             PPH_STRING selectedText = PH_AUTO(PhSubstring(text, selStart, selEnd - selStart));
                             PPH_STRING startText = PH_AUTO(PhSubstring(text, 0, selStart));
-                            PPH_STRING endText = PH_AUTO(PhSubstring(text, selEnd, text->Length / sizeof(WCHAR)));
+                            PPH_STRING endText = PH_AUTO(PhSubstring(text, selEnd, text->Length / sizeof(WCHAR) - selEnd));
                             PPH_STRING newText = PH_AUTO(PhConcatStringRef2(&startText->sr, &endText->sr));
                             PhSetClipboardString(WindowHandle, &selectedText->sr);
                             PhSetWindowText(WindowHandle, newText->Buffer);
@@ -1347,7 +1535,7 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
                         {
                             PPH_STRING clipText = PH_AUTO(PhGetClipboardString(WindowHandle));
                             PPH_STRING startText = PH_AUTO(PhSubstring(text, 0, selStart));
-                            PPH_STRING endText = PH_AUTO(PhSubstring(text, selEnd, text->Length / sizeof(WCHAR)));
+                            PPH_STRING endText = PH_AUTO(PhSubstring(text, selEnd, text->Length / sizeof(WCHAR) - selEnd));
                             PPH_STRING newText = PH_AUTO(PhConcatStringRef3(&startText->sr, &clipText->sr, &endText->sr));
                             PhSetWindowText(WindowHandle, newText->Buffer);
                             PhSearchUpdateText(WindowHandle, context, FALSE);
@@ -1356,7 +1544,7 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
                     case 5:
                         {
                             PPH_STRING startText = PH_AUTO(PhSubstring(text, 0, selStart));
-                            PPH_STRING endText = PH_AUTO(PhSubstring(text, selEnd, text->Length / sizeof(WCHAR)));
+                            PPH_STRING endText = PH_AUTO(PhSubstring(text, selEnd, text->Length / sizeof(WCHAR) - selEnd));
                             PPH_STRING newText = PH_AUTO(PhConcatStringRef2(&startText->sr, &endText->sr));
                             PhSetWindowText(WindowHandle, newText->Buffer);
                             PhSearchUpdateText(WindowHandle, context, FALSE);
@@ -1397,7 +1585,7 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             context->PreviousFocusWindowHandle = (HWND)wParam;
 
             //RedrawWindow(WindowHandle, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
-            InvalidateRect(WindowHandle, NULL, FALSE);
+            PhInvalidateRect(WindowHandle, NULL, FALSE);
         }
         break;
     case WM_KILLFOCUS:
@@ -1433,6 +1621,7 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             BOOLEAN oldRegexHot;
             BOOLEAN oldCaseHot;
             BOOLEAN oldFuzzyHot;
+            BOOLEAN oldNegateHot;
 
             if (!PhGetMessagePos(&windowPoint))
                 break;
@@ -1444,6 +1633,7 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             oldRegexHot = !!context->RegexButton.Hot;
             oldCaseHot = !!context->CaseButton.Hot;
             oldFuzzyHot = !!context->FuzzyButton.Hot;
+            oldNegateHot = !!context->NegateButton.Hot;
 
             context->Hot = PhPtInRect(&windowRect, &windowPoint);
 
@@ -1476,6 +1666,15 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
                 PhSearchControlCreateTooltip(context, WindowHandle, &buttonRect, L"Fuzzy Match");
             }
 
+            PhSearchControlButtonRect(context, &context->NegateButton, &windowRect, &buttonRect);
+            wasHot = !!context->NegateButton.Hot;
+            context->NegateButton.Hot = PhPtInRect(&buttonRect, &windowPoint);
+
+            if (context->NegateButton.Hot && !wasHot)
+            {
+                PhSearchControlCreateTooltip(context, WindowHandle, &buttonRect, L"Exclude Matches");
+            }
+
             PhSearchControlButtonRect(context, &context->SearchButton, &windowRect, &buttonRect);
             wasHot = !!context->SearchButton.Hot;
             context->SearchButton.Hot = PhPtInRect(&buttonRect, &windowPoint);
@@ -1506,7 +1705,8 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
                 oldSearchHot != !!context->SearchButton.Hot ||
                 oldRegexHot != !!context->RegexButton.Hot ||
                 oldCaseHot != !!context->CaseButton.Hot ||
-                oldFuzzyHot != !!context->FuzzyButton.Hot)
+                oldFuzzyHot != !!context->FuzzyButton.Hot ||
+                oldNegateHot != !!context->NegateButton.Hot)
             {
                 RedrawWindow(WindowHandle, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
             }
@@ -1549,6 +1749,9 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             PhSearchControlButtonRect(context, &context->FuzzyButton, &windowRect, &buttonRect);
             context->FuzzyButton.Hot = PhPtInRect(&buttonRect, &windowPoint);
 
+            PhSearchControlButtonRect(context, &context->NegateButton, &windowRect, &buttonRect);
+            context->NegateButton.Hot = PhPtInRect(&buttonRect, &windowPoint);
+
             if (context->TooltipHandle)
                 SendMessage(context->TooltipHandle, TTM_POP, 0, 0);
 
@@ -1576,14 +1779,17 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
                 if (textLength > 0 && textStart == textEnd)
                 {
                     ULONG textBufferLength;
+                    ULONG textBufferSize;
                     PWSTR textBuffer;
 
-                    if ((ULONG64)textLength >= ((ULONG64)ULONG_MAX / sizeof(WCHAR)))
+                    if (!NT_SUCCESS(RtlULongAdd((ULONG)textLength, 1, &textBufferLength)))
+                        break;
+                    if (!NT_SUCCESS(RtlULongMult(textBufferLength, sizeof(WCHAR), &textBufferSize)))
                         break;
 
-                    textBuffer = PhAllocate((textLength + 1) * sizeof(WCHAR));
+                    textBuffer = PhAllocate(textBufferSize);
 
-                    if (!NT_SUCCESS(PhGetWindowTextToBuffer(WindowHandle, 0, textBuffer, (ULONG)textLength + 1, &textBufferLength)))
+                    if (!NT_SUCCESS(PhGetWindowTextToBuffer(WindowHandle, 0, textBuffer, textBufferLength, &textBufferLength)))
                     {
                         PhFree(textBuffer);
                         break;
@@ -1652,7 +1858,7 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
             PhMoveReference(&context->CueBannerText, PhCreateString(text));
 
             //RedrawWindow(WindowHandle, NULL, NULL, RDW_FRAME | RDW_INVALIDATE);
-            InvalidateRect(WindowHandle, NULL, FALSE);
+            PhInvalidateRect(WindowHandle, NULL, FALSE);
         }
         return TRUE;
     }
@@ -1673,7 +1879,6 @@ LRESULT CALLBACK PhSearchWndSubclassProc(
  * \param SearchButtonActiveResource The resource name for the active search button image.
  * \param RegexButtonResource The resource name for the regular expression button image.
  * \param CaseButtonResource The resource name for the case-sensitive button image.
- * \param FuzzyButtonResource An optional resource name for the fuzzy search button image.
  * \param RegexSetting The setting name for the regular expression state.
  * \param CaseSetting The setting name for the case-sensitive state.
  * \param FuzzySetting The setting name for the fuzzy search state.
@@ -1689,7 +1894,6 @@ VOID PhCreateSearchControlEx(
     _In_ PCWSTR SearchButtonActiveResource,
     _In_ PCWSTR RegexButtonResource,
     _In_ PCWSTR CaseButtonResource,
-    _In_opt_ PCWSTR FuzzyButtonResource,
     _In_ PCWSTR RegexSetting,
     _In_ PCWSTR CaseSetting,
     _In_ PCWSTR FuzzySetting,
@@ -1713,7 +1917,6 @@ VOID PhCreateSearchControlEx(
     context->SearchButtonActiveResource = SearchButtonActiveResource;
     context->RegexButtonResource = RegexButtonResource;
     context->CaseButtonResource = CaseButtonResource;
-    context->FuzzyButtonResource = FuzzyButtonResource;
 
     context->Callback = Callback;
     context->CallbackContext = Context;
@@ -1722,8 +1925,9 @@ VOID PhCreateSearchControlEx(
     context->CaseButton.Active = !!PhGetIntegerSetting(context->CaseSetting);
     context->FuzzyButton.Active = !!PhGetIntegerSetting(context->FuzzySetting);
 
-    if (context->FuzzyButton.Active)
-        context->RegexButton.Active = FALSE;
+    // The fuzzy setting is shared by every search control; this control's own regex setting wins.
+    if (context->RegexButton.Active)
+        context->FuzzyButton.Active = FALSE;
 
     // Subclass the Edit control window procedure.
     context->DefaultWindowProc = PhGetWindowProcedure(SearchWindowHandle);
@@ -1826,6 +2030,23 @@ BOOLEAN PhSearchControlMatchLongHintZ(
     PhInitializeStringRefLongHint(&text, Text);
 
     return PhSearchControlMatch(MatchHandle, &text);
+}
+
+/**
+ * Applies the search control's exclude (negate) setting to the combined result for one item.
+ *
+ * \param MatchHandle A handle used for matching, provided by the search callback.
+ * \param Matched TRUE if any of the item's fields matched the search criteria.
+ * \return TRUE if the item should be shown, otherwise FALSE.
+ * \remarks Filters call this once per item, after combining every field match, never per field.
+ * A MatchHandle of 0 means there is no filter and every item is shown.
+ */
+BOOLEAN PhSearchControlMatchResult(
+    _In_ ULONG_PTR MatchHandle,
+    _In_ BOOLEAN Matched
+    )
+{
+    return PhSearchMatchResult(MatchHandle, Matched);
 }
 
 /**

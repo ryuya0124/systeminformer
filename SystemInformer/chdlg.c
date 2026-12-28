@@ -281,7 +281,7 @@ INT_PTR CALLBACK PhChoiceDlgProc(
 
             context->ComboBoxHandle = comboBoxHandle;
             ShowWindow(context->ComboBoxHandle, SW_SHOW);
-            UpdateWindow(context->ComboBoxHandle);
+            PhUpdateWindow(context->ComboBoxHandle);
 
             PhpChoiceDialogInitializeBrushes(context);
 

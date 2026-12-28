@@ -104,6 +104,9 @@
         <ResourceCompile>
             <AdditionalIncludeDirectories>$(SystemInformerRoot)kphlib\include;$(SystemInformerRoot)kphlib\bin\$(Configuration)$(PlatformArchitecture);$(SystemInformerRoot)phnt\include;$(SystemInformerRoot)phlib\include;include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
         </ResourceCompile>
+        <PostBuildEvent>
+            <Command>"$(SolutionDir)build\build_zsign.cmd" "$(OutDir)$(TargetName)$(TargetExt)"</Command>
+        </PostBuildEvent>
         <Manifest>
             <AdditionalManifestFiles>peview.manifest</AdditionalManifestFiles>
         </Manifest>
@@ -121,6 +124,9 @@
         <ResourceCompile>
             <AdditionalIncludeDirectories>$(SystemInformerRoot)kphlib\include;$(SystemInformerRoot)kphlib\bin\$(Configuration)$(PlatformArchitecture);$(SystemInformerRoot)phnt\include;$(SystemInformerRoot)phlib\include;include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
         </ResourceCompile>
+        <PostBuildEvent>
+            <Command>"$(SolutionDir)build\build_zsign.cmd" "$(OutDir)$(TargetName)$(TargetExt)"</Command>
+        </PostBuildEvent>
         <Manifest>
             <AdditionalManifestFiles>peview.manifest</AdditionalManifestFiles>
         </Manifest>
@@ -138,6 +144,9 @@
         <ResourceCompile>
             <AdditionalIncludeDirectories>$(SystemInformerRoot)kphlib\include;$(SystemInformerRoot)kphlib\bin\$(Configuration)$(PlatformArchitecture);$(SystemInformerRoot)phnt\include;$(SystemInformerRoot)phlib\include;include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
         </ResourceCompile>
+        <PostBuildEvent>
+            <Command>"$(SolutionDir)build\build_zsign.cmd" "$(OutDir)$(TargetName)$(TargetExt)"</Command>
+        </PostBuildEvent>
         <Manifest>
             <AdditionalManifestFiles>peview.manifest</AdditionalManifestFiles>
         </Manifest>
@@ -155,6 +164,9 @@
         <ResourceCompile>
             <AdditionalIncludeDirectories>$(SystemInformerRoot)kphlib\include;$(SystemInformerRoot)kphlib\bin\$(Configuration)$(PlatformArchitecture);$(SystemInformerRoot)phnt\include;$(SystemInformerRoot)phlib\include;include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
         </ResourceCompile>
+        <PostBuildEvent>
+            <Command>"$(SolutionDir)build\build_zsign.cmd" "$(OutDir)$(TargetName)$(TargetExt)"</Command>
+        </PostBuildEvent>
         <Manifest>
             <AdditionalManifestFiles>peview.manifest</AdditionalManifestFiles>
         </Manifest>
@@ -172,6 +184,9 @@
         <ResourceCompile>
             <AdditionalIncludeDirectories>$(SystemInformerRoot)kphlib\include;$(SystemInformerRoot)kphlib\bin\$(Configuration)$(PlatformArchitecture);$(SystemInformerRoot)phnt\include;$(SystemInformerRoot)phlib\include;include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
         </ResourceCompile>
+        <PostBuildEvent>
+            <Command>"$(SolutionDir)build\build_zsign.cmd" "$(OutDir)$(TargetName)$(TargetExt)"</Command>
+        </PostBuildEvent>
         <Manifest>
             <AdditionalManifestFiles>peview.manifest</AdditionalManifestFiles>
         </Manifest>
@@ -189,6 +204,9 @@
         <ResourceCompile>
             <AdditionalIncludeDirectories>$(SystemInformerRoot)kphlib\include;$(SystemInformerRoot)kphlib\bin\$(Configuration)$(PlatformArchitecture);$(SystemInformerRoot)phnt\include;$(SystemInformerRoot)phlib\include;include;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
         </ResourceCompile>
+        <PostBuildEvent>
+            <Command>"$(SolutionDir)build\build_zsign.cmd" "$(OutDir)$(TargetName)$(TargetExt)"</Command>
+        </PostBuildEvent>
         <Manifest>
             <AdditionalManifestFiles>peview.manifest</AdditionalManifestFiles>
         </Manifest>
@@ -217,6 +235,8 @@
         <ClCompile Include="layout.c" />
         <ClCompile Include="pedynrelocprp.c" />
         <ClCompile Include="peheaderprp.c" />
+        <ClCompile Include="pehotpatchprp.c" />
+        <ClCompile Include="pehotswapprp.c" />
         <ClCompile Include="pemuiprp.c" />
         <ClCompile Include="peprpwnd.c" />
         <ClCompile Include="options.c" />

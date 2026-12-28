@@ -56,9 +56,15 @@ typedef enum _AT_CONNECT_ANSWER
     AtConnectAnswerDeny,
 } AT_CONNECT_ANSWER;
 
-C_ASSERT(sizeof(AT_CONNECT_ANSWER) == sizeof(LONG));
+typedef struct _AT_HELD_CONNECT_ANSWER
+{
+    ULONG LauncherProcessId;
+    LARGE_INTEGER LauncherStartTime;
+    AT_CONNECT_ANSWER Answer;
+} AT_HELD_CONNECT_ANSWER, *PAT_HELD_CONNECT_ANSWER;
 
-static LONG AtpConnectAnswer = AtConnectAnswerAsk;
+static PH_QUEUED_LOCK AtpConnectAnswerLock = PH_QUEUED_LOCK_INIT;
+static PH_ARRAY AtpConnectAnswers = { 0 };
 
 VOID AtConsentInitialize(
     VOID
@@ -72,6 +78,9 @@ VOID AtConsentUninitialize(
     )
 {
     PhDeleteWorkQueue(&AtpConsentWorkQueue);
+
+    if (AtpConnectAnswers.Items)
+        PhDeleteArray(&AtpConnectAnswers);
 }
 
 VOID AtpCreateSessionPolicyControls(
@@ -97,7 +106,7 @@ VOID AtpCenterWindowOnUserMonitor(
     {
         POINT cursor;
 
-        if (GetCursorPos(&cursor))
+        if (PhGetCursorPos(&cursor))
             monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
     }
 
@@ -241,6 +250,87 @@ BOOLEAN AtpLauncherContradictsStdio(
         Connection->StdioOrigin == AtStdioResolved &&
         !!Connection->LauncherProcessId &&
         !AtpLauncherMatchesStdio(Connection);
+}
+
+// The launcher was found alive with the start time simcp reported, and it holds the broker's
+// standard handles. Only such a launcher can be matched by a held connect answer.
+BOOLEAN AtpIsLauncherVerified(
+    _In_ PAT_CONNECTION Connection
+    )
+{
+    return Connection->LauncherStartTime.QuadPart != 0 && AtpLauncherMatchesStdio(Connection);
+}
+
+// The answer held for this connection's launcher. Must be called with the lock held.
+PAT_HELD_CONNECT_ANSWER AtpFindHeldConnectAnswer(
+    _In_ PAT_CONNECTION Connection
+    )
+{
+    SIZE_T i;
+
+    if (!AtpConnectAnswers.Items)
+        return NULL;
+
+    for (i = 0; i < AtpConnectAnswers.Count; i++)
+    {
+        PAT_HELD_CONNECT_ANSWER held = PhItemArray(&AtpConnectAnswers, i);
+
+        if (held->LauncherProcessId == Connection->LauncherProcessId &&
+            held->LauncherStartTime.QuadPart == Connection->LauncherStartTime.QuadPart)
+        {
+            return held;
+        }
+    }
+
+    return NULL;
+}
+
+AT_CONNECT_ANSWER AtpGetHeldConnectAnswer(
+    _In_ PAT_CONNECTION Connection
+    )
+{
+    AT_CONNECT_ANSWER answer = AtConnectAnswerAsk;
+    PAT_HELD_CONNECT_ANSWER held;
+
+    if (!AtpIsLauncherVerified(Connection))
+        return AtConnectAnswerAsk;
+
+    PhAcquireQueuedLockShared(&AtpConnectAnswerLock);
+
+    if (held = AtpFindHeldConnectAnswer(Connection))
+        answer = held->Answer;
+
+    PhReleaseQueuedLockShared(&AtpConnectAnswerLock);
+
+    return answer;
+}
+
+VOID AtpHoldConnectAnswer(
+    _In_ PAT_CONNECTION Connection,
+    _In_ BOOLEAN Allowed
+    )
+{
+    AT_HELD_CONNECT_ANSWER entry;
+    PAT_HELD_CONNECT_ANSWER held;
+
+    // The prompt offers the checkbox only for a verified launcher.
+    assert(AtpIsLauncherVerified(Connection));
+
+    entry.LauncherProcessId = Connection->LauncherProcessId;
+    entry.LauncherStartTime = Connection->LauncherStartTime;
+    entry.Answer = Allowed ? AtConnectAnswerAllow : AtConnectAnswerDeny;
+
+    PhAcquireQueuedLockExclusive(&AtpConnectAnswerLock);
+
+    if (!AtpConnectAnswers.Items)
+        PhInitializeArray(&AtpConnectAnswers, sizeof(AT_HELD_CONNECT_ANSWER), 4);
+
+    if (held = AtpFindHeldConnectAnswer(Connection))
+        *held = entry;
+    else
+        PhAddItemArray(&AtpConnectAnswers, &entry);
+
+    PhReleaseQueuedLockExclusive(&AtpConnectAnswerLock);
 }
 
 PPH_STRING AtpFormatRequester(
@@ -663,13 +753,13 @@ BOOL CALLBACK AtpFindLeftmostButton(
     RECT rect;
 
     // TDN_CREATED arrives before the dialog is shown, so test the style bit, not IsWindowVisible.
-    if ((GetWindowLongPtr(WindowHandle, GWL_STYLE) & WS_VISIBLE) &&
+    if ((PhGetWindowStyle(WindowHandle) & WS_VISIBLE) &&
         GetClassName(WindowHandle, className, RTL_NUMBER_OF(className)) &&
         PhEqualStringZ(className, L"Button", TRUE) &&
-        (GetWindowLongPtr(WindowHandle, GWL_STYLE) & BS_TYPEMASK) <= BS_DEFPUSHBUTTON)
+        (PhGetWindowStyle(WindowHandle) & BS_TYPEMASK) <= BS_DEFPUSHBUTTON)
     {
-        GetWindowRect(WindowHandle, &rect);
-        MapWindowPoints(NULL, row->DialogHandle, (PPOINT)&rect, 2);
+        PhGetWindowRect(WindowHandle, &rect);
+        PhScreenToClientRect(row->DialogHandle, &rect);
 
         if (!row->ButtonHandle || rect.left < row->Rect.left)
         {
@@ -750,7 +840,7 @@ VOID AtpCreateSessionPolicyControls(
 
     if (oldFont)
         SelectObject(hdc, oldFont);
-    ReleaseDC(DialogHandle, hdc);
+    PhReleaseDC(DialogHandle, hdc);
 
     comboWidth = min(comboWidth, available - labelWidth - gap);
 
@@ -826,6 +916,7 @@ VOID AtpCompleteConnectionRequest(
     )
 {
     PAT_CONNECTION connection = Request->Connection;
+    BOOLEAN held = FALSE;
     PCWSTR reason;
 
     // The connection went away before anyone answered: nothing to record.
@@ -835,16 +926,19 @@ VOID AtpCompleteConnectionRequest(
     // TimedOut is published by the waiter before the Abandoned store the check above acquires, so
     // it is only reliable here; the worker may have computed HoldRequested against a stale FALSE.
     if (Request->HoldRequested && !Request->TimedOut)
-        WriteRelease(&AtpConnectAnswer, Request->Allowed ? AtConnectAnswerAllow : AtConnectAnswerDeny);
+    {
+        AtpHoldConnectAnswer(connection, Request->Allowed);
+        held = TRUE;
+    }
 
     if (Request->Allowed)
     {
         WriteRelease((PLONG)&connection->Approval, AtApprovalAllowed);
 
         if (Request->AnsweredByHold)
-            reason = L"allowed by the answer held for this session";
-        else if (Request->HoldRequested)
-            reason = L"allowed by the user, and held for every connection this session";
+            reason = L"allowed by the answer held for this launcher";
+        else if (held)
+            reason = L"allowed by the user, and held for this launcher's connections";
         else
             reason = L"allowed by the user";
 
@@ -859,9 +953,9 @@ VOID AtpCompleteConnectionRequest(
     else if (Request->TimedOut)
         reason = L"denied (no answer in time)";
     else if (Request->AnsweredByHold)
-        reason = L"denied by the answer held for this session";
-    else if (Request->HoldRequested)
-        reason = L"denied by the user, and held for every connection this session";
+        reason = L"denied by the answer held for this launcher";
+    else if (held)
+        reason = L"denied by the user, and held for this launcher's connections";
     else
         reason = L"denied by the user";
 
@@ -889,14 +983,14 @@ NTSTATUS NTAPI AtpConsentDialogWorker(
     TASKDIALOG_BUTTON buttons[2];
     ULONG button = IDNO;
     BOOLEAN holdAnswer = FALSE;
-    LONG held = AtConnectAnswerAsk;
+    AT_CONNECT_ANSWER held = AtConnectAnswerAsk;
 
     // Only the connection prompt offers the checkbox: nothing else publishes the answer, and the
     // controls AtpCreateSessionPolicyControls hand-places would sit on top of it.
     NT_ASSERT(!request->OfferHoldAnswer || (request->ConnectionRequest && !request->OfferPolicies));
 
     if (request->OfferHoldAnswer)
-        held = ReadAcquire(&AtpConnectAnswer);
+        held = AtpGetHeldConnectAnswer(request->Connection);
 
     // Prompts are shown one at a time, so a burst of connections queues up behind the first. An
     // answer the user chose to hold while this one waited answers it too, instead of asking again.
@@ -937,8 +1031,11 @@ NTSTATUS NTAPI AtpConsentDialogWorker(
         config.lpCallbackData = (LONG_PTR)request;
         config.cxWidth = 250;
 
+        // The checkbox shares the button row with Approve and Deny, which at cxWidth 250 leaves
+        // its label about 250 px at 100% scaling (Segoe UI 9pt). Keep the label within that so it
+        // stays on one line.
         if (request->OfferHoldAnswer)
-            config.pszVerificationText = PhTranslate(L"Use this answer for all connections until restart");
+            config.pszVerificationText = PhTranslate(L"Don't ask again for this agent's session");
 
         buttons[0].nButtonID = IDYES;
         buttons[0].pszButtonText = request->AcceptText ? request->AcceptText : L"Approve";
@@ -1136,6 +1233,7 @@ AT_CONSENT_RESULT AtpAskUser(
 BOOLEAN AtpConfirmSessionPolicy(
     _In_ PAT_TOOL_CALL Call,
     _In_ PCAT_ACTION_INFO Action,
+    _In_opt_ PAT_TARGET Target,
     _In_ AT_SESSION_POLICY Policy
     )
 {
@@ -1145,6 +1243,7 @@ BOOLEAN AtpConfirmSessionPolicy(
     AT_SESSION_POLICY policy;
     AT_CONSENT_RESULT result;
     PPH_STRING content;
+    PPH_STRING target = NULL;
     PCWSTR scope;
 
     PhInitializeStringRef(
@@ -1171,11 +1270,18 @@ BOOLEAN AtpConfirmSessionPolicy(
     {
         request->Instruction = PhCreateString(L"Stop asking about this for this connection?");
 
+        if (Target)
+            target = AtFormatTargetGrantScope(Target);
+
         // A classed grant covers every tool in the class, and the description says so.
         if (scope = AtConsentClassDescription(Action->Class))
-            content = PhFormatString(PhTranslate(L"This connection will be able to %s without being asked again."), scope);
+            content = PhFormatString(PhTranslate(L"This connection will be able to %s in %s without being asked again."), scope, PhGetStringOrDefault(target, PhTranslate(L"any process")));
+        else if (target)
+            content = PhFormatString(PhTranslate(L"This connection will be able to %s without being asked again, for %s only."), Action->Verb, PhGetString(target));
         else
             content = PhFormatString(PhTranslate(L"This connection will be able to %s, against any target, without being asked again."), Action->Verb);
+
+        PhClearReference(&target);
 
         request->AcceptText = L"Stop asking";
         request->DeclineText = L"Ask each time";
@@ -1259,22 +1365,23 @@ VOID AtConsentRequestConnection(
     }
 
     // An earlier prompt whose checkbox was ticked answers this one.
-    switch (ReadAcquire(&AtpConnectAnswer))
+    switch (AtpGetHeldConnectAnswer(Connection))
     {
     case AtConnectAnswerAllow:
         WriteRelease((PLONG)&Connection->Approval, AtApprovalAllowed);
-        AtAudit(Connection, action, NULL, L"allowed by the answer held for this session");
+        AtAudit(Connection, action, NULL, L"allowed by the answer held for this launcher");
         return;
     case AtConnectAnswerDeny:
         WriteRelease((PLONG)&Connection->Approval, AtApprovalDenied);
-        AtAudit(Connection, action, NULL, L"denied by the answer held for this session");
+        AtAudit(Connection, action, NULL, L"denied by the answer held for this launcher");
         AtConnectionClose(Connection, SimcpCloseRejected, SimcpHelloRejectedByUser);
         return;
     }
 
     request = AtpCreateConsentRequest(action, Connection);
     request->ConnectionRequest = TRUE;
-    request->OfferHoldAnswer = TRUE;
+    // Only a verified launcher can be recognised again, so only it can have an answer held.
+    request->OfferHoldAnswer = AtpIsLauncherVerified(Connection);
     request->Connection = PhReferenceObject(Connection);
     request->Instruction = PhFormatString(L"%s?", action->Headline);
     // Content is built when the dialog comes up, so the client's name can be included.
@@ -1331,11 +1438,11 @@ PCWSTR AtConsentClassDescription(
     switch (Class)
     {
     case AtConsentClassHandleNames:
-        return L"reading the names of the objects behind handles, in any process";
+        return L"read the names of the objects behind handles";
     case AtConsentClassThreadStacks:
-        return L"reading thread stacks and their symbols, in any process";
+        return L"read thread stacks and their symbols";
     case AtConsentClassProcessMemory:
-        return L"reading the contents of process memory, in any process";
+        return L"read the contents of process memory";
     }
 
     return NULL;
@@ -1376,6 +1483,131 @@ VOID AtpSetSessionPolicy(
     PhReleaseQueuedLockExclusive(&Connection->Lock);
 }
 
+// Fills the scope fields of Grant from Target; the strings are not set.
+VOID AtpGetGrantScope(
+    _In_opt_ PAT_TARGET Target,
+    _Out_ PAT_SESSION_GRANT Grant,
+    _Out_ PPH_STRINGREF Name
+    )
+{
+    memset(Grant, 0, sizeof(AT_SESSION_GRANT));
+    PhInitializeEmptyStringRef(Name);
+    Grant->Scope = AtTargetNone;
+
+    if (!Target)
+        return;
+
+    if (Target->ProcessItem)
+    {
+        Grant->Scope = AtTargetProcess;
+        Grant->ProcessId = HandleToUlong(Target->ProcessItem->ProcessId);
+        Grant->SequenceNumber = Target->ProcessItem->ProcessSequenceNumber;
+    }
+    else if (Target->Kind == AtTargetService)
+    {
+        Grant->Scope = AtTargetService;
+        *Name = Target->ServiceItem->Name->sr;
+    }
+    else if (Target->Kind == AtTargetDevice)
+    {
+        Grant->Scope = AtTargetDevice;
+        *Name = Target->DeviceInstanceId->sr;
+    }
+}
+
+BOOLEAN AtpFindGrant(
+    _In_ PAT_CONNECTION Connection,
+    _In_ PCAT_ACTION_INFO Action,
+    _In_opt_ PAT_TARGET Target
+    )
+{
+    AT_SESSION_GRANT key;
+    PH_STRINGREF name;
+    BOOLEAN found = FALSE;
+    ULONG i;
+
+    AtpGetGrantScope(Target, &key, &name);
+
+    PhAcquireQueuedLockExclusive(&Connection->Lock);
+
+    for (i = 0; i < Connection->Grants->Count; i++)
+    {
+        PAT_SESSION_GRANT grant = Connection->Grants->Items[i];
+
+        if (Action->Class != AtConsentClassNone ? grant->Class != Action->Class : grant->Action != Action->Action)
+            continue;
+        if (grant->Scope != key.Scope)
+            continue;
+        if (grant->Scope == AtTargetProcess &&
+            (grant->ProcessId != key.ProcessId || grant->SequenceNumber != key.SequenceNumber))
+            continue;
+        if ((grant->Scope == AtTargetService || grant->Scope == AtTargetDevice) &&
+            !PhEqualStringRef(&grant->Name->sr, &name, TRUE))
+            continue;
+
+        found = TRUE;
+        break;
+    }
+
+    PhReleaseQueuedLockExclusive(&Connection->Lock);
+
+    return found;
+}
+
+VOID AtpAddGrant(
+    _In_ PAT_CONNECTION Connection,
+    _In_ PCAT_ACTION_INFO Action,
+    _In_opt_ PAT_TARGET Target
+    )
+{
+    PAT_SESSION_GRANT grant;
+    PH_STRINGREF name;
+
+    if (AtpFindGrant(Connection, Action, Target))
+        return;
+
+    grant = PhAllocate(sizeof(AT_SESSION_GRANT));
+    AtpGetGrantScope(Target, grant, &name);
+    grant->Action = Action->Action;
+    grant->Class = Action->Class;
+
+    if (name.Length)
+        grant->Name = PhCreateString2(&name);
+
+    if (Target)
+        grant->ScopeText = AtFormatTargetGrantScope(Target);
+    else
+        grant->ScopeText = PhCreateString(L"any target");
+
+    PhAcquireQueuedLockExclusive(&Connection->Lock);
+    PhAddItemList(Connection->Grants, grant);
+    PhReleaseQueuedLockExclusive(&Connection->Lock);
+}
+
+VOID AtConsentClearGrants(
+    _In_ PAT_CONNECTION Connection
+    )
+{
+    ULONG i;
+
+    PhAcquireQueuedLockExclusive(&Connection->Lock);
+
+    for (i = 0; i < Connection->Grants->Count; i++)
+    {
+        PAT_SESSION_GRANT grant = Connection->Grants->Items[i];
+
+        PhClearReference(&grant->Name);
+        PhClearReference(&grant->ScopeText);
+        PhFree(grant);
+    }
+
+    PhClearList(Connection->Grants);
+    memset(Connection->SessionPolicy, 0, sizeof(Connection->SessionPolicy));
+    memset(Connection->ClassPolicy, 0, sizeof(Connection->ClassPolicy));
+
+    PhReleaseQueuedLockExclusive(&Connection->Lock);
+}
+
 VOID AtConsentRevokeGrants(
     _In_ ULONG ConnectionId
     )
@@ -1395,11 +1627,7 @@ VOID AtConsentRevokeGrants(
         if (connection->ConnectionId != ConnectionId)
             continue;
 
-        PhAcquireQueuedLockExclusive(&connection->Lock);
-        memset(connection->SessionPolicy, 0, sizeof(connection->SessionPolicy));
-        memset(connection->ClassPolicy, 0, sizeof(connection->ClassPolicy));
-        PhReleaseQueuedLockExclusive(&connection->Lock);
-
+        AtConsentClearGrants(connection);
         AtAudit(connection, &AtActionInfo[AtActionConnect], NULL, L"session grants revoked");
     }
 
@@ -1429,17 +1657,17 @@ AT_CONSENT_RESULT AtConsentGate(
         return AtConsentAllowed;
     }
 
-    // A grant already held by this connection, chosen in the dialog (or, for reads, through the
-    // client's prompt). Revoke grants, or Disconnect, clears it from the options page.
-    policy = AtpGetSessionPolicy(connection, Action);
-
-    if (policy == AtSessionAllow)
+    // A grant this connection holds for this target, chosen in the dialog. Revoke grants, or
+    // Disconnect, clears it from the options page.
+    if (AtpFindGrant(connection, Action, Target))
     {
         if (Action->Tier != AtTierRead)
             AtAudit(connection, Action, Target, L"allowed by a grant held for this connection");
 
         return AtConsentAllowed;
     }
+
+    policy = AtpGetSessionPolicy(connection, Action);
 
     if (confirm == AT_CONFIRM_ALWAYS && policy != AtSessionDelegate)
     {
@@ -1449,16 +1677,24 @@ AT_CONSENT_RESULT AtConsentGate(
         // on its own. Declining withholds only the grant: this call was already allowed.
         if (result == AtConsentAllowed && policy != AtSessionAsk)
         {
-            if (AtpConfirmSessionPolicy(Call, Action, policy))
+            if (AtpConfirmSessionPolicy(Call, Action, Target, policy))
             {
                 // The choice lasts for this connection only; Revoke grants voids it.
-                AtpSetSessionPolicy(connection, Action, policy);
-                AtAudit(
-                    connection,
-                    Action,
-                    NULL,
-                    policy == AtSessionAllow ? L"granted for this connection" : L"delegated to the client's prompt for this connection"
-                    );
+                if (policy == AtSessionAllow)
+                {
+                    PCWSTR outcome = L"granted for this connection on any target";
+
+                    if (Target)
+                        outcome = L"granted for this connection on this target";
+
+                    AtpAddGrant(connection, Action, Target);
+                    AtAudit(connection, Action, Target, outcome);
+                }
+                else
+                {
+                    AtpSetSessionPolicy(connection, Action, policy);
+                    AtAudit(connection, Action, NULL, L"delegated to the client's prompt for this connection");
+                }
             }
             else
             {
@@ -1470,16 +1706,9 @@ AT_CONSENT_RESULT AtConsentGate(
     else
     {
         // Dialogs are off for this action: the client's elicitation UI is the human check, and
-        // without one the call is refused.
+        // without one the call is refused. Every call goes to the client, because System
+        // Informer cannot see how the client asked; remembering an answer is the client's job.
         result = AtMcpElicitConsent(Call, Action, Target);
-
-        // The client's prompt offers no session choice. Its message says a read is granted for
-        // the rest of the session, so honour that; writes are asked every time.
-        if (result == AtConsentAllowed &&
-            (Action->Tier == AtTierRead || Action->Tier == AtTierSensitiveRead))
-        {
-            AtpSetSessionPolicy(connection, Action, AtSessionAllow);
-        }
     }
 
     switch (result)

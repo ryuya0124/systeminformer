@@ -403,8 +403,8 @@ VOID CustomizeResetImages(
         }
     }
 
-    InvalidateRect(Context->AvailableListHandle, NULL, TRUE);
-    InvalidateRect(Context->CurrentListHandle, NULL, TRUE);
+    PhInvalidateRect(Context->AvailableListHandle, NULL, TRUE);
+    PhInvalidateRect(Context->CurrentListHandle, NULL, TRUE);
 }
 
 HICON CustomizeGetToolbarIcon(
@@ -472,7 +472,7 @@ static VOID CustomizeSetDragInsert(
     if (Context->DragInsertIndex != LB_ERR &&
         ListBox_GetItemRect(Context->CurrentListHandle, Context->DragInsertIndex, &itemRect) != LB_ERR)
     {
-        InvalidateRect(Context->CurrentListHandle, &itemRect, FALSE);
+        PhInvalidateRect(Context->CurrentListHandle, &itemRect, FALSE);
     }
 
     Context->DragInsertIndex = ItemIndex;
@@ -480,10 +480,10 @@ static VOID CustomizeSetDragInsert(
     if (Context->DragInsertIndex != LB_ERR &&
         ListBox_GetItemRect(Context->CurrentListHandle, Context->DragInsertIndex, &itemRect) != LB_ERR)
     {
-        InvalidateRect(Context->CurrentListHandle, &itemRect, FALSE);
+        PhInvalidateRect(Context->CurrentListHandle, &itemRect, FALSE);
     }
 
-    UpdateWindow(Context->CurrentListHandle);
+    PhUpdateWindow(Context->CurrentListHandle);
 
     if (dragImageActive)
         PhImageListDragShowNolock(TRUE);
@@ -524,7 +524,7 @@ static HIMAGELIST CustomizeCreateDragImage(
 
     clientPoint = CursorPosition;
 
-    if (!ScreenToClient(ListBoxHandle, &clientPoint))
+    if (!PhScreenToClient(ListBoxHandle, &clientPoint))
         return NULL;
 
     if (!(windowDc = GetDC(ListBoxHandle)))
@@ -540,7 +540,7 @@ static HIMAGELIST CustomizeCreateDragImage(
         if (bufferDc)
             DeleteDC(bufferDc);
 
-        ReleaseDC(ListBoxHandle, windowDc);
+        PhReleaseDC(ListBoxHandle, windowDc);
         return NULL;
     }
 
@@ -548,7 +548,7 @@ static HIMAGELIST CustomizeCreateDragImage(
     BitBlt(bufferDc, 0, 0, width, height, windowDc, itemRect.left, itemRect.top, SRCCOPY);
     SelectBitmap(bufferDc, oldBitmap);
     DeleteDC(bufferDc);
-    ReleaseDC(ListBoxHandle, windowDc);
+    PhReleaseDC(ListBoxHandle, windowDc);
 
     imageList = PhImageListCreate(width, height, ILC_COLOR32, 1, 0);
 
@@ -588,9 +588,9 @@ static BOOLEAN CustomizeGetDragWindowPoint(
     LONG minimumY;
     LONG maximumY;
 
-    if (!GetWindowRect(WindowHandle, &windowRect) ||
-        !GetClientRect(WindowHandle, &clientRect) ||
-        !ClientToScreen(WindowHandle, &clientOrigin))
+    if (!PhGetWindowRect(WindowHandle, &windowRect) ||
+        !PhGetClientRect(WindowHandle, &clientRect) ||
+        !PhClientToScreen(WindowHandle, &clientOrigin))
     {
         return FALSE;
     }
@@ -646,7 +646,7 @@ static LONG CustomizeDragTargetIndex(
 
     if ((index = LBItemFromPt(ListBoxHandle, Point, AutoScroll)) == LB_ERR)
     {
-        GetWindowRect(ListBoxHandle, &rect);
+        PhGetWindowRect(ListBoxHandle, &rect);
 
         if (PtInRect(&rect, Point))
             index = ListBox_GetCount(ListBoxHandle);
@@ -727,7 +727,7 @@ LRESULT CustomizeDragListNotify(
             Context->DragSourceHandle = DragInfo->hWnd;
             Context->DragItemIndex = index;
             ListBox_SetCurSel(DragInfo->hWnd, index);
-            UpdateWindow(DragInfo->hWnd);
+            PhUpdateWindow(DragInfo->hWnd);
 
             if (imageList = CustomizeCreateDragImage(
                 DragInfo->hWnd,

@@ -206,11 +206,6 @@ VOID NTAPI WepWindowPropertiesSheetInitialized(
     _In_opt_ PVOID Context
     );
 
-VOID WepUpdateWindowPropertiesBorderColor(
-    _In_ HWND WindowHandle,
-    _In_ BOOLEAN Active
-    );
-
 LRESULT CALLBACK WepWindowPropertiesSheetWndProc(
     _In_ HWND WindowHandle,
     _In_ UINT WindowMessage,
@@ -220,11 +215,6 @@ LRESULT CALLBACK WepWindowPropertiesSheetWndProc(
 
 VOID WepShowWindowPropertiesOptionsMenu(
     _In_ PWINDOW_PROPERTIES_CONTEXT Context
-    );
-
-VOID WepGetWindowPropertiesOptionsButtonRect(
-    _In_ HWND PropertySheetHandle,
-    _Out_ PRECT ButtonRect
     );
 
 VOID WepLayoutWindowPropertiesOptionsButton(
@@ -968,7 +958,7 @@ VOID WepGetWindowPropertiesOptionsButtonRect(
     buttonWidth = MulDiv(75, dpiValue, USER_DEFAULT_SCREEN_DPI);
     buttonHeight = MulDiv(23, dpiValue, USER_DEFAULT_SCREEN_DPI);
 
-    if (!GetClientRect(PropertySheetHandle, &clientRect))
+    if (!PhGetClientRect(PropertySheetHandle, &clientRect))
         PhSetRectEmpty(&clientRect);
 
     ButtonRect->left = padding;
@@ -1013,7 +1003,7 @@ VOID WepShowWindowPropertiesOptionsMenu(
     menu = PhCreateEMenu();
     WepCreateWindowMenu(menu, FALSE, FALSE);
     WepSetWindowMenuState(menu, Context->WindowHandle);
-    GetWindowRect(Context->OptionsButtonHandle, &rect);
+    PhGetWindowRect(Context->OptionsButtonHandle, &rect);
 
     selectedItem = PhShowEMenu(
         menu,
@@ -1087,26 +1077,6 @@ VOID NTAPI WepWindowPropertiesSheetInitialized(
     PhSetWindowContext(HostHandle, WE_WINDOW_PROPERTIES_CONTEXT_SLOT, context);
     context->PropertySheetWindowProcedure = PhGetWindowProcedure(HostHandle);
     PhSetWindowProcedure(HostHandle, WepWindowPropertiesSheetWndProc);
-
-    if (PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT))
-        PhInitializeWindowTheme(HostHandle, TRUE);
-
-    WepUpdateWindowPropertiesBorderColor(HostHandle, GetActiveWindow() == HostHandle);
-
-    PhRegisterWindowCallback(HostHandle, PH_PLUGIN_WINDOW_EVENT_TYPE_TOPMOST, NULL);
-}
-
-VOID WepUpdateWindowPropertiesBorderColor(
-    _In_ HWND WindowHandle,
-    _In_ BOOLEAN Active
-    )
-{
-    COLORREF borderColor;
-
-    borderColor = PhGetWindowActiveBorderColor(Active);
-
-    if (borderColor)
-        PhSetWindowBorderColor(WindowHandle, borderColor);
 }
 
 LRESULT CALLBACK WepWindowPropertiesSheetWndProc(
@@ -1145,7 +1115,7 @@ LRESULT CALLBACK WepWindowPropertiesSheetWndProc(
                 &context->HighlightingOverlay
                 ))
             {
-                KillTimer(WindowHandle, WE_WINDOW_PROPERTIES_HIGHLIGHT_TIMER);
+                PhKillTimer(WindowHandle, WE_WINDOW_PROPERTIES_HIGHLIGHT_TIMER);
             }
 
             return 0;
@@ -1159,13 +1129,8 @@ LRESULT CALLBACK WepWindowPropertiesSheetWndProc(
             WepLayoutWindowPropertiesOptionsButton(context);
             return result;
         }
-    case WM_ACTIVATE:
-        WepUpdateWindowPropertiesBorderColor(WindowHandle, LOWORD(wParam) != WA_INACTIVE);
-        break;
     case WM_NCDESTROY:
         {
-            PhUnregisterWindowCallback(WindowHandle);
-
             WeStopWindowHighlight(
                 &context->HighlightingOverlayWindow,
                 &context->HighlightingWindow,
@@ -1173,7 +1138,7 @@ LRESULT CALLBACK WepWindowPropertiesSheetWndProc(
                 &context->HighlightingOverlay
                 );
 
-            KillTimer(WindowHandle, WE_WINDOW_PROPERTIES_HIGHLIGHT_TIMER);
+            PhKillTimer(WindowHandle, WE_WINDOW_PROPERTIES_HIGHLIGHT_TIMER);
             PhRemoveWindowContext(WindowHandle, WE_WINDOW_PROPERTIES_CONTEXT_SLOT);
             PhSetWindowProcedure(WindowHandle, oldWindowProcedure);
             context->PropertySheetHandle = NULL;
@@ -2651,7 +2616,7 @@ static INT_PTR CALLBACK WepWindowPropEditDlgProc(
                     {
                         if (!WeSetWindowProperty(context->TargetWindowHandle, PhGetString(windowPropName), (HANDLE)value))
                         {
-                            PhShowStatus(WindowHandle, L"Unable to create the window property.", 0, GetLastError());
+                            PhShowStatus(WindowHandle, L"Unable to create the window property.", 0, PhGetLastError());
                             break;
                         }
                     }
@@ -2659,7 +2624,7 @@ static INT_PTR CALLBACK WepWindowPropEditDlgProc(
                     {
                         if (!WeSetWindowProperty(context->TargetWindowHandle, PhGetString(context->WindowPropString), (HANDLE)value))
                         {
-                            PhShowStatus(WindowHandle, L"Unable to update the window property.", 0, GetLastError());
+                            PhShowStatus(WindowHandle, L"Unable to update the window property.", 0, PhGetLastError());
                             break;
                         }
                     }
@@ -2937,7 +2902,7 @@ INT_PTR CALLBACK WepWindowPropListDlgProc(
 
                                 HANDLE removedValue = WeRemoveWindowProperty(context->Parent->WindowHandle, PhGetString(listviewItems[0]));
 
-                                if (!removedValue && GetLastError() != ERROR_SUCCESS)
+                                if (!removedValue && PhGetLastError() != ERROR_SUCCESS)
                                 {
                                     status = PhGetLastWin32ErrorAsNtStatus();
                                     if (status != STATUS_CANCELLED)

@@ -581,8 +581,8 @@ ULONG64 NetworkAdapterQueryValue(
     _In_ NDIS_OID OpCode
     );
 
-_Success_(return)
-BOOLEAN NetworkAdapterQueryInterfaceRow(
+_Success_(NT_SUCCESS(return))
+NTSTATUS NetworkAdapterQueryInterfaceRow(
     _In_ PDV_NETADAPTER_ID Id,
     _In_ MIB_IF_ENTRY_LEVEL Level,
     _Out_ PMIB_IF_ROW2 InterfaceRow

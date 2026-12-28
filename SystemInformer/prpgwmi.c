@@ -2413,7 +2413,7 @@ BOOLEAN NTAPI PhpWmiProviderTreeNewCallback(
             switch (keyEvent->VirtualKey)
             {
             case 'C':
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                     SendMessage(context->WindowHandle, WM_COMMAND, IDC_COPY, 0);
                 break;
             }
@@ -2577,30 +2577,13 @@ VOID PhpDeleteWmiProviderTree(
     PhDereferenceObject(Context->NodeList);
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN PhpProcessWmiProviderTreeFilterCallback(
+static BOOLEAN PhpProcessWmiProviderTreeSearchMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPH_PROCESS_WMI_CONTEXT context = Context;
     PPHP_PROCESS_WMI_TREENODE node = (PPHP_PROCESS_WMI_TREENODE)Node;
-
-    if (!context)
-        return FALSE;
-
-    if (
-        context->HideDefaultNamespace &&
-        context->DefaultNamespace &&
-        node->Provider->ProviderNamespace &&
-        PhEqualString(context->DefaultNamespace, node->Provider->ProviderNamespace, TRUE)
-        )
-    {
-        return FALSE;
-    }
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(node->Provider->ProviderName))
     {
@@ -2627,6 +2610,34 @@ BOOLEAN PhpProcessWmiProviderTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN PhpProcessWmiProviderTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPH_PROCESS_WMI_CONTEXT context = Context;
+    PPHP_PROCESS_WMI_TREENODE node = (PPHP_PROCESS_WMI_TREENODE)Node;
+
+    if (!context)
+        return FALSE;
+
+    if (
+        context->HideDefaultNamespace &&
+        context->DefaultNamespace &&
+        node->Provider->ProviderNamespace &&
+        PhEqualString(context->DefaultNamespace, node->Provider->ProviderNamespace, TRUE)
+        )
+    {
+        return FALSE;
+    }
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(context->SearchMatchHandle, PhpProcessWmiProviderTreeSearchMatch(Node, Context));
 }
 
 _Function_class_(PH_SEARCHCONTROL_CALLBACK)
@@ -2753,7 +2764,7 @@ INT_PTR CALLBACK PhpProcessWmiProvidersDlgProc(
 
             if (dialogItem = PhBeginPropPageLayout(hwndDlg, propPageContext))
             {
-                PhAddPropPageLayoutItem(hwndDlg, context->SearchWindowHandle, dialogItem, PH_ANCHOR_RIGHT | PH_ANCHOR_TOP);
+                PhAddPropPageLayoutItem(hwndDlg, context->SearchWindowHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
                 PhAddPropPageLayoutItem(hwndDlg, context->TreeNewHandle, dialogItem, PH_ANCHOR_ALL);
                 PhEndPropPageLayout(hwndDlg, propPageContext);
             }
@@ -2823,7 +2834,7 @@ INT_PTR CALLBACK PhpProcessWmiProvidersDlgProc(
         {
             if (LOWORD(wParam) == 'K')
             {
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(context->SearchWindowHandle);
                     return TRUE;

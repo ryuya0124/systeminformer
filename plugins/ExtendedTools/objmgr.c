@@ -103,6 +103,7 @@ typedef struct _ET_OBJECT_CONTEXT
     PPH_STRING CurrentPath;
     PPH_LIST CurrentDirectoryList;
     BOOLEAN DisableSelChanged;
+    ULONG_PTR SearchMatchHandle;
 
     struct _RESOLVER_THREAD_CONTEXT* ResolverThreadContext;
     ULONG ResolverGeneration;
@@ -152,7 +153,7 @@ typedef struct _ET_HANDLE_OPEN_CONTEXT
 typedef struct _RESOLVER_THREAD_CONTEXT
 {
     PET_OBJECT_CONTEXT Context;
-    BOOLEAN Break;
+    volatile BOOLEAN Break;
     PPH_LIST EntryToResolve;
     HANDLE ThreadHandle;
     ULONG Generation;
@@ -1528,7 +1529,7 @@ NTSTATUS EtEnumCurrentDirectoryObjects(
     PPH_STRING curentFilter = PH_AUTO(PhGetWindowText(Context->SearchBoxHandle));
     if (!PhIsNullOrEmptyString(curentFilter))
     {
-        EtpObjectManagerSearchControlCallback((ULONG_PTR)PhGetWindowContext(Context->SearchBoxHandle, SHRT_MAX), Context); // HACK
+        EtpObjectManagerSearchControlCallback(Context->SearchMatchHandle, Context);
     }
 
     ExtendedListView_GetSort(Context->ListViewHandle, &sortColumn, &sortOrder);
@@ -2738,6 +2739,8 @@ VOID NTAPI EtpObjectManagerSearchControlCallback(
 
     assert(context);
 
+    context->SearchMatchHandle = MatchHandle;
+
     if (PhGetSelectedListViewItemParams(context->ListViewHandle, &listviewItems, &numberOfItems))
         oldSelect = PhReferenceObject(listviewItems[0]->Name);
 
@@ -2749,13 +2752,15 @@ VOID NTAPI EtpObjectManagerSearchControlCallback(
     for (ULONG i = 0; i < Array->Count; i++)
     {
         PET_OBJECT_ENTRY entry = Array->Items[i];
+        BOOLEAN matched;
 
-        if (!MatchHandle ||
+        matched = !MatchHandle ||
             PhSearchControlMatch(MatchHandle, &entry->Name->sr) ||
             PhSearchControlMatch(MatchHandle, &entry->TypeName->sr) ||
             entry->Target && PhSearchControlMatch(MatchHandle, &entry->Target->sr) ||
-            entry->Object && PhSearchControlMatchPointer(MatchHandle, entry->Object)
-            )
+            entry->Object && PhSearchControlMatchPointer(MatchHandle, entry->Object);
+
+        if (PhSearchControlMatchResult(MatchHandle, matched))
         {
             entry->ItemIndex = PhAddListViewItem(context->ListViewHandle, MAXINT, LPSTR_TEXTCALLBACK, entry);
             PhSetListViewItemImageIndex(context->ListViewHandle, entry->ItemIndex, entry->EtObjectType);
@@ -2999,7 +3004,7 @@ VOID EtpObjectManagerGetStatusBarRect(
             height = textMetrics.tmHeight;
 
         SelectFont(hdc, oldFont);
-        ReleaseDC(WindowHandle, hdc);
+        PhReleaseDC(WindowHandle, hdc);
     }
 
     height += PhScaleToDisplay(6, dpiValue);
@@ -3249,7 +3254,7 @@ INT_PTR CALLBACK WinObjDlgProc(
                 PPH_STRING currentFilter = PH_AUTO(PhGetWindowText(context->SearchBoxHandle));
                 if (!PhIsNullOrEmptyString(currentFilter))
                 {
-                    EtpObjectManagerSearchControlCallback((ULONG_PTR)PhGetWindowContext(context->SearchBoxHandle, SHRT_MAX), context);  // HACK
+                    EtpObjectManagerSearchControlCallback(context->SearchMatchHandle, context);
                 }
                 else
                 {
@@ -3272,7 +3277,7 @@ INT_PTR CALLBACK WinObjDlgProc(
                 ShowWindow(hwndDlg, SW_RESTORE);
             else
                 ShowWindow(hwndDlg, SW_SHOW);
-            UpdateWindow(hwndDlg);
+            PhUpdateWindow(hwndDlg);
 
             SetForegroundWindow(hwndDlg);
         }
@@ -3398,11 +3403,11 @@ INT_PTR CALLBACK WinObjDlgProc(
                     if (header->hwndFrom == context->ListViewHandle &&
                         (entry = PhGetSelectedListViewItemParam(context->ListViewHandle)))
                     {
-                        if (GetKeyState(VK_CONTROL) < 0)
+                        if (PhGetKeyState(VK_CONTROL))
                         {
                             EtpObjectManagerOpenSecurity(entry);
                         }
-                        else if (entry->EtObjectType == EtObjectSymLink && !(GetKeyState(VK_SHIFT) < 0))
+                        else if (entry->EtObjectType == EtObjectSymLink && !(PhGetKeyState(VK_SHIFT)))
                         {
                             if (!PhIsNullOrEmptyString(entry->Target))
                                 EtpObjectManagerOpenTarget(context, entry->TargetDrvLow ? entry->TargetDrvLow : entry->Target); // HACK
@@ -3428,12 +3433,12 @@ INT_PTR CALLBACK WinObjDlgProc(
                         {
                             if (keyDown->wVKey == 'C')
                             {
-                                if (GetKeyState(VK_MENU) < 0)
+                                if (PhGetKeyState(VK_MENU))
                                 {
                                     PhSetClipboardString(hwndDlg, &PH_AUTO_T(PH_STRING, EtGetObjectFullPath(listviewItems[0]->BaseDirectory, listviewItems[0]->Name))->sr);
                                     break;
                                 }
-                                else if (GetKeyState(VK_SHIFT) < 0)
+                                else if (PhGetKeyState(VK_SHIFT))
                                 {
                                     EtpObjectManagerCopyObjectAddress(listviewItems[0]);
                                     break;
@@ -3463,9 +3468,9 @@ INT_PTR CALLBACK WinObjDlgProc(
 
                             if (keyDown->wVKey == 'C')
                             {
-                                if (GetKeyState(VK_SHIFT) < 0)
+                                if (PhGetKeyState(VK_SHIFT))
                                     EtpObjectManagerCopyObjectAddress(&entry);
-                                else if (GetKeyState(VK_MENU) < 0)
+                                else if (PhGetKeyState(VK_MENU))
                                     PhSetClipboardString(hwndDlg, &context->CurrentPath->sr);
                                 else
                                     PhSetClipboardString(hwndDlg, &directory->sr);
@@ -3835,7 +3840,7 @@ INT_PTR CALLBACK WinObjDlgProc(
         switch (LOWORD(wParam))
         {
             case 'K':
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(context->SearchBoxHandle);
                     return TRUE;
@@ -3856,11 +3861,11 @@ INT_PTR CALLBACK WinObjDlgProc(
                     PhGetSelectedListViewItemParams(context->ListViewHandle, &listviewItems, &numberOfItems);
                     if (numberOfItems == 1)
                     {
-                        if (listviewItems[0]->EtObjectType == EtObjectSymLink && GetKeyState(VK_SHIFT) < 0)
+                        if (listviewItems[0]->EtObjectType == EtObjectSymLink && PhGetKeyState(VK_SHIFT))
                         {
                             EtpObjectManagerShowObjectProperties(listviewItems[0], FALSE);
                         }
-                        else if (GetKeyState(VK_CONTROL) < 0)
+                        else if (PhGetKeyState(VK_CONTROL))
                         {
                             EtpObjectManagerOpenSecurity(listviewItems[0]);
                         }
@@ -3886,7 +3891,7 @@ INT_PTR CALLBACK WinObjDlgProc(
                 {
                     PPH_STRING directory;
 
-                    if (GetKeyState(VK_SHIFT) < 0)
+                    if (PhGetKeyState(VK_SHIFT))
                     {
                         if (PhGetTreeViewItemParam(context->TreeViewHandle, context->SelectedTreeItem, &directory, NULL))
                         {
@@ -3895,7 +3900,7 @@ INT_PTR CALLBACK WinObjDlgProc(
                             return TRUE;
                         }
                     }
-                    else if (GetKeyState(VK_CONTROL) < 0)
+                    else if (PhGetKeyState(VK_CONTROL))
                     {
                         if (PhGetTreeViewItemParam(context->TreeViewHandle, context->SelectedTreeItem, &directory, NULL))
                         {

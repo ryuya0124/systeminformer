@@ -16,10 +16,10 @@
 #if __has_include (<corhdr.h>)
 #include <corhdr.h>
 #else
-#include "metahost/corhdr.h"
+#include "metahost/CorHdr.h"
 #endif
 #else
-#include "metahost/corhdr.h"
+#include "metahost/CorHdr.h"
 #endif
 
 typedef struct _PVP_PE_CLR_CONTEXT
@@ -964,7 +964,6 @@ VOID PvPeClrShowTablePreview(
     }
 
     ShowWindow(dialogHandle, SW_SHOW);
-    UpdateWindow(dialogHandle);
 }
 
 _Function_class_(PH_CLR_ENUM_TABLES_CALLBACK)

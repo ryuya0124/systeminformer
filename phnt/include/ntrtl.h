@@ -7,6 +7,16 @@
 #ifndef _NTRTL_H
 #define _NTRTL_H
 
+#ifndef EXTERN_C_START
+#ifdef __cplusplus
+#define EXTERN_C_START extern "C" {
+#define EXTERN_C_END }
+#else
+#define EXTERN_C_START
+#define EXTERN_C_END
+#endif
+#endif
+
 typedef struct _CPTABLEINFO CPTABLEINFO, *PCPTABLEINFO;
 typedef enum _FILE_INFORMATION_CLASS FILE_INFORMATION_CLASS, *PFILE_INFORMATION_CLASS;
 typedef struct _RTL_AVL_TREE RTL_AVL_TREE, *PRTL_AVL_TREE;
@@ -9154,6 +9164,52 @@ RtlFillMemoryNonTemporal(
 #endif
 
 /**
+ * The RtlCopyMemory_s routine copies a block of memory with destination bounds checking,
+ * following the memcpy_s contract without depending on the CRT.
+ *
+ * \param Destination The destination buffer.
+ * \param DestinationLength The size of the destination buffer, in bytes.
+ * \param Source The source buffer.
+ * \param Length The number of bytes to copy.
+ * \return STATUS_SUCCESS (zero) on success. STATUS_INVALID_PARAMETER if Destination or Source is NULL,
+ * or STATUS_BUFFER_TOO_SMALL if Length exceeds DestinationLength. On a failure with a valid
+ * Destination, the destination buffer is zeroed.
+ */
+#ifndef RtlCopyMemory_s
+FORCEINLINE
+NTSTATUS
+NTAPI_INLINE
+RtlCopyMemory_s(
+    _Out_writes_bytes_to_opt_(DestinationLength, Length) PVOID Destination,
+    _In_ SIZE_T DestinationLength,
+    _In_reads_bytes_opt_(Length) CONST VOID* Source,
+    _In_ SIZE_T Length
+    )
+{
+    if (Length == 0)
+        return STATUS_SUCCESS;
+
+    if (!Destination)
+        return STATUS_INVALID_PARAMETER;
+
+    if (!Source)
+    {
+        RtlZeroMemory(Destination, DestinationLength);
+        return STATUS_INVALID_PARAMETER;
+    }
+
+    if (Length > DestinationLength)
+    {
+        RtlZeroMemory(Destination, DestinationLength);
+        return STATUS_BUFFER_TOO_SMALL;
+    }
+
+    RtlCopyMemory(Destination, Source, Length);
+    return STATUS_SUCCESS;
+}
+#endif
+
+/**
  * The RtlFillMemoryUlong routine fills a block of memory with a repeating ULONG pattern.
  *
  * \param Destination The buffer to fill.
@@ -12627,32 +12683,32 @@ typedef struct _RTL_PROCESS_VERIFIER_OPTIONS
  */
 typedef struct _RTL_DEBUG_INFORMATION
 {
-    HANDLE SectionHandleClient;                         // Debug buffer section handle (client view)
-    PVOID ViewBaseClient;                               // Debug buffer view base (client process)
-    PVOID ViewBaseTarget;                               // Debug buffer view base (target process)
-    ULONG_PTR ViewBaseDelta;                            // Offset between client and target view bases
-    HANDLE EventPairClient;                             // Event pair for synchronization (client)
-    HANDLE EventPairTarget;                             // Event pair for synchronization (target)
-    HANDLE TargetProcessId;                             // Target process ID or current process (if RTL_QUERY_PROCESS_USE_CURRENT_PROCESS set)
-    HANDLE TargetThreadHandle;                          // Target thread handle
-    ULONG Flags;                                        // Query flags (RTL_QUERY_PROCESS_* flags)
-    SIZE_T OffsetFree;                                  // Offset of free space in debug buffer
-    SIZE_T CommitSize;                                  // Committed size of debug buffer
-    SIZE_T ViewSize;                                    // Total view size of debug buffer
+    HANDLE SectionHandleClient;                         // [out] Debug buffer section handle (client view)
+    PVOID ViewBaseClient;                               // [out] Debug buffer view base (client process)
+    PVOID ViewBaseTarget;                               // [out] Debug buffer view base (target process)
+    ULONG_PTR ViewBaseDelta;                            // [out] Offset between client and target view bases
+    HANDLE EventPairClient;                             // [unused] Event pair for synchronization (client)
+    HANDLE EventPairTarget;                             // [unused] Event pair for synchronization (target)
+    HANDLE TargetProcessId;                             // [out] Target process ID or current process (if RTL_QUERY_PROCESS_USE_CURRENT_PROCESS set)
+    HANDLE TargetThreadHandle;                          // [unused] Target thread handle
+    ULONG Flags;                                        // [out] Query flags (RTL_QUERY_PROCESS_* flags)
+    SIZE_T OffsetFree;                                  // [out] Offset of free space in debug buffer
+    SIZE_T CommitSize;                                  // [out] Committed size of debug buffer
+    SIZE_T ViewSize;                                    // [out] Total view size of debug buffer
     union
     {
-        PRTL_PROCESS_MODULES Modules;                   // Module list // RtlQueryProcessModuleInformation // RTL_QUERY_PROCESS_MODULES // RTL_QUERY_PROCESS_MODULES32 // RTL_QUERY_PROCESS_MODULESEX
-        PRTL_PROCESS_MODULE_INFORMATION_EX ModulesEx;   // Extended module list // RtlQueryProcessModuleInformation // RTL_QUERY_PROCESS_MODULES // RTL_QUERY_PROCESS_MODULES32 // RTL_QUERY_PROCESS_MODULESEX
+        PRTL_PROCESS_MODULES Modules;                   // [out] Module list // LdrQueryProcessModuleInformationEx // RTL_QUERY_PROCESS_MODULES // RTL_QUERY_PROCESS_MODULES32
+        PRTL_PROCESS_MODULE_INFORMATION_EX ModulesEx;   // [out] Extended module list (NextOffset chain) // LdrQueryProcessModuleInformationEx2 // RTL_QUERY_PROCESS_MODULESEX
     };
-    PRTL_PROCESS_BACKTRACES BackTraces;                 // Stack backtraces // RtlQueryProcessBackTraceInformation // RTL_QUERY_PROCESS_BACKTRACES
-    PVOID Heaps;                                        // Heap information // RtlQueryProcessHeapInformation // RTL_QUERY_PROCESS_HEAP_SUMMARY // RTL_QUERY_PROCESS_HEAP_TAGS // RTL_QUERY_PROCESS_HEAP_ENTRIES // RTL_QUERY_PROCESS_HEAP_SEGMENTS
-    PRTL_PROCESS_LOCKS Locks;                           // Lock information // RtlQueryProcessLockInformation // RTL_QUERY_PROCESS_LOCKS
-    PVOID SpecificHeap;                                 // Target heap to query
-    HANDLE TargetProcessHandle;                         // Target process to query
-    PRTL_PROCESS_VERIFIER_OPTIONS VerifierOptions;      // Verifier options // AVrfpQueryProcessVerifierOptions // RTL_QUERY_PROCESS_VERIFIER_OPTIONS
-    PVOID ProcessHeap;                                  // Process heap reference
-    HANDLE CriticalSectionHandle;                       // Critical section handle // RtlQueryCriticalSectionOwner // RTL_QUERY_PROCESS_CS_OWNER // RTL_QUERY_PROCESS_NONINVASIVE_CS_OWNER
-    HANDLE CriticalSectionOwnerThread;                  // Critical section owner thread // RtlQueryCriticalSectionOwner
+    PRTL_PROCESS_BACKTRACES BackTraces;                 // [in, out] Stack backtraces (in for RtlSetProcessDebugInformation) // RtlQueryProcessBackTraceInformation // RTL_QUERY_PROCESS_BACKTRACES
+    PVOID Heaps;                                        // [out] Heap information // RtlQueryProcessHeapInformation // RTL_QUERY_PROCESS_HEAP_SUMMARY // RTL_QUERY_PROCESS_HEAP_TAGS // RTL_QUERY_PROCESS_HEAP_ENTRIES // RTL_QUERY_PROCESS_HEAP_SEGMENTS
+    PRTL_PROCESS_LOCKS Locks;                           // [out] Lock information // RtlQueryProcessLockInformation // RTL_QUERY_PROCESS_LOCKS
+    PVOID SpecificHeap;                                 // [in] Target heap to query
+    HANDLE TargetProcessHandle;                         // [in] Target process to query
+    PRTL_PROCESS_VERIFIER_OPTIONS VerifierOptions;      // [in, out] Verifier options (in for RtlSetProcessDebugInformation) // AVrfpQueryProcessVerifierOptions // RTL_QUERY_PROCESS_VERIFIER_OPTIONS
+    PVOID ProcessHeap;                                  // [out] Process heap reference
+    HANDLE CriticalSectionHandle;                       // [in] Critical section handle // RtlQueryCriticalSectionOwner // RTL_QUERY_PROCESS_CS_OWNER // RTL_QUERY_PROCESS_NONINVASIVE_CS_OWNER
+    HANDLE CriticalSectionOwnerThread;                  // [out] Critical section owner thread // RtlQueryCriticalSectionOwner
     PVOID Reserved[4];
 } RTL_DEBUG_INFORMATION, *PRTL_DEBUG_INFORMATION;
 
@@ -12795,13 +12851,19 @@ RtlQueryProcessDebugInformation(
  * The RtlSetProcessDebugInformation routine sets debug information for the specified process.
  *
  * \param UniqueProcessId The unique process identifier of the target process.
- * \param Flags Flags that specify which classes of debug information are set.
+ * \param Flags Flags that specify which classes of debug information are set. The bits reuse the
+ * RTL_QUERY_PROCESS_* values with different meanings:
+ * - 0x1 (RTL_QUERY_PROCESS_MODULES): Applies the Application Verifier options in Buffer->VerifierOptions.
+ *   Only applied when NtGlobalFlag has FLG_APPLICATION_VERIFIER or FLG_HEAP_PAGE_ALLOCS set.
+ * - 0x2 (RTL_QUERY_PROCESS_BACKTRACES): Reconfigures the stack trace database (RtlControlStackTraceDataBase).
+ *   Buffer->BackTraces points to a caller-filled control block, not RTL_PROCESS_BACKTRACES: a ULONG command
+ *   code (only 0, initialize, is supported) and a ULONG size (must be 0x18), followed by the parameters.
  * \param Buffer A pointer to a debug buffer, allocated by RtlCreateQueryDebugBuffer, that contains the
  * information.
- * \return NTSTATUS Successful or errant status.
- * \remarks May perform substantially more work than a local data query, including target-process cooperation
- * and helper-thread paths. Flags select different contracts and ownership. Manage debug-query buffers and
- * target-process synchronization separately.
+ * \return NTSTATUS Successful or errant status. STATUS_NO_MEMORY if the input pointer for a requested flag is NULL.
+ * \remarks For another process, the buffer is mapped into the target and the call is repeated on a remote
+ * thread, after the BackTraces and VerifierOptions pointers are rebased to the target view. Flags is
+ * overwritten in the buffer.
  */
 NTSYSAPI
 NTSTATUS
@@ -20418,7 +20480,7 @@ RtlpQueryProcessDebugInformationFromWow64(
  * \details Populates \p Wow64Context from \p Context, copying each register
  * group (control, integer, segments, floating-point, debug, extended/legacy
  * XMM, and XSTATE) only when the group is both requested in \p ContextFlags and
- * present in the source context's ContextFlags. WOW64 segment selectors are
+ * present in the source context's ContextFlags. WOW64 segment Infoclass are
  * applied as constants. Bit 0x40000000 reconciles the destination ContextFlags
  * against the source.
  * \param[in] ContextFlags x86 (CONTEXT_i386) context flags selecting which
@@ -20849,7 +20911,7 @@ RtlpEnsureBufferSize(
  * \code
  * UnbiasedInterruptTime = SharedUserData->InterruptTime      // KUSER_SHARED_DATA+0x08
  *                       - RtlpFreezeTimeBias                 // this value
- *                       - SharedUserData->QpcBias;           // KUSER_SHARED_DATA+0x3B0
+ *                       - SharedUserData->InterruptTimeBias; // KUSER_SHARED_DATA+0x3B0
  * \endcode
  * Consumed by RtlQueryUnbiasedInterruptTime and the threadpool/WNF timer paths,
  * which read it in a torn-read guard loop since it is a 64-bit value updated by

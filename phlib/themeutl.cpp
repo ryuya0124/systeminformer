@@ -166,7 +166,7 @@ HRESULT NTAPI PhLoadThemeFile(
 
     if (!themeFile->SharedSectionView)
     {
-        result = HRESULT_FROM_WIN32(GetLastError());
+        result = HRESULT_FROM_WIN32(PhGetLastError());
         PhUnloadThemeFile(themeFile);
         return result;
     }
@@ -181,7 +181,7 @@ HRESULT NTAPI PhLoadThemeFile(
 
     if (!themeFile->NonSharedSectionView)
     {
-        result = HRESULT_FROM_WIN32(GetLastError());
+        result = HRESULT_FROM_WIN32(PhGetLastError());
         PhUnloadThemeFile(themeFile);
         return result;
     }

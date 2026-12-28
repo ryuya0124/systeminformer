@@ -13,6 +13,7 @@
 #include <ph.h>
 #include <utility>
 #include <guisup.h>
+#include <guisupview.h>
 #include <thirdparty.h>
 
 #include <commoncontrols.h>
@@ -660,7 +661,7 @@ VOID PhRedrawListViewItems(
     ListView_RedrawItems(ListViewHandle, 0, INT_MAX);
     // Note: UpdateWindow() is a workaround for ListView_RedrawItems() failing to send LVN_GETDISPINFO
     // and fixes RedrawItems() graphical artifacts when the listview doesn't have foreground focus. (dmex)
-    UpdateWindow(ListViewHandle);
+    PhUpdateWindow(ListViewHandle);
 }
 
 /**
@@ -677,7 +678,7 @@ VOID PhRedrawIListViewItems(
     ListView->RedrawItems(0, INT_MAX);
     // Note: UpdateWindow() is a workaround for ListView_RedrawItems() failing to send LVN_GETDISPINFO
     // and fixes RedrawItems() graphical artifacts when the listview doesn't have foreground focus. (dmex)
-    UpdateWindow(ListViewHandle);
+    PhUpdateWindow(ListViewHandle);
 }
 
 /**
@@ -1004,7 +1005,9 @@ PPH_LISTVIEW_CONTEXT PhListView_Initialize(
 
     context = static_cast<PPH_LISTVIEW_CONTEXT>(PhAllocateZero(sizeof(PH_LISTVIEW_CONTEXT)));
     context->ListViewHandle = ListViewHandle;
-    context->ThreadId = UlongToHandle(GetWindowThreadProcessId(ListViewHandle, nullptr));
+    CLIENT_ID clientId;
+    if (NT_SUCCESS(PhGetWindowClientId(ListViewHandle, &clientId)))
+        context->ThreadId = clientId.UniqueThread;
 
     if (listviewInterface = PhGetListViewInterface(ListViewHandle))
     {

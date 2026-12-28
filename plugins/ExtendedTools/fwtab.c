@@ -111,7 +111,7 @@ BOOLEAN FwTabPageCallback(
             FwTreeHighlightingDuration = PhGetIntegerSetting(L"HighlightingDuration");
 
             thinRows = PhGetIntegerSetting(SETTING_THIN_ROWS) ? TN_STYLE_THIN_ROWS : 0;
-            treelistBorder = (PhGetIntegerSetting(SETTING_TREE_LIST_BORDER_ENABLE) && !PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT)) ? WS_BORDER : 0;
+            treelistBorder = PhGetIntegerSetting(SETTING_TREE_LIST_BORDER_ENABLE) ? WS_BORDER : 0;
             treelistCustomColors = PhGetIntegerSetting(SETTING_TREE_LIST_CUSTOM_COLORS_ENABLE) ? TN_STYLE_CUSTOM_COLORS : 0;
 
             if (treelistCustomColors)
@@ -1678,7 +1678,7 @@ BOOLEAN NTAPI FwTreeNewCallback(
             switch (keyEvent->VirtualKey)
             {
             case 'C':
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                     EtFwHandleFwCommand(WindowHandle, FW_ITEM_COMMAND_ID_COPY);
                 break;
             }
@@ -1885,7 +1885,7 @@ VOID EtFwInvalidateAllFwNodes(
         PhInvalidateTreeNewNode(&node->Node, TN_CACHE_COLOR);
     }
 
-    InvalidateRect(TreeNewHandle, NULL, FALSE);
+    PhInvalidateRect(TreeNewHandle, NULL, FALSE);
 }
 
 VOID EtFwInvalidateAllFwNodesHostnames(
@@ -2286,17 +2286,12 @@ VOID NTAPI FwSearchChangedHandler(
     PhApplyTreeNewFilters(&EtFwFilterSupport);
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN NTAPI FwSearchFilterCallback(
-    _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+static BOOLEAN FwSearchFilterMatch(
+    _In_ PFW_EVENT_ITEM Node
     )
 {
-    PFW_EVENT_ITEM fwNode = (PFW_EVENT_ITEM)Node;
+    PFW_EVENT_ITEM fwNode = Node;
     PTOOLSTATUS_WORD_MATCH wordMatch = EtFwToolStatusInterface->WordMatch;
-
-    if (!EtFwToolStatusInterface->GetSearchMatchHandle())
-        return TRUE;
 
     if (fwNode->ProcessBaseString)
     {
@@ -2468,6 +2463,21 @@ BOOLEAN NTAPI FwSearchFilterCallback(
     }
 
     return FALSE;
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN NTAPI FwSearchFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PFW_EVENT_ITEM fwNode = (PFW_EVENT_ITEM)Node;
+    ULONG_PTR searchMatchHandle;
+
+    if (!(searchMatchHandle = EtFwToolStatusInterface->GetSearchMatchHandle()))
+        return TRUE;
+
+    return PhSearchControlMatchResult(searchMatchHandle, FwSearchFilterMatch(fwNode));
 }
 
 _Function_class_(TOOLSTATUS_TAB_ACTIVATE_CONTENT)

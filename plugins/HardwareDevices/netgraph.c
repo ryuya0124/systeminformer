@@ -128,7 +128,7 @@ static NTSTATUS NTAPI NetworkDeviceLinkWorker(
     {
         MIB_IF_ROW2 interfaceRow;
 
-        if (NetworkAdapterQueryInterfaceRow(&entry->AdapterId, MibIfEntryNormal, &interfaceRow))
+        if (NT_SUCCESS(NetworkAdapterQueryInterfaceRow(&entry->AdapterId, MibIfEntryNormal, &interfaceRow)))
         {
             mediaState = interfaceRow.MediaConnectState;
             linkSpeedValue = interfaceRow.TransmitLinkSpeed;
@@ -801,6 +801,9 @@ INT_PTR CALLBACK NetworkDeviceDialogProc(
                 context,
                 &context->GraphMargin
                 );
+            if (context->PanelWindowHandle)
+                PhUpdateWindow(context->PanelWindowHandle);
+
             context->GraphMarginScaled = context->GraphMargin;
             PhGetMarginDpiValue(&context->GraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 

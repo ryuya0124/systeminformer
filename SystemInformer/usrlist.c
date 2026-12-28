@@ -286,19 +286,13 @@ PPH_USER_NODE PhpCreateUserNode(
     return user;
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN PhpUserListTreeFilterCallback(
+static BOOLEAN PhpUserListTreeSearchMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPH_USER_LIST_CONTEXT context = Context;
     PPH_USER_NODE user = (PPH_USER_NODE)Node;
-
-    assert(Context);
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (PhSearchControlMatchLongHintZ(context->SearchMatchHandle, user->LogonIdText))
         return TRUE;
@@ -350,6 +344,22 @@ BOOLEAN PhpUserListTreeFilterCallback(
         return TRUE;
 
     return FALSE;
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN PhpUserListTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPH_USER_LIST_CONTEXT context = Context;
+
+    assert(Context);
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(context->SearchMatchHandle, PhpUserListTreeSearchMatch(Node, Context));
 }
 
 VOID PhpDeleteUserListTree(
@@ -976,7 +986,7 @@ BOOLEAN NTAPI PhpUserListTreeNewCallback(
             {
             case 'C':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -987,7 +997,7 @@ BOOLEAN NTAPI PhpUserListTreeNewCallback(
                 }
                 break;
             case 'A':
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                     TreeNew_SelectRange(context->TreeNewHandle, 0, -1);
                 break;
             }
@@ -1291,7 +1301,7 @@ NTSTATUS PhpUserListDialogThreadStart(
         );
 
     ShowWindow(windowHandle, SW_SHOW);
-    UpdateWindow(windowHandle);
+    PhUpdateWindow(windowHandle);
     SetForegroundWindow(windowHandle);
 
     while (result = GetMessage(&message, NULL, 0, 0))

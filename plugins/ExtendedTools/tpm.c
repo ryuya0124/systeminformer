@@ -455,7 +455,7 @@ NTSTATUS EtTpmPcrRead(
             if (resultLength < offset + size)
                 return STATUS_TPM_20_E_FAILURE;
 
-            memcpy(values + (i * DigestSize), reply + offset, size);
+            RtlCopyMemory(values + (i * DigestSize), reply + offset, size);
             offset += size;
 
             SetFlag(validMask, 1UL << i);
@@ -758,7 +758,7 @@ NTSTATUS TpmGetDeviceInfo(
 
     if (NT_SUCCESS(status))
     {
-        memcpy(Info, &deviceInfo, sizeof(TPM_DEVICE_INFO));
+        RtlCopyMemory(Info, &deviceInfo, sizeof(TPM_DEVICE_INFO));
     }
 
     return status;

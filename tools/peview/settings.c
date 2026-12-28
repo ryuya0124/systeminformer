@@ -56,7 +56,7 @@ VOID PvAddDefaultSettings(
     PhpAddScalableIntegerPairSetting(L"StartWindowSize", L"@96|560,320");
     PhpAddStringSetting(L"StartWindowListViewColumns", L"");
     PhpAddStringSetting(L"RecentFiles", L"");
-    PhpAddIntegerSetting(L"PeViewSidebarWidth", L"145");
+    PhpAddIntegerSetting(L"PeViewSidebarWidth", L"91"); // 145
     PhpAddStringSetting(L"ImageGeneralPropertiesListViewColumns", L"");
     PhpAddStringSetting(L"ImageGeneralPropertiesListViewSort", L"");
     PhpAddStringSetting(L"ImageGeneralPropertiesListViewGroupStates", L"");
@@ -88,7 +88,7 @@ VOID PvAddDefaultSettings(
     PhpAddStringSetting(L"ImagePropertiesListViewColumns", L"");
     PhpAddStringSetting(L"ImageRelocationsListViewColumns", L"");
     PhpAddStringSetting(L"ImageDynamicRelocationsListViewColumns", L"");
-    PhpAddStringSetting(L"ImageDynamicRelocationsTreeColumns", L"");
+    PhpAddStringSetting(L"ImageDynamicRelocationsTreeListColumns", L"");
     PhpAddStringSetting(L"ImageMuiListViewColumns", L"");
     PhpAddStringSetting(L"ImageSecurityListViewColumns", L"");
     PhpAddStringSetting(L"ImageSecurityListViewSort", L"");
@@ -101,9 +101,7 @@ VOID PvAddDefaultSettings(
     PhpAddStringSetting(L"ImageHardLinksListViewColumns", L"");
     PhpAddStringSetting(L"ImageHashesListViewColumns", L"");
     PhpAddStringSetting(L"ImagePidsListViewColumns", L"");
-    PhpAddStringSetting(L"ImageGuidsListViewColumns", L"");
     PhpAddStringSetting(L"ImageTlsListViewColumns", L"");
-    PhpAddStringSetting(L"ImageRttiListViewColumns", L"");
     PhpAddStringSetting(L"ImageProdIdListViewColumns", L"");
     PhpAddStringSetting(L"ImageDebugListViewColumns", L"");
     PhpAddStringSetting(L"ImageProdIdHashListViewColumns", L"");
@@ -114,6 +112,8 @@ VOID PvAddDefaultSettings(
     PhpAddIntegerPairSetting(L"ImageDisasmWindowPosition", L"0,0");
     PhpAddScalableIntegerPairSetting(L"ImageDisasmWindowSize", L"@96|0,0");
     PhpAddStringSetting(L"ImageEhContListViewColumns", L"");
+    PhpAddStringSetting(L"ImageHotPatchTreeColumns", L"");
+    PhpAddStringSetting(L"ImageHotSwapTreeColumns", L"");
     PhpAddStringSetting(L"ImageVolatileListViewColumns", L"");
     PhpAddStringSetting(L"ImageVersionInfoListViewColumns", L"");
     PhpAddStringSetting(L"LibListViewColumns", L"");
@@ -149,11 +149,6 @@ VOID PvUpdateCachedSettings(
     PhThemeWindowHighlightColor = PhGetIntegerSetting(L"ThemeWindowHighlightColor");
     PhThemeWindowHighlight2Color = PhGetIntegerSetting(L"ThemeWindowHighlight2Color");
     PhThemeWindowTextColor = PhGetIntegerSetting(L"ThemeWindowTextColor");
-    // Always off: phlib's listview branch applies WS_BORDER *and* WS_EX_CLIENTEDGE
-    // together, which renders as two nested frames. peview owns listview border
-    // policy through PvConfigTreeBorders and the dialog templates, so the "Enable
-    // view borders" option drives those instead. (dmex)
-    PhEnableThemeListviewBorder = FALSE;
 }
 
 VOID PvInitializeSettings(

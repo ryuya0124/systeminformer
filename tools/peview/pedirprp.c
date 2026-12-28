@@ -574,7 +574,7 @@ INT_PTR CALLBACK PvPeDirectoryDlgProc(
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;
@@ -1155,16 +1155,13 @@ VOID PvInitializeDirectoryTree(
     PhInitializeTreeNewFilterSupport(&Context->FilterSupport, TreeNewHandle, Context->NodeList);
 }
 
-BOOLEAN PvDirectoryTreeFilterCallback(
+static BOOLEAN PvDirectoryTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPV_DIRECTORY_CONTEXT context = Context;
     PPV_DIRECTORY_NODE node = (PPV_DIRECTORY_NODE)Node;
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(node->UniqueIdString))
     {
@@ -1233,4 +1230,17 @@ BOOLEAN PvDirectoryTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+BOOLEAN PvDirectoryTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPV_DIRECTORY_CONTEXT context = Context;
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvDirectoryTreeFilterMatch(Node, context));
 }

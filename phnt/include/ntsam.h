@@ -2047,7 +2047,7 @@ typedef struct _USER_PARAMETERS_INFORMATION
     USER_ALL_PASSWORDMUSTCHANGE | \
     USER_ALL_UNDEFINED_MASK)
 
-#pragma pack(push, 4)
+#include <pshpack4.h>
 /**
  * The USER_ALL_INFORMATION structure holds the fields selected by WhichFields for user queries and updates.
  * The outer record uses 4-byte packing; nested strings, security descriptors, and logon hours
@@ -2089,7 +2089,7 @@ typedef struct _USER_ALL_INFORMATION
     BOOLEAN PasswordExpired;
     BOOLEAN PrivateDataSensitive;
 } USER_ALL_INFORMATION, *PUSER_ALL_INFORMATION;
-#pragma pack(pop)
+#include <poppack.h>
 
 /**
  * The USER_INTERNAL3_INFORMATION structure extends a full user record with the last bad-password time.

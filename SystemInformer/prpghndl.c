@@ -209,8 +209,7 @@ VOID PhShowHandleContextMenu(
     PhFree(handles);
 }
 
-_Function_class_(PH_TN_FILTER_FUNCTION)
-BOOLEAN PhpHandleTreeFilterCallback(
+static BOOLEAN PhpHandleTreeSearchMatch(
     _In_ PPH_TREENEW_NODE Node,
     _In_opt_ PVOID Context
     )
@@ -218,31 +217,6 @@ BOOLEAN PhpHandleTreeFilterCallback(
     PPH_HANDLES_CONTEXT handlesContext = Context;
     PPH_HANDLE_NODE handleNode = (PPH_HANDLE_NODE)Node;
     PPH_HANDLE_ITEM handleItem = handleNode->HandleItem;
-
-    if (handlesContext->ListContext.HideProtectedHandles && FlagOn(handleItem->Attributes, OBJ_PROTECT_CLOSE))
-        return FALSE;
-    if (handlesContext->ListContext.HideInheritHandles && FlagOn(handleItem->Attributes, OBJ_INHERIT))
-        return FALSE;
-    if (handlesContext->ListContext.HideUnnamedHandles && handleItem->NameResolved && PhIsNullOrEmptyString(handleItem->BestObjectName))
-        return FALSE;
-
-    if (handlesContext->ListContext.HideEtwHandles)
-    {
-        static PH_INITONCE initOnce = PH_INITONCE_INIT;
-        static ULONG eventTraceTypeIndex = ULONG_MAX;
-
-        if (PhBeginInitOnce(&initOnce))
-        {
-            eventTraceTypeIndex = PhGetObjectTypeNumberZ(L"EtwRegistration");
-            PhEndInitOnce(&initOnce);
-        }
-
-        if (handleItem->TypeIndex == eventTraceTypeIndex)
-            return FALSE;
-    }
-
-    if (!handlesContext->SearchMatchHandle)
-        return TRUE;
 
     // handle properties
 
@@ -309,6 +283,44 @@ BOOLEAN PhpHandleTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+_Function_class_(PH_TN_FILTER_FUNCTION)
+BOOLEAN PhpHandleTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPH_HANDLES_CONTEXT handlesContext = Context;
+    PPH_HANDLE_NODE handleNode = (PPH_HANDLE_NODE)Node;
+    PPH_HANDLE_ITEM handleItem = handleNode->HandleItem;
+
+    if (handlesContext->ListContext.HideProtectedHandles && FlagOn(handleItem->Attributes, OBJ_PROTECT_CLOSE))
+        return FALSE;
+    if (handlesContext->ListContext.HideInheritHandles && FlagOn(handleItem->Attributes, OBJ_INHERIT))
+        return FALSE;
+    if (handlesContext->ListContext.HideUnnamedHandles && handleItem->NameResolved && PhIsNullOrEmptyString(handleItem->BestObjectName))
+        return FALSE;
+
+    if (handlesContext->ListContext.HideEtwHandles)
+    {
+        static PH_INITONCE initOnce = PH_INITONCE_INIT;
+        static ULONG eventTraceTypeIndex = ULONG_MAX;
+
+        if (PhBeginInitOnce(&initOnce))
+        {
+            eventTraceTypeIndex = PhGetObjectTypeNumberZ(L"EtwRegistration");
+            PhEndInitOnce(&initOnce);
+        }
+
+        if (handleItem->TypeIndex == eventTraceTypeIndex)
+            return FALSE;
+    }
+
+    if (!handlesContext->SearchMatchHandle)
+        return TRUE;
+
+    return PhSearchControlMatchResult(handlesContext->SearchMatchHandle, PhpHandleTreeSearchMatch(Node, Context));
 }
 
 typedef struct _HANDLE_OPEN_CONTEXT
@@ -598,7 +610,7 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
 
             if (dialogItem = PhBeginPropPageLayout(hwndDlg, propPageContext))
             {
-                PhAddPropPageLayoutItem(hwndDlg, handlesContext->SearchWindowHandle, dialogItem, PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
+                PhAddPropPageLayoutItem(hwndDlg, handlesContext->SearchWindowHandle, dialogItem, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT);
                 PhAddPropPageLayoutItem(hwndDlg, handlesContext->TreeNewHandle, dialogItem, PH_ANCHOR_ALL);
                 PhEndPropPageLayout(hwndDlg, propPageContext);
             }
@@ -900,7 +912,7 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
         {
             if (LOWORD(wParam) == 'K')
             {
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                 {
                     SetFocus(handlesContext->SearchWindowHandle);
                     return TRUE;
@@ -971,7 +983,7 @@ INT_PTR CALLBACK PhpProcessHandlesDlgProc(
                     TreeNew_SetEmptyText(handlesContext->TreeNewHandle, &handlesContext->ErrorMessage->sr, 0);
                 }
 
-                InvalidateRect(handlesContext->TreeNewHandle, NULL, FALSE);
+                PhInvalidateRect(handlesContext->TreeNewHandle, NULL, FALSE);
             }
 
             if (count != 0)

@@ -1109,7 +1109,7 @@ VOID AtpControlProcess(
         break;
     case AtActionSetProcessAffinity:
         {
-            NT_VERIFY(AtGetArgumentUInt64(Call->Arguments, "affinity_mask", &affinityMask));
+            NT_VERIFY(AtGetArgumentPointer(Call->Arguments, "affinity_mask", &affinityMask));
             hasGroup = AtGetArgumentUInt64(Call->Arguments, "group", &affinityGroup);
 
             // Read before writing: nothing else records the previous mask.
@@ -1285,11 +1285,11 @@ ULONG AtpQueryTokenUlong(
 
 VOID AtpGetProcessToken(
     _In_ PAT_TOOL_CALL Call,
+    _In_ PAT_TARGET Target,
     _Inout_ PAT_TOOL_RESULT Result
     )
 {
     NTSTATUS status;
-    AT_TARGET target;
     HANDLE tokenHandle;
     PVOID structured;
     PH_TOKEN_USER tokenUser;
@@ -1302,27 +1302,22 @@ VOID AtpGetProcessToken(
     PVOID privilegeArray;
     ULONG i;
 
-    if (!NT_SUCCESS(AtResolveProcessTarget(Call->Arguments, FALSE, 0, &target, Result)))
-        return;
-
-    if (!PH_IS_REAL_PROCESS_ID(target.ProcessItem->ProcessId) || !target.ProcessItem->QueryHandle)
+    if (!PH_IS_REAL_PROCESS_ID(Target->ProcessItem->ProcessId) || !Target->ProcessItem->QueryHandle)
     {
-        AtSetToolStatusError(Result, PH_IS_REAL_PROCESS_ID(target.ProcessItem->ProcessId) ? STATUS_INVALID_HANDLE : STATUS_INVALID_CID, L"Opening the process");
-        AtDeleteTarget(&target);
+        AtSetToolStatusError(Result, PH_IS_REAL_PROCESS_ID(Target->ProcessItem->ProcessId) ? STATUS_INVALID_HANDLE : STATUS_INVALID_CID, L"Opening the process");
         return;
     }
 
-    status = PhOpenProcessToken(target.ProcessItem->QueryHandle, TOKEN_QUERY, &tokenHandle);
+    status = PhOpenProcessToken(Target->ProcessItem->QueryHandle, TOKEN_QUERY, &tokenHandle);
 
     if (!NT_SUCCESS(status))
     {
         AtSetToolStatusError(Result, status, L"Opening the process token");
-        AtDeleteTarget(&target);
         return;
     }
 
     structured = PhCreateJsonObject();
-    AtFillProcessIdentity(structured, target.ProcessItem);
+    AtFillProcessIdentity(structured, Target->ProcessItem);
 
     if (NT_SUCCESS(PhGetTokenUser(tokenHandle, &tokenUser)))
         AtpAddSidStrings(structured, "user", "user_sid", tokenUser.User.Sid);
@@ -1347,12 +1342,12 @@ VOID AtpGetProcessToken(
         AtJsonAddNull(structured, "primary_group");
     }
 
-    AtJsonAddStringRef(structured, "integrity_level", target.ProcessItem->IntegrityString);
+    AtJsonAddStringRef(structured, "integrity_level", Target->ProcessItem->IntegrityString);
     AtJsonAddStringZ(structured, "elevation_type",
-        target.ProcessItem->ElevationType == TokenElevationTypeFull ? L"Full" :
-        target.ProcessItem->ElevationType == TokenElevationTypeLimited ? L"Limited" :
-        target.ProcessItem->ElevationType == TokenElevationTypeDefault ? L"Default" : NULL);
-    PhAddJsonObjectBoolean(structured, "is_elevated", !!target.ProcessItem->IsElevated);
+        Target->ProcessItem->ElevationType == TokenElevationTypeFull ? L"Full" :
+        Target->ProcessItem->ElevationType == TokenElevationTypeLimited ? L"Limited" :
+        Target->ProcessItem->ElevationType == TokenElevationTypeDefault ? L"Default" : NULL);
+    PhAddJsonObjectBoolean(structured, "is_elevated", !!Target->ProcessItem->IsElevated);
     PhAddJsonObjectUInt64(structured, "session_id", AtpQueryTokenUlong(tokenHandle, TokenSessionId));
 
     if (NT_SUCCESS(PhGetTokenAppContainerSid(tokenHandle, &appContainerSid)) &&
@@ -1367,7 +1362,7 @@ VOID AtpGetProcessToken(
         AtJsonAddNull(structured, "app_container_sid");
     }
 
-    AtJsonAddString(structured, "package_full_name", target.ProcessItem->PackageFullName);
+    AtJsonAddString(structured, "package_full_name", Target->ProcessItem->PackageFullName);
     PhAddJsonObjectBoolean(structured, "is_restricted", !!AtpQueryTokenUlong(tokenHandle, TokenHasRestrictions));
     PhAddJsonObjectBoolean(structured, "ui_access", !!AtpQueryTokenUlong(tokenHandle, TokenUIAccess));
     PhAddJsonObjectBoolean(structured, "virtualization_allowed", !!AtpQueryTokenUlong(tokenHandle, TokenVirtualizationAllowed));
@@ -1433,7 +1428,6 @@ VOID AtpGetProcessToken(
     Result->StructuredContent = structured;
 
     NtClose(tokenHandle);
-    AtDeleteTarget(&target);
 }
 
 typedef struct _AT_WINDOW_CONTEXT
@@ -1462,7 +1456,7 @@ BOOLEAN NTAPI AtpWindowCallback(
 
     clientId.UniqueProcess = NULL;
     clientId.UniqueThread = NULL;
-    GetWindowThreadProcessId(WindowHandle, (PDWORD)&clientId.UniqueProcess);
+    PhGetWindowClientId(WindowHandle, &clientId);
 
     if (clientId.UniqueProcess != context->ProcessId)
         return TRUE;
@@ -1484,12 +1478,14 @@ BOOLEAN NTAPI AtpWindowCallback(
     else
         AtJsonAddNull(row, "class_name");
 
-    PhAddJsonObjectUInt64(row, "tid", GetWindowThreadProcessId(WindowHandle, NULL));
+    clientId.UniqueThread = NULL;
+    PhGetWindowClientId(WindowHandle, &clientId);
+    PhAddJsonObjectUInt64(row, "tid", HandleToUlong(clientId.UniqueThread));
     PhAddJsonObjectBoolean(row, "is_visible", visible);
     PhAddJsonObjectBoolean(row, "is_minimized", !!IsIconic(WindowHandle));
     PhAddJsonObjectBoolean(row, "is_hung", !!IsHungAppWindow(WindowHandle));
 
-    if (GetWindowRect(WindowHandle, &rect))
+    if (PhGetWindowRect(WindowHandle, &rect))
     {
         PVOID rectObject = PhCreateJsonObject();
 
@@ -1736,35 +1732,30 @@ VOID AtpAddJobProcesses(
 
 VOID AtpGetProcessJob(
     _In_ PAT_TOOL_CALL Call,
+    _In_ PAT_TARGET Target,
     _Inout_ PAT_TOOL_RESULT Result
     )
 {
     NTSTATUS status;
-    AT_TARGET target;
     HANDLE jobHandle = NULL;
     BOOLEAN isInJob = FALSE;
     PVOID structured;
 
-    status = AtResolveProcessTarget(Call->Arguments, FALSE, PROCESS_QUERY_LIMITED_INFORMATION, &target, Result);
-
-    if (!NT_SUCCESS(status))
-        return;
-
     // STATUS_PROCESS_NOT_IN_JOB is the answer "no", not a failure.
-    if (target.ProcessHandle)
+    if (Target->ProcessHandle)
     {
-        status = NtIsProcessInJob(target.ProcessHandle, NULL);
+        status = NtIsProcessInJob(Target->ProcessHandle, NULL);
         isInJob = status == STATUS_PROCESS_IN_JOB;
     }
 
     structured = PhCreateJsonObject();
-    AtFillProcessIdentity(structured, target.ProcessItem);
+    AtFillProcessIdentity(structured, Target->ProcessItem);
     PhAddJsonObjectBoolean(structured, "is_in_job", isInJob);
 
     // There is no user-mode way to open a process's job. The level is checked rather than the call
     // attempted: KphCreateUserMessage asserts with no connection.
-    if (isInJob && target.ProcessHandle && KsiLevel() != KphLevelNone)
-        status = KphOpenProcessJob(target.ProcessHandle, JOB_OBJECT_QUERY, &jobHandle);
+    if (isInJob && Target->ProcessHandle && KsiLevel() != KphLevelNone)
+        status = KphOpenProcessJob(Target->ProcessHandle, JOB_OBJECT_QUERY, &jobHandle);
     else
         status = STATUS_NOT_SUPPORTED;
 
@@ -1824,8 +1815,6 @@ VOID AtpGetProcessJob(
 
     AtAddSnapshot(structured);
     Result->StructuredContent = structured;
-
-    AtDeleteTarget(&target);
 }
 
 PCWSTR AtpProcessStateLevelString(
@@ -2238,13 +2227,13 @@ VOID AtProcessInvokeTool(
         AtpControlProcess(Tool, Call, Target, Result);
         break;
     case AtActionGetProcessToken:
-        AtpGetProcessToken(Call, Result);
+        AtpGetProcessToken(Call, Target, Result);
         break;
     case AtActionGetProcessWindows:
         AtpGetProcessWindows(Call, Result);
         break;
     case AtActionGetProcessJob:
-        AtpGetProcessJob(Call, Result);
+        AtpGetProcessJob(Call, Target, Result);
         break;
     case AtActionListHiddenProcesses:
         AtpListHiddenProcesses(Call, Result);

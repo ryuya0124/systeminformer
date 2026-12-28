@@ -298,20 +298,6 @@ VOID GraphicsDevicesUpdate(
                         WriteULongRelease(&entry->NodeGeneration, entry->NodeGeneration + 1);
                         PhReleaseQueuedLockExclusive(&entry->NodeLock);
 
-                        // Prime the deltas with the current counters so the first sample isn't
-                        // computed against zero (cumulative running time clamps to 100%).
-                        for (ULONG node = 0; node < numberOfNodes; node++)
-                        {
-                            ULONG64 runningTime;
-                            ULONG64 systemRunningTime;
-
-                            if (NT_SUCCESS(GraphicsQueryAdapterNodeRunningTime(adapterLuid, node, &runningTime, &systemRunningTime)))
-                            {
-                                PhUpdateDelta(&entry->TotalRunningTimeNodesDelta[node], runningTime);
-                                PhUpdateDelta(&entry->SystemRunningTimeNodesDelta[node], systemRunningTime);
-                            }
-                        }
-
                         initialized = TRUE;
                     }
                 }
@@ -387,8 +373,16 @@ VOID GraphicsDevicesUpdate(
                         ULONG64 systemRunningTime = 0;
 
                         GraphicsQueryAdapterNodeRunningTime(adapterLuid, n, &runningTime, &systemRunningTime);
-                        PhUpdateDelta(&entry->TotalRunningTimeNodesDelta[n], runningTime);
-                        PhUpdateDelta(&entry->SystemRunningTimeNodesDelta[n], systemRunningTime);
+
+                        // 初回の累積時間を使用率に含めず、初期化時の追加問い合わせも避ける。
+                        if (!entry->TotalRunningTimeNodesDelta[n].Value && !entry->SystemRunningTimeNodesDelta[n].Value)
+                        {
+                            entry->TotalRunningTimeNodesDelta[n].Value = runningTime;
+                            entry->SystemRunningTimeNodesDelta[n].Value = systemRunningTime;
+                        }
+
+                        PhUpdateDeltaClamped(&entry->TotalRunningTimeNodesDelta[n], runningTime);
+                        PhUpdateDeltaClamped(&entry->SystemRunningTimeNodesDelta[n], systemRunningTime);
 
                         if (entry->SystemRunningTimeNodesDelta[n].Delta > maxSystemDelta)
                             maxSystemDelta = entry->SystemRunningTimeNodesDelta[n].Delta;

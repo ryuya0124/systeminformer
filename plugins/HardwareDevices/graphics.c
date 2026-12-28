@@ -1002,7 +1002,7 @@ BOOLEAN GraphicsQueryDeviceProperties(
             gpuAdapterProperty->BufferSize >= sizeof(LUID)
             )
         {
-            memcpy(AdapterLuid, gpuAdapterProperty->Buffer, sizeof(LUID));
+            RtlCopyMemory(AdapterLuid, gpuAdapterProperty->Buffer, sizeof(LUID));
         }
         else
         {
@@ -1066,7 +1066,7 @@ BOOLEAN GraphicsQueryDeviceInterfaceLuid(
             gpuAdapterProperty->BufferSize >= sizeof(LUID)
             )
         {
-            memcpy(AdapterLuid, gpuAdapterProperty->Buffer, sizeof(LUID));
+            RtlCopyMemory(AdapterLuid, gpuAdapterProperty->Buffer, sizeof(LUID));
             success = TRUE;
         }
 
@@ -1201,7 +1201,7 @@ static BOOLEAN GraphicsQueryDeviceInterfaceAdapterIndexUnique(
             return FALSE;
         }
 
-        memcpy(&luid, instanceProperty->Buffer, sizeof(LUID));
+        RtlCopyMemory(&luid, instanceProperty->Buffer, sizeof(LUID));
     }
 
     PhDevFreeObjectProperties(propertyCount, properties);
@@ -1487,7 +1487,7 @@ NTSTATUS GraphicsQueryAdapterPropertyString(
     regInfo->QueryFlags.TranslatePath = 1;
     regInfo->ValueType = REG_MULTI_SZ;
 
-    memcpy(regInfo->ValueName, PropertyName->Buffer, PropertyName->Length);
+    RtlCopyMemory(regInfo->ValueName, PropertyName->Buffer, PropertyName->Length);
 
     if (!NT_SUCCESS(status = GraphicsQueryAdapterInformation(
         AdapterHandle,

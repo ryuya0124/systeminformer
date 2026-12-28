@@ -540,7 +540,7 @@ BOOLEAN NTAPI PvSymbolTreeNewCallback(
             {
             case 'C':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -691,39 +691,13 @@ VOID PvInitializeSymbolTree(
     PhInitializeTreeNewFilterSupport(&Context->FilterSupport, TreeNewHandle, Context->NodeList);
 }
 
-BOOLEAN PvSymbolTreeFilterCallback(
+static BOOLEAN PvSymbolTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPDB_SYMBOL_CONTEXT context = Context;
     PPV_SYMBOL_NODE node = (PPV_SYMBOL_NODE)Node;
-
-    //if (node->Address == 0)
-    //    return TRUE;
-
-    if (context->FilterNonWriteSections)
-    {
-        if (!FlagOn(node->Characteristics, IMAGE_SCN_MEM_WRITE))
-            return FALSE;
-    }
-    else
-    {
-        if (context->HideWriteSection && FlagOn(node->Characteristics, IMAGE_SCN_MEM_WRITE))
-            return FALSE;
-        if (context->HideExecuteSection && node->Characteristics & IMAGE_SCN_MEM_EXECUTE)
-            return FALSE;
-        if (context->HideCodeSection && node->Characteristics & IMAGE_SCN_CNT_CODE)
-            return FALSE;
-        if (context->HideReadSection && node->Characteristics & IMAGE_SCN_MEM_READ)
-            return FALSE;
-    }
-
-    if (context->HideParameters && node->Type == PV_SYMBOL_TYPE_PARAMETER)
-        return FALSE;
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     switch (node->Type)
     {
@@ -803,6 +777,43 @@ BOOLEAN PvSymbolTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+BOOLEAN PvSymbolTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPDB_SYMBOL_CONTEXT context = Context;
+    PPV_SYMBOL_NODE node = (PPV_SYMBOL_NODE)Node;
+
+    //if (node->Address == 0)
+    //    return TRUE;
+
+    if (context->FilterNonWriteSections)
+    {
+        if (!FlagOn(node->Characteristics, IMAGE_SCN_MEM_WRITE))
+            return FALSE;
+    }
+    else
+    {
+        if (context->HideWriteSection && FlagOn(node->Characteristics, IMAGE_SCN_MEM_WRITE))
+            return FALSE;
+        if (context->HideExecuteSection && node->Characteristics & IMAGE_SCN_MEM_EXECUTE)
+            return FALSE;
+        if (context->HideCodeSection && node->Characteristics & IMAGE_SCN_CNT_CODE)
+            return FALSE;
+        if (context->HideReadSection && node->Characteristics & IMAGE_SCN_MEM_READ)
+            return FALSE;
+    }
+
+    if (context->HideParameters && node->Type == PV_SYMBOL_TYPE_PARAMETER)
+        return FALSE;
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvSymbolTreeFilterMatch(Node, context));
 }
 
 VOID PvAddPendingSymbolNodes(
@@ -1190,12 +1201,12 @@ INT_PTR CALLBACK PvpSymbolsDlgProc(
             SetBkMode((HDC)wParam, TRANSPARENT);
             SetTextColor((HDC)wParam, RGB(0, 0, 0));
             SetDCBrushColor((HDC)wParam, RGB(255, 255, 255));
-            return (INT_PTR)PhStockDcBrush;
+            return (INT_PTR)PhGetStockBrush(DC_BRUSH);
         }
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;

@@ -16,6 +16,7 @@
 #include <settings.h>
 #define PH_SETTINGS_PRIVATE
 #include <phsettings.h>
+#include <graphstyles.h>
 
 VOID PhAddDefaultSettings(
     VOID
@@ -104,6 +105,7 @@ VOID PhAddDefaultSettings(
     PhpAddIntegerSetting(SETTING_SEARCH_THREADS_REGEX, L"0");
     PhpAddIntegerSetting(SETTING_SEARCH_THREADS_CASE_SENSITIVE, L"0");
     PhpAddIntegerSetting(SETTING_SEARCH_THREAD_STACKS_REGEX, L"0");
+    PhpAddIntegerSetting(SETTING_SEARCH_THREAD_STACKS_CASE_SENSITIVE, L"0");
     PhpAddIntegerSetting(SETTING_SEARCH_CONTROL_REGEX, L"0");
     PhpAddIntegerSetting(SETTING_SEARCH_CONTROL_CASE_SENSITIVE, L"0");
     PhpAddIntegerSetting(SETTING_SEARCH_COLUMNS_REGEX, L"0");
@@ -259,6 +261,7 @@ VOID PhAddDefaultSettings(
     PhpAddStringSetting(SETTING_PAGE_FILE_LIST_VIEW_COLUMNS, L"");
     PhpAddStringSetting(SETTING_PLUGIN_MANAGER_TREE_LIST_COLUMNS, L"");
     PhpAddStringSetting(SETTING_PROCESS_SERVICE_LIST_VIEW_COLUMNS, L"");
+    PhpAddIntegerSetting(SETTING_PROCESS_TREE_COLLAPSE_ON_START, L"0");
     PhpAddStringSetting(SETTING_PROCESS_TREE_COLUMN_SET_CONFIG, L"");
     PhpAddStringSetting(SETTING_PROCESS_TREE_LIST_COLUMNS, L"");
     PhpAddStringSetting(SETTING_PROCESS_TREE_LIST_SORT, L"0,0"); // 0, NoSortOrder
@@ -304,7 +307,7 @@ VOID PhAddDefaultSettings(
     PhpAddStringSetting(SETTING_SERVICE_LIST_VIEW_COLUMNS, L"");
     PhpAddStringSetting(SETTING_SERVICE_TREE_LIST_COLUMNS, L"");
     PhpAddStringSetting(SETTING_SERVICE_TREE_LIST_SORT, L"0,1"); // 0, AscendingSortOrder
-    PhpAddIntegerSetting(SETTING_SERVICE_TREE_LIST_GROUP_MODE, L"0"); // None
+    PhpAddIntegerSetting(SETTING_SERVICE_TREE_LIST_GROUP_MODE, L"0");
     PhpAddIntegerPairSetting(SETTING_SESSION_SHADOW_HOTKEY, L"106,2"); // VK_MULTIPLY,KBDCTRL
     PhpAddIntegerSetting(SETTING_SHOW_PLUGIN_LOAD_ERRORS, L"1");
     PhpAddIntegerSetting(SETTING_SHOW_COMMIT_IN_SUMMARY, L"1");
@@ -342,6 +345,11 @@ VOID PhAddDefaultSettings(
     PhpAddScalableIntegerPairSetting(SETTING_THREAD_STACK_WINDOW_SIZE, L"@96|420,400");
     PhpAddIntegerPairSetting(SETTING_TOKEN_WINDOW_POSITION, L"0,0");
     PhpAddScalableIntegerPairSetting(SETTING_TOKEN_WINDOW_SIZE, L"@96|0,0");
+    PhpAddIntegerPairSetting(SETTING_TOKEN_ADVANCED_WINDOW_POSITION, L"0,0");
+    PhpAddScalableIntegerPairSetting(SETTING_TOKEN_ADVANCED_WINDOW_SIZE, L"@96|0,0");
+    PhpAddStringSetting(SETTING_TOKEN_ADVANCED_LIST_VIEW_COLUMNS, L"");
+    PhpAddStringSetting(SETTING_TOKEN_CONTAINER_LIST_VIEW_COLUMNS, L"");
+    PhpAddStringSetting(SETTING_TOKEN_POLICY_TREE_LIST_COLUMNS, L"");
     PhpAddStringSetting(SETTING_TOKEN_GROUPS_LIST_VIEW_COLUMNS, L"");
     PhpAddStringSetting(SETTING_TOKEN_GROUPS_LIST_VIEW_STATES, L"");
     PhpAddStringSetting(SETTING_TOKEN_GROUPS_LIST_VIEW_SORT, L"1,2");
@@ -502,6 +510,9 @@ VOID PhAddDefaultSettings(
 
     PhpAddIntegerSetting(SETTING_GRAPH_SHOW_TEXT, L"1");
     PhpAddIntegerSetting(SETTING_GRAPH_COLOR_MODE, L"0");
+    PhpAddStringSetting(SETTING_GRAPH_STYLES, L"");
+    PhpAddStringSetting(SETTING_GRAPH_STYLE_LIGHT, L"");
+    PhpAddStringSetting(SETTING_GRAPH_STYLE_DARK, L"");
     PhpAddIntegerSetting(SETTING_COLOR_CPU_KERNEL, L"00ff00");
     PhpAddIntegerSetting(SETTING_COLOR_CPU_USER, L"0000ff");
     PhpAddIntegerSetting(SETTING_COLOR_IO_READ_OTHER, L"00ffff");
@@ -527,7 +538,6 @@ VOID PhAddDefaultSettings(
     PhpAddIntegerSetting(SETTING_KSI_UNLOAD_ON_EXIT, L"0");
     PhpAddIntegerSetting(SETTING_KSI_RANDOMIZED_POOL_TAG, L"0");
     PhpAddIntegerSetting(SETTING_KSI_ENABLE_UNLOAD_PROTECTION, L"1");
-    PhpAddIntegerSetting(SETTING_KSI_DYN_DATA_NO_EMBEDDED, L"0");
     PhpAddIntegerSetting(SETTING_KSI_DISABLE_SYSTEM_PROCESS, L"0");
     PhpAddIntegerSetting(SETTING_KSI_DISABLE_THREAD_NAMES, L"0");
     PhpAddIntegerSetting(SETTING_KSI_CLIENT_PROCESS_PROTECTION_LEVEL, L"0");
@@ -537,6 +547,8 @@ VOID PhAddDefaultSettings(
     PhpAddIntegerSetting(SETTING_KSI_ENABLE_FS_FEATURE_QUERY_OPEN, L"1");    // SUPPORTED_FS_FEATURES_QUERY_OPEN
     PhpAddIntegerSetting(SETTING_KSI_ENABLE_FS_FEATURE_BYPASS_IO, L"1");     // SUPPORTED_FS_FEATURES_BYPASS_IO
     PhpAddIntegerSetting(SETTING_KSI_RING_BUFFER_LENGTH, L"10000000"); // bytes
+    PhpAddIntegerSetting(SETTING_KSI_ENABLE_DYN_DATA_DOWNLOAD, L"1");
+    PhpAddIntegerSetting(SETTING_KSI_DYN_DATA_DOWNLOAD_TIME, L"0");
 
     PhpAddIntegerSetting(SETTING_ENABLE_PROCESS_MONITOR, L"0");
     PhpAddIntegerSetting(SETTING_PROCESS_MONITOR_LOOKBACK, L"1e");
@@ -694,15 +706,6 @@ VOID PhUpdateCachedSettings(
     PH_GET_INTEGER_CACHED_SETTING(ColorUnknown);
 
     PH_GET_INTEGER_CACHED_SETTING(GraphShowText);
-    PH_GET_INTEGER_CACHED_SETTING(GraphColorMode);
-
-    // Legacy 1 was forced on by theme support, or chosen as "old colors" without it.
-    if (PhCsGraphColorMode == PH_GRAPH_MODE_LEGACY)
-        PhCsGraphColorMode = PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT) ? PH_GRAPH_MODE_SMOOTH : PH_GRAPH_MODE_CLASSIC_OLD_COLORS;
-    else if (PhCsGraphColorMode > PH_GRAPH_MODE_SMOOTH_OLD_COLORS)
-        PhCsGraphColorMode = PH_GRAPH_MODE_SMOOTH;
-
-    PhEnableGraphSmoothing = PH_GRAPH_MODE_IS_SMOOTH(PhCsGraphColorMode);
     PH_GET_INTEGER_CACHED_SETTING(ColorCpuKernel);
     PH_GET_INTEGER_CACHED_SETTING(ColorCpuUser);
     PH_GET_INTEGER_CACHED_SETTING(ColorIoReadOther);
@@ -713,6 +716,9 @@ VOID PhUpdateCachedSettings(
     PH_GET_INTEGER_CACHED_SETTING(ColorPowerUsage);
     PH_GET_INTEGER_CACHED_SETTING(ColorTemperature);
     PH_GET_INTEGER_CACHED_SETTING(ColorFanRpm);
+
+    // The active graph style overrides GraphShowText and the Color* caches.
+    PhGsInvalidateActiveStyle();
 
     PH_GET_INTEGER_CACHED_SETTING(ImageCoherencyScanLevel);
 

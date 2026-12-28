@@ -822,7 +822,6 @@ VOID DeviceInitializeInterfacesPage(
 
     ULONG group = 0;
     ULONG index = 0;
-
     for (PPH_DEVICE_ITEM deviceItem = Context->DeviceItem->Child;
          deviceItem;
          deviceItem = deviceItem->Sibling)

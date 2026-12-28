@@ -525,7 +525,7 @@ INT_PTR CALLBACK PvPeExportsDlgProc(
                 PPH_EMENU_ITEM ordinalItem;
                 PPH_EMENU_ITEM selectedItem;
 
-                GetWindowRect(GetDlgItem(hwndDlg, IDC_SETTINGS), &rect);
+                PhGetWindowRect(GetDlgItem(hwndDlg, IDC_SETTINGS), &rect);
                 forwardedItem = PhCreateEMenuItem(0, EXPORT_MENU_ITEM_HIGHLIGHT_FORWARDED, L"Highlight forwarded exports", NULL, NULL);
                 ordinalItem = PhCreateEMenuItem(0, EXPORT_MENU_ITEM_HIGHLIGHT_ORDINAL, L"Highlight ordinal exports", NULL, NULL);
 
@@ -643,7 +643,7 @@ INT_PTR CALLBACK PvPeExportsDlgProc(
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;
@@ -1014,7 +1014,7 @@ BOOLEAN NTAPI PvExportTreeNewCallback(
             {
             case 'C':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -1155,16 +1155,13 @@ VOID PvInitializeExportTree(
     PhInitializeTreeNewFilterSupport(&Context->FilterSupport, TreeNewHandle, Context->NodeList);
 }
 
-BOOLEAN PvExportTreeFilterCallback(
+static BOOLEAN PvExportTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPV_EXPORT_CONTEXT context = Context;
     PPV_EXPORT_NODE node = (PPV_EXPORT_NODE)Node;
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(node->AddressString))
     {
@@ -1216,4 +1213,17 @@ BOOLEAN PvExportTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+BOOLEAN PvExportTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPV_EXPORT_CONTEXT context = Context;
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvExportTreeFilterMatch(Node, context));
 }

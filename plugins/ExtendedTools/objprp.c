@@ -1634,7 +1634,7 @@ INT_PTR CALLBACK EtpObjHandlesPageDlgProc(
 
                         if (numberOfItems == 1)
                         {
-                            if (GetKeyState(VK_CONTROL) < 0)
+                            if (PhGetKeyState(VK_CONTROL))
                             {
                                 PPH_PROCESS_ITEM processItem;
 
@@ -1693,7 +1693,7 @@ INT_PTR CALLBACK EtpObjHandlesPageDlgProc(
 
                 if (entry = PhGetSelectedListViewItemParam(context->ListViewHandle))
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_PROCESS_ITEM processItem;
 

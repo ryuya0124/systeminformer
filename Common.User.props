@@ -1,7 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="Current" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
 
-    <!-- Global -->
+    <!-- 呼び出し元が並列度の管理方法を指定していない場合だけ既定値を設定する。 -->
+    <PropertyGroup>
+        <UseMultiToolTask Condition="'$(UseMultiToolTask)'==''">true</UseMultiToolTask>
+        <EnforceProcessCountAcrossBuilds Condition="'$(EnforceProcessCountAcrossBuilds)'==''">true</EnforceProcessCountAcrossBuilds>
+    </PropertyGroup>
+
+    <!-- 共通設定 -->
     <ItemDefinitionGroup>
         <ClCompile>
             <TreatWarningAsError>true</TreatWarningAsError>
@@ -18,7 +24,7 @@
             <UseUnicodeForAssemblerListing>true</UseUnicodeForAssemblerListing>
             <ConformanceMode>true</ConformanceMode>
             <EnforceTypeConversionRules>true</EnforceTypeConversionRules>
-            <!-- WindowsTargetPlatformVersion left unset: the SDK.CPP package sets it; pinning it to the installed kit skews against the NuGet packages. -->
+            <!-- NuGet とバージョンがずれないように WindowsTargetPlatformVersion は SDK.CPP に任せる。 -->
         </ClCompile>
         <Link>
             <GenerateDebugInformation>true</GenerateDebugInformation>
@@ -37,10 +43,7 @@
         </ResourceCompile>
     </ItemDefinitionGroup>
 
-    <!-- WPP Trace (optional, disabled by default)
-        - Conditional based on presence of necessary WDK parts.
-        - Set SI_WITH_WPP to enable WPP trace compile.
-    -->
+    <!-- 必要な WDK があり、SI_WITH_WPP が指定された場合だけ WPP トレースを有効にする。 -->
     <PropertyGroup>
         <SiNoWpp Condition="'$(SI_WITH_WPP)'==''">true</SiNoWpp>
     </PropertyGroup>
@@ -73,7 +76,7 @@
         </ClCompile>
     </ItemDefinitionGroup>
 
-    <!-- Debug Builds -->
+    <!-- デバッグビルド -->
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'" Label="Configuration">
         <CharacterSet>Unicode</CharacterSet>
         <UseDebugLibraries>true</UseDebugLibraries>
@@ -98,7 +101,7 @@
         <LinkIncremental>true</LinkIncremental>
         <WholeProgramOptimization>false</WholeProgramOptimization>
     </PropertyGroup>
-    <!-- Release Builds -->
+    <!-- リリースビルド -->
     <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'" Label="Configuration">
         <CharacterSet>Unicode</CharacterSet>
         <UseDebugLibraries>false</UseDebugLibraries>
@@ -124,12 +127,21 @@
         <WholeProgramOptimization>true</WholeProgramOptimization>
     </PropertyGroup>
 
-    <!-- Debug|Win32 Builds -->
+    <!-- 高速ビルドではコンパイルとリンクの両方でプログラム全体の最適化を止める。 -->
+    <PropertyGroup Condition="'$(SiFastBuild)'=='true' and '$(Configuration)'=='Release' and ('$(Platform)'=='x64' or '$(Platform)'=='Win32' or '$(Platform)'=='ARM64')">
+        <WholeProgramOptimization>false</WholeProgramOptimization>
+        <LinkIncremental>true</LinkIncremental>
+    </PropertyGroup>
+    <PropertyGroup Condition="'$(SiFastBuild)'!='true'">
+        <_SiReleaseLtcg>/LTCG</_SiReleaseLtcg>
+    </PropertyGroup>
+
+    <!-- Debug|Win32 の設定 -->
     <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
         <ClCompile>
             <AdditionalOptions>/utf-8 %(AdditionalOptions) $(ExternalAdditionalOptions)</AdditionalOptions>
             <PreprocessorDefinitions>WIN32;DEBUG;_DEBUG;_WINDOWS;_USRDLL;ENABLE_RESTRICTED;_DBG_MEMCPY_INLINE_;CONST_VTABLE;%(PreprocessorDefinitions);$(ExternalPreprocessorOptions)</PreprocessorDefinitions>
-            <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+            <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
             <EnableEnhancedInstructionSet>$(ExternalSimdOptions)</EnableEnhancedInstructionSet>
             <Optimization>Disabled</Optimization>
             <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -153,12 +165,12 @@
         </Link>
     </ItemDefinitionGroup>
 
-    <!-- Debug|x64 Builds -->
+    <!-- Debug|x64 の設定 -->
     <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">
         <ClCompile>
             <AdditionalOptions>/utf-8 %(AdditionalOptions) $(ExternalAdditionalOptions)</AdditionalOptions>
             <PreprocessorDefinitions>WIN64;DEBUG;_DEBUG;_WINDOWS;_USRDLL;ENABLE_RESTRICTED;_DBG_MEMCPY_INLINE_;CONST_VTABLE;%(PreprocessorDefinitions);$(ExternalPreprocessorOptions)</PreprocessorDefinitions>
-            <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+            <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
             <EnableEnhancedInstructionSet>$(ExternalSimdOptions)</EnableEnhancedInstructionSet>
             <Optimization>Disabled</Optimization>
             <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
@@ -182,13 +194,13 @@
         </Link>
     </ItemDefinitionGroup>
 
-    <!-- Debug|ARM64 Builds -->
+    <!-- Debug|ARM64 の設定 -->
     <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'">
         <ClCompile>
             <AdditionalOptions>/utf-8 %(AdditionalOptions) $(ExternalAdditionalOptions)</AdditionalOptions>
             <PreprocessorDefinitions>WIN64;DEBUG;_DEBUG;_WINDOWS;_USRDLL;ENABLE_RESTRICTED;_DBG_MEMCPY_INLINE_;CONST_VTABLE;%(PreprocessorDefinitions);$(ExternalPreprocessorOptions)</PreprocessorDefinitions>
             <EnableEnhancedInstructionSet>NotSet</EnableEnhancedInstructionSet>
-            <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
+            <DebugInformationFormat>EditAndContinue</DebugInformationFormat>
             <Optimization>Disabled</Optimization>
             <RuntimeLibrary>MultiThreadedDebug</RuntimeLibrary>
             <CallingConvention>StdCall</CallingConvention>
@@ -212,7 +224,7 @@
         </Link>
     </ItemDefinitionGroup>
 
-    <!-- Release|Win32 Builds -->
+    <!-- Release|Win32 の設定 -->
     <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|Win32'">
         <ClCompile>
             <AdditionalOptions>/utf-8 /d1nodatetime /d1import_no_registry /pathmap:"$(MSBuildThisFileDirectory)=." /d1trimfile:"$(MSBuildThisFileDirectory)\" %(AdditionalOptions) $(ExternalAdditionalOptions)</AdditionalOptions>
@@ -246,10 +258,10 @@
         </Link>
     </ItemDefinitionGroup>
 
-    <!-- Release|x64 Builds -->
+    <!-- Release|x64 の設定 -->
     <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
         <ClCompile>
-            <AdditionalOptions>/utf-8 /d1nodatetime /d1import_no_registry /jumptablerdata /guard:xfg /pathmap:"$(MSBuildThisFileDirectory)=." /d1trimfile:"$(MSBuildThisFileDirectory)\" %(AdditionalOptions) $(ExternalAdditionalOptions)</AdditionalOptions>
+            <AdditionalOptions>/utf-8 /d1nodatetime /d1import_no_registry /jumptablerdata /pathmap:"$(MSBuildThisFileDirectory)=." /d1trimfile:"$(MSBuildThisFileDirectory)\" %(AdditionalOptions) $(ExternalAdditionalOptions)</AdditionalOptions>
             <PreprocessorDefinitions>WIN64;NDEBUG;_WINDOWS;_USRDLL;ENABLE_RESTRICTED;CONST_VTABLE;%(PreprocessorDefinitions);$(ExternalPreprocessorOptions)</PreprocessorDefinitions>
             <DebugInformationFormat>ProgramDatabase</DebugInformationFormat>
             <EnableEnhancedInstructionSet>$(ExternalSimdOptions)</EnableEnhancedInstructionSet>
@@ -268,7 +280,7 @@
             <ControlFlowGuard>Guard</ControlFlowGuard>
         </ClCompile>
         <Link>
-            <AdditionalOptions>/BREPRO /DEBUGTYPE:CV,PDATA /DEPENDENTLOADFLAG:0x800 /PDBALTPATH:%_PDB% /FILEALIGN:0x1000 /LTCG /GUARD:XFG /NOOPTIDATA /NOVCFEATURE /NOCOFFGRPINFO /BASERELOCCLUSTERING %(AdditionalOptions) $(ExternalLinkerOptions)</AdditionalOptions>
+            <AdditionalOptions>/BREPRO /DEBUGTYPE:CV,PDATA /DEPENDENTLOADFLAG:0x800 /PDBALTPATH:%_PDB% /FILEALIGN:0x1000 $(_SiReleaseLtcg) /NOOPTIDATA /NOVCFEATURE /NOCOFFGRPINFO /BASERELOCCLUSTERING %(AdditionalOptions) $(ExternalLinkerOptions)</AdditionalOptions>
             <AdditionalDependencies>invalidcontinue.obj;noarg.obj;noenv.obj;nothrownew.obj;%(AdditionalDependencies)</AdditionalDependencies>
             <CETCompat>true</CETCompat>
             <MinimumRequiredVersion>6.01</MinimumRequiredVersion>
@@ -282,7 +294,7 @@
         </Link>
     </ItemDefinitionGroup>
 
-    <!-- Release|ARM64 Builds -->
+    <!-- Release|ARM64 の設定 -->
     <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
         <ClCompile>
             <AdditionalOptions>/utf-8 /d1nodatetime /d1import_no_registry /pathmap:"$(MSBuildThisFileDirectory)=." /d1trimfile:"$(MSBuildThisFileDirectory)\" %(AdditionalOptions) $(ExternalAdditionalOptions)</AdditionalOptions>
@@ -303,7 +315,7 @@
             <ControlFlowGuard>Guard</ControlFlowGuard>
         </ClCompile>
         <Link>
-            <AdditionalOptions>/BREPRO /DEBUGTYPE:CV,PDATA /DEPENDENTLOADFLAG:0x800 /PDBALTPATH:%_PDB% /FILEALIGN:0x1000 /LTCG /NOOPTIDATA /NOVCFEATURE /NOCOFFGRPINFO /BASERELOCCLUSTERING %(AdditionalOptions) $(ExternalLinkerOptions)</AdditionalOptions>
+            <AdditionalOptions>/BREPRO /DEBUGTYPE:CV,PDATA /DEPENDENTLOADFLAG:0x800 /PDBALTPATH:%_PDB% /FILEALIGN:0x1000 $(_SiReleaseLtcg) /NOOPTIDATA /NOVCFEATURE /NOCOFFGRPINFO /BASERELOCCLUSTERING %(AdditionalOptions) $(ExternalLinkerOptions)</AdditionalOptions>
             <AdditionalDependencies>invalidcontinue.obj;noarg.obj;noenv.obj;nothrownew.obj;%(AdditionalDependencies)</AdditionalDependencies>
             <MinimumRequiredVersion>10</MinimumRequiredVersion>
             <TargetMachine>MachineARM64</TargetMachine>
@@ -316,7 +328,34 @@
         </Link>
     </ItemDefinitionGroup>
 
-    <!-- ClangCL Builds -->
+    <!-- プラットフォームごとのリリース設定を高速ビルド時だけ上書きする。 -->
+    <ItemDefinitionGroup Condition="'$(SiFastBuild)'=='true' and '$(Configuration)'=='Release' and ('$(Platform)'=='x64' or '$(Platform)'=='Win32' or '$(Platform)'=='ARM64')">
+        <ClCompile>
+            <WholeProgramOptimization>false</WholeProgramOptimization>
+        </ClCompile>
+        <Lib>
+            <LinkTimeCodeGeneration>false</LinkTimeCodeGeneration>
+        </Lib>
+        <Link>
+            <LinkTimeCodeGeneration>Default</LinkTimeCodeGeneration>
+            <!-- /OPT:REF と /OPT:ICF が残ると増分リンクが無効になる。 -->
+            <OptimizeReferences>false</OptimizeReferences>
+            <EnableCOMDATFolding>false</EnableCOMDATFolding>
+        </Link>
+    </ItemDefinitionGroup>
+
+    <!-- build_fast.ps1 では SDK の二重生成と対話待ちを避け、ビルド後に署名だけを行う。 -->
+    <PropertyGroup Condition="'$(SiScriptBuild)'=='true' and '$(Configuration)'=='Release' and ('$(MSBuildProjectName)'=='SystemInformer' or '$(MSBuildProjectName)'=='peview' or '$(SolutionName)'=='Plugins')">
+        <PostBuildEventUseInBuild>false</PostBuildEventUseInBuild>
+        <_SiSignTool>$(SystemInformerRoot)tools\CustomBuildTool\bin\Release\$(PROCESSOR_ARCHITECTURE)\CustomBuildTool.exe</_SiSignTool>
+    </PropertyGroup>
+    <Target Name="SiSignTarget" AfterTargets="Build;Rebuild" Condition="'$(_SiSignTool)'!=''"
+            Inputs="$(TargetPath);$(_SiSignTool)" Outputs="$(TargetDir)$(TargetName).sig">
+        <Exec WorkingDirectory="$(SystemInformerRoot)"
+              Command="&quot;$(_SiSignTool)&quot; -kphsign &quot;$(TargetPath)&quot;" />
+    </Target>
+
+    <!-- ClangCL の設定 -->
     <ItemDefinitionGroup Condition="'$(Configuration)'=='Release' and '$(PlatformToolset)' != 'ClangCL'">
         <ClCompile>
             <AdditionalOptions>/experimental:deterministic %(AdditionalOptions)</AdditionalOptions>

@@ -411,7 +411,7 @@ NTSTATUS NTAPI UpdateWinHttpTransferCallbackStage5(
             LARGE_INTEGER allocationSize;
             PPH_STRING string;
 
-            string = PhFormatString(PhTranslate(L"Downloading release %s..."), PhGetStringOrEmpty(updater->Version));
+            string = PhFormatString(PhTranslate(L"Downloading %s..."), PhGetStringOrEmpty(updater->Version));
             UpdateSetDialogInitialProgressText(updater, string->Buffer);
             PhDereferenceObject(string);
 
@@ -435,20 +435,12 @@ NTSTATUS NTAPI UpdateWinHttpTransferCallbackStage5(
             if (!NT_SUCCESS(status))
                 return status;
 
-            status = UpdaterInitializeHashForContext(&downloadContext->HashContext, updater);
-
-            if (!NT_SUCCESS(status))
-                return status;
+            return UpdaterInitializeHashForContext(&downloadContext->HashContext, updater);
         }
-        return STATUS_SUCCESS;
+        break;
     case PH_HTTPDOWNLOAD_EVENT_DATA:
         {
             ULONG bytesWritten = 0;
-
-            if (downloadContext->TotalWritten + Parameter->BufferLength > UpdaterGetMaxDownloadLength(updater))
-            {
-                return STATUS_FILE_TOO_LARGE;
-            }
 
             status = UpdaterHashDataForContext(
                 downloadContext->HashContext,
@@ -473,9 +465,9 @@ NTSTATUS NTAPI UpdateWinHttpTransferCallbackStage5(
             if (bytesWritten != Parameter->BufferLength)
                 return STATUS_DATA_CHECKSUM_ERROR;
 
-            downloadContext->TotalWritten += bytesWritten;
+            return STATUS_SUCCESS;
         }
-        return STATUS_SUCCESS;
+        break;
     case PH_HTTPDOWNLOAD_EVENT_PROGRESS:
         {
             UpdateSetProgressState(
@@ -501,7 +493,7 @@ NTSTATUS NTAPI UpdateWinHttpTransferCallbackStage5(
  */
 NTSTATUS UpdateFinalizeWinHttpDownloadStage6(
     _In_ PPH_UPDATER_CONTEXT Context,
-    _Inout_ PUPDATER_HTTP_DOWNLOAD_CONTEXT DownloadContext,
+    _In_ PUPDATER_HTTP_DOWNLOAD_CONTEXT DownloadContext,
     _Out_ PUPDATER_DOWNLOAD_RESULT Result
     )
 {
@@ -536,6 +528,7 @@ EXTERN_C NTSTATUS UpdateVerifyCacheFileSignature(
 {
     NTSTATUS status;
     HANDLE fileHandle = NULL;
+    PPH_STRING fileName = NULL;
     PUPDATER_HASH_CONTEXT hashContext = NULL;
     IO_STATUS_BLOCK iosb;
     LARGE_INTEGER fileSize;
@@ -545,14 +538,19 @@ EXTERN_C NTSTATUS UpdateVerifyCacheFileSignature(
 
     memset(Result, 0, sizeof(UPDATER_DOWNLOAD_RESULT));
 
-    status = PhCreateFileWin32Ex(
+    fileName = PhDosPathNameToNtPathName(&Context->SetupFilePath->sr);
+    if (!fileName)
+    {
+        status = STATUS_OBJECT_PATH_INVALID;
+        goto CleanupExit;
+    }
+
+    status = PhOpenFile(
         &fileHandle,
-        PhGetString(Context->SetupFilePath),
+        &fileName->sr,
         FILE_GENERIC_READ,
         NULL,
-        FILE_ATTRIBUTE_NORMAL,
         FILE_SHARE_READ,
-        FILE_OPEN,
         FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT,
         NULL
         );
@@ -617,18 +615,16 @@ EXTERN_C NTSTATUS UpdateVerifyCacheFileSignature(
         }
     }
 
-    if (!NT_SUCCESS(status))
-        goto CleanupExit;
-
     if (!(Result->HashSuccess && Result->SignatureSuccess))
     {
         status = STATUS_DATA_CHECKSUM_ERROR;
         goto CleanupExit;
     }
 
-    // Retain the handle the file was verified through. It denies writers for as long as it stays
-    // open, so the verified content cannot be swapped before the setup file is executed. (dmex)
-
+    //
+    // Retain the handle that was hashed. It denies write and delete access to
+    // the file until the installer has been launched (see UpdateShellExecute).
+    //
     Context->SetupFileHandle = fileHandle;
     fileHandle = NULL;
     Result->DownloadSuccess = TRUE;
@@ -641,6 +637,8 @@ CleanupExit:
         UpdaterDestroyHashForContext(hashContext);
     if (fileHandle)
         NtClose(fileHandle);
+    if (fileName)
+        PhDereferenceObject(fileName);
 
     return status;
 }

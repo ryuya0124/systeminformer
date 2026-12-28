@@ -102,7 +102,7 @@ VOID ToolStatusMenuBarUpdateUiState(
     if (TsMenuBarShowAccelerators != (action == UIS_CLEAR))
     {
         TsMenuBarShowAccelerators = (action == UIS_CLEAR);
-        InvalidateRect(TsMenuBarWindowHandle, NULL, FALSE);
+        PhInvalidateRect(TsMenuBarWindowHandle, NULL, FALSE);
     }
 }
 
@@ -128,7 +128,7 @@ VOID ToolStatusMenuBarDeactivate(
     // TB_SETHOTITEM above is a no-op (and triggers no repaint) when the hot item was
     // already cleared earlier in the close sequence, which would otherwise leave the
     // last button painted in its hot/selected state. (dmex)
-    InvalidateRect(TsMenuBarWindowHandle, NULL, FALSE);
+    PhInvalidateRect(TsMenuBarWindowHandle, NULL, FALSE);
 
     if (RestoreFocus && TsMenuBarOldFocusWindowHandle)
     {
@@ -253,7 +253,7 @@ VOID ToolStatusMenuBarResetHotItemFromMouse(
     if (!TsMenuBarWindowHandle)
         return;
 
-    if (!GetCursorPos(&cursorPos))
+    if (!PhGetCursorPos(&cursorPos))
         return;
 
     MapWindowPoints(HWND_DESKTOP, TsMenuBarWindowHandle, &cursorPos, 1);
@@ -1102,7 +1102,7 @@ BOOLEAN ToolStatusMenuBarHandleMessage(
             if (
                 TsMenuBarMenuActive ||
                 TsMenuBarDelayedActivation ||
-                (virtualKey == VK_F10 && (GetKeyState(VK_SHIFT) & 0x8000)) ||
+                (virtualKey == VK_F10 && PhGetKeyState(VK_SHIFT)) ||
                 (virtualKey == VK_MENU && WindowMessage != WM_SYSKEYDOWN) ||
                 (HIWORD(lParam) & KF_REPEAT)
                 )
@@ -1293,7 +1293,7 @@ BOOLEAN ToolStatusMenuBarHandleMessage(
         {
             ToolStatusMenuBarUpdateUiState(TsMenuBarMenuActive || GetFocus() == TsMenuBarWindowHandle);
             RebarUpdateBandColors();
-            InvalidateRect(TsMenuBarWindowHandle, NULL, TRUE);
+            PhInvalidateRect(TsMenuBarWindowHandle, NULL, TRUE);
         }
         break;
     case WM_DESTROY:
@@ -1883,7 +1883,7 @@ VOID ToolbarDrawRebarBackground(
     rebarHandle = GetParent(ToolbarHandle);
     savedDc = SaveDC(Hdc);
 
-    if (rebarHandle && GetClientRect(rebarHandle, &gradientRect))
+    if (rebarHandle && PhGetClientRect(rebarHandle, &gradientRect))
     {
         MapWindowPoints(rebarHandle, ToolbarHandle, (PPOINT)&gradientRect, 2);
         ToolbarDrawCommandBarBackground(Hdc, Rect, &gradientRect);

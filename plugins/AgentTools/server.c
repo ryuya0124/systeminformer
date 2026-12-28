@@ -56,6 +56,8 @@ VOID NTAPI AtpConnectionDeleteProcedure(
     PAT_CONNECTION connection = Object;
 
     AtMcpDeleteConnectionState(connection);
+    AtConsentClearGrants(connection);
+    PhClearReference(&connection->Grants);
 
     PhClearReference(&connection->UserName);
     PhClearReference(&connection->LauncherImageName);
@@ -155,7 +157,7 @@ NTSTATUS AtpCreatePipeSecurityDescriptor(
     labelAce->Header.AceFlags = 0;
     labelAce->Header.AceSize = (USHORT)labelAceLength;
     labelAce->Mask = SYSTEM_MANDATORY_LABEL_NO_WRITE_UP;
-    memcpy(&labelAce->SidStart, labelSid, PhLengthSid(labelSid));
+    RtlCopyMemory(&labelAce->SidStart, labelSid, PhLengthSid(labelSid));
 
     if (!NT_SUCCESS(status = PhCreateAcl(sacl, saclLength, ACL_REVISION)))
         goto CleanupExit;
@@ -571,6 +573,8 @@ VOID AtpResolveLauncher(
     {
         PPH_STRING fileName;
 
+        Connection->LauncherStartTime = times.CreateTime;
+
         // Neutralised while it is still private: the options page takes a reference to this the
         // moment the connection is visible, and a shared string is not ours to edit.
         if (NT_SUCCESS(PhGetProcessImageFileNameWin32(processHandle, &fileName)))
@@ -581,6 +585,38 @@ VOID AtpResolveLauncher(
     }
 
     NtClose(processHandle);
+}
+
+// Under Administrator protection an elevated System Informer runs as a system-managed account; the
+// limited token linked to its full token belongs to the user it was elevated for.
+BOOLEAN AtpIsLinkedUser(
+    _In_ PSID Sid
+    )
+{
+    BOOLEAN result = FALSE;
+    TOKEN_ELEVATION_TYPE elevationType;
+    TOKEN_LINKED_TOKEN linkedToken;
+    PH_TOKEN_USER linkedUser;
+
+    if (!NT_SUCCESS(NtQueryInformationToken(NtCurrentProcessToken(), TokenElevationType, &elevationType, sizeof(elevationType), &(ULONG){ 0 })) ||
+        elevationType != TokenElevationTypeFull)
+    {
+        return FALSE;
+    }
+
+    if (!NT_SUCCESS(NtQueryInformationToken(NtCurrentProcessToken(), TokenLinkedToken, &linkedToken, sizeof(linkedToken), &(ULONG){ 0 })))
+        return FALSE;
+
+    if (NT_SUCCESS(NtQueryInformationToken(linkedToken.LinkedToken, TokenElevationType, &elevationType, sizeof(elevationType), &(ULONG){ 0 })) &&
+        elevationType == TokenElevationTypeLimited &&
+        NT_SUCCESS(PhGetTokenUser(linkedToken.LinkedToken, &linkedUser)))
+    {
+        result = PhEqualSid(Sid, linkedUser.User.Sid);
+    }
+
+    NtClose(linkedToken.LinkedToken);
+
+    return result;
 }
 
 SIMCP_HELLO_STATUS AtpAuthenticateClient(
@@ -625,7 +661,7 @@ SIMCP_HELLO_STATUS AtpAuthenticateClient(
         goto CleanupExit;
     }
 
-    if (!PhEqualSid(clientUser.User.Sid, ownUser.User.Sid))
+    if (!PhEqualSid(clientUser.User.Sid, ownUser.User.Sid) && !AtpIsLinkedUser(clientUser.User.Sid))
     {
         result = SimcpHelloRejectedUser;
         goto CleanupExit;
@@ -741,7 +777,7 @@ BOOLEAN AtpHandshake(
         return FALSE;
     }
 
-    memcpy(&hello, payload, sizeof(SIMCP_HELLO));
+    RtlCopyMemory(&hello, payload, sizeof(SIMCP_HELLO));
     PhFree(payload);
 
     helloStatus = AtpAuthenticateClient(Connection, &hello);
@@ -896,6 +932,7 @@ PAT_CONNECTION AtpCreateConnection(
     PhInitializeQueuedLock(&connection->Lock);
     PhInitializeEvent(&connection->StartedEvent);
     InitializeListHead(&connection->DeferredRequests);
+    connection->Grants = PhCreateList(4);
     PhQuerySystemTime(&connection->ConnectTime);
     connection->ConnectTick = PhQueryWaitTime();
 
@@ -1224,11 +1261,8 @@ VOID AtServerDisconnect(
         {
             AtConnectionClose(connection, SimcpCloseUserDisconnected, 0);
 
-            // Disconnecting voids every grant held by this session, per-action and class alike.
-            PhAcquireQueuedLockExclusive(&connection->Lock);
-            memset(connection->SessionPolicy, 0, sizeof(connection->SessionPolicy));
-            memset(connection->ClassPolicy, 0, sizeof(connection->ClassPolicy));
-            PhReleaseQueuedLockExclusive(&connection->Lock);
+            // Disconnecting voids every grant and delegation held by this session.
+            AtConsentClearGrants(connection);
         }
 
         PhDereferenceObject(connection);

@@ -97,6 +97,8 @@ typedef enum _AT_ACTION
     AtActionGetProcessHandlesDetailed,
     AtActionFindHandles,
     AtActionFindModules,
+    AtActionFindFiles,
+    AtActionFindRegistryKeys,
     AtActionGetFileUsers,
     AtActionListObjectDirectory,
     AtActionGetObjectInfo,
@@ -219,6 +221,9 @@ typedef enum _AT_TARGET_KIND
     AtTargetHandle,
     AtTargetConnection,
     AtTargetDevice,
+    // Action table only: a process when the call names a pid and no path, else none. A resolved
+    // target's Kind is never this.
+    AtTargetProcessOptional,
 } AT_TARGET_KIND;
 
 typedef struct _AT_ACTION_INFO
@@ -278,6 +283,17 @@ typedef enum _AT_SESSION_POLICY
     AtSessionAllow,
     AtSessionDelegate,
 } AT_SESSION_POLICY;
+
+typedef struct _AT_SESSION_GRANT
+{
+    AT_ACTION Action;
+    AT_CONSENT_CLASS Class;
+    AT_TARGET_KIND Scope;
+    ULONG64 ProcessId;
+    ULONG64 SequenceNumber;
+    PPH_STRING Name;
+    PPH_STRING ScopeText;
+} AT_SESSION_GRANT, *PAT_SESSION_GRANT;
 
 #define AT_MAX_PENDING_CONSENTS 16
 #define AT_MAX_DEFERRED_REQUESTS 512
@@ -341,6 +357,7 @@ typedef struct _AT_CONNECTION
     PPH_STRING BrokerImageName;
 
     ULONG LauncherProcessId;
+    LARGE_INTEGER LauncherStartTime;
     PPH_STRING LauncherImageName;
 
     AT_STDIO_ORIGIN StdioOrigin;
@@ -367,6 +384,7 @@ typedef struct _AT_CONNECTION
 
     AT_SESSION_POLICY SessionPolicy[AtActionMaximum];
     AT_SESSION_POLICY ClassPolicy[AtConsentClassMaximum];
+    PPH_LIST Grants;
     AT_PENDING_CONSENT Pending[AT_MAX_PENDING_CONSENTS];
 
     PH_QUEUED_LOCK Lock;
@@ -654,6 +672,21 @@ VOID AtEnumTools(
     _In_ PVOID ToolsArray
     );
 
+/**
+ * Holds a call's arguments to the tool's own inputSchema: names, types, enumerations, bounds and
+ * what is required. A JSON null counts as an argument that was not given.
+ *
+ * \param Tool The tool being called.
+ * \param Arguments The arguments object of the call, if it has one.
+ * \param Result Receives an invalid_arguments error naming every problem found.
+ * \return FALSE when the arguments do not conform, and the call must not go any further.
+ */
+BOOLEAN AtValidateToolArguments(
+    _In_ PCAT_TOOL Tool,
+    _In_opt_ PVOID Arguments,
+    _Inout_ PAT_TOOL_RESULT Result
+    );
+
 VOID AtInvokeTool(
     _In_ PCAT_TOOL Tool,
     _In_ PAT_TOOL_CALL Call,
@@ -904,6 +937,15 @@ VOID AtParseRegistryPath(
 
 BOOLEAN AtContainsString(
     _In_opt_ PPH_STRING String,
+    _In_opt_ PPH_STRING Needle
+    );
+
+/**
+ * Tests a path filter against a native file name and against its Win32 form, which is the form
+ * results report.
+ */
+BOOLEAN AtContainsFileName(
+    _In_opt_ PPH_STRING NativeFileName,
     _In_opt_ PPH_STRING Needle
     );
 
@@ -1240,6 +1282,15 @@ VOID AtpListDirectory(
     _Inout_ PAT_TOOL_RESULT Result
     );
 
+PCWSTR AtpRegistryTypeString(
+    _In_ ULONG Type
+    );
+
+PPH_STRING AtpRegistryString(
+    _In_reads_bytes_(DataLength) PVOID Data,
+    _In_ ULONG DataLength
+    );
+
 VOID AtpGetImageStrings(
     _In_ PAT_TOOL_CALL Call,
     _Inout_ PAT_TOOL_RESULT Result
@@ -1319,6 +1370,16 @@ PPH_STRING AtFormatTargetAudit(
     _In_ PAT_TARGET Target
     );
 
+PPH_STRING AtFormatTargetGrantScope(
+    _In_ PAT_TARGET Target
+    );
+
+BOOLEAN AtCheckConsentedProcess(
+    _In_ PAT_TARGET Consented,
+    _In_ PAT_TARGET Opened,
+    _Inout_ PAT_TOOL_RESULT Result
+    );
+
 PPH_STRING AtFormatNetworkEndpoint(
     _In_ PPH_IP_ENDPOINT Endpoint,
     _In_ ULONG ProtocolType,
@@ -1384,6 +1445,10 @@ BOOLEAN AtpLauncherContradictsStdio(
 
 VOID AtConsentRevokeGrants(
     _In_ ULONG ConnectionId
+    );
+
+VOID AtConsentClearGrants(
+    _In_ PAT_CONNECTION Connection
     );
 
 VOID AtAudit(

@@ -165,7 +165,7 @@ VOID PhShowMemoryEditorDialog(
         PhAddElementAvlTree(&PhMemoryEditorSet, &context->Links);
 
         ShowWindow(context->WindowHandle, SW_SHOW);
-        UpdateWindow(context->WindowHandle);
+        PhUpdateWindow(context->WindowHandle);
         SetForegroundWindow(context->WindowHandle);
     }
     else
@@ -175,7 +175,7 @@ VOID PhShowMemoryEditorDialog(
         if (IsMinimized(context->WindowHandle))
         {
             ShowWindow(context->WindowHandle, SW_RESTORE);
-            UpdateWindow(context->WindowHandle);
+            PhUpdateWindow(context->WindowHandle);
         }
         else
             SetForegroundWindow(context->WindowHandle);
@@ -543,7 +543,7 @@ INT_PTR CALLBACK PhpMemoryEditorDlgProc(
                         PhShowStatus(hwndDlg, L"Unable to open the process", status, 0);
                     }
 
-                    InvalidateRect(context->HexEditHandle, NULL, TRUE);
+                    PhInvalidateRect(context->HexEditHandle, NULL, TRUE);
                 }
                 break;
             case IDC_BYTESPERROW:

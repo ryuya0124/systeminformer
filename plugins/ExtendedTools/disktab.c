@@ -89,7 +89,7 @@ BOOLEAN EtpDiskPageCallback(
             RECT clientRect = { 0 };
 
             thinRows = PhGetIntegerSetting(SETTING_THIN_ROWS) ? TN_STYLE_THIN_ROWS : 0;
-            treelistBorder = (PhGetIntegerSetting(SETTING_TREE_LIST_BORDER_ENABLE) && !!PhGetIntegerSetting(SETTING_TREE_LIST_BORDER_ENABLE)) ? WS_BORDER : 0;
+            treelistBorder = PhGetIntegerSetting(SETTING_TREE_LIST_BORDER_ENABLE) ? WS_BORDER : 0;
             treelistCustomColors =  PhGetIntegerSetting(SETTING_TREE_LIST_CUSTOM_COLORS_ENABLE) ? TN_STYLE_CUSTOM_COLORS : 0;
 
             if (treelistCustomColors)
@@ -1674,21 +1674,22 @@ BOOLEAN NTAPI EtpSearchDiskListFilterCallback(
 {
     PET_DISK_NODE diskNode = (PET_DISK_NODE)Node;
     PTOOLSTATUS_WORD_MATCH wordMatch = ToolStatusInterface->WordMatch;
+    ULONG_PTR searchMatchHandle;
+    BOOLEAN matched;
 
     // Hide nodes without filenames (dmex)
     //if (PhIsNullOrEmptyString(diskNode->DiskItem->FileName))
     //    return FALSE;
 
-    if (!ToolStatusInterface->GetSearchMatchHandle())
+    if (!(searchMatchHandle = ToolStatusInterface->GetSearchMatchHandle()))
         return TRUE;
 
-    if (wordMatch(&diskNode->ProcessNameText->sr))
-        return TRUE;
+    matched = wordMatch(&diskNode->ProcessNameText->sr);
 
-    if (wordMatch(&diskNode->DiskItem->FileNameWin32->sr))
-        return TRUE;
+    if (!matched)
+        matched = wordMatch(&diskNode->DiskItem->FileNameWin32->sr);
 
-    return FALSE;
+    return PhSearchControlMatchResult(searchMatchHandle, matched);
 }
 
 /**

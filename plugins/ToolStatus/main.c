@@ -333,7 +333,7 @@ VOID ShowCustomizeMenu(
                 ToolbarLoadSettings(FALSE);
 
                 SendMessage(RebarHandle, WM_SETREDRAW, TRUE, 0);
-                //InvalidateRect(RebarHandle, NULL, TRUE);
+                RedrawWindow(RebarHandle, NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
             }
             break;
         case COMMAND_ID_TOOLBAR_CUSTOMIZE:
@@ -693,7 +693,7 @@ BOOLEAN NTAPI MessageLoopFilter(
             }
         }
 
-        if (Message->message == WM_KEYDOWN && Message->wParam == 'D' && (GetKeyState(VK_CONTROL) & 0x8000))
+        if (Message->message == WM_KEYDOWN && Message->wParam == 'D' && PhGetKeyState(VK_CONTROL))
         {
             ShowFindDialog(MainWindowHandle);
             return TRUE;
@@ -945,7 +945,7 @@ VOID SetSearchFocus(
                 if (!IsWindowVisible(SearchboxHandle))
                 {
                     ShowWindow(SearchboxHandle, SW_SHOW);
-                    UpdateWindow(SearchboxHandle);
+                    PhUpdateWindow(SearchboxHandle);
                 }
             }
 
@@ -1315,8 +1315,7 @@ LRESULT CALLBACK MainWindowCallbackProc(
                     break;
                 case NM_CUSTOMDRAW:
                     {
-                        if (EnableThemeSupport)
-                            return PhThemeWindowDrawRebar((LPNMCUSTOMDRAW)lParam);
+                        return PhThemeWindowDrawRebar((LPNMCUSTOMDRAW)lParam);
                     }
                     break;
                 }
@@ -1975,7 +1974,7 @@ VOID NTAPI SettingsUpdatedCallback(
             PhInitializeWindowThemeMainMenu(MainMenu);
             MenuBarApplySettings();
 
-            InvalidateRect(MenuBarHandle, NULL, TRUE);
+            PhInvalidateRect(MenuBarHandle, NULL, TRUE);
         }
 #endif
         // Re-push the themed band colors so a live theme mode switch recolors the
@@ -1985,14 +1984,15 @@ VOID NTAPI SettingsUpdatedCallback(
         if (ToolBarHandle)
         {
             ToolbarUpdateWindowStyle();
-            InvalidateRect(ToolBarHandle, NULL, TRUE);
+            PhInvalidateRect(ToolBarHandle, NULL, FALSE);
+            PhUpdateWindow(ToolBarHandle);
         }
 
         if (StatusBarHandle)
         {
             SendMessage(StatusBarHandle, WM_THEMECHANGED, 0, 0);
-            InvalidateRect(StatusBarHandle, NULL, TRUE);
-            UpdateWindow(StatusBarHandle);
+            PhInvalidateRect(StatusBarHandle, NULL, FALSE);
+            PhUpdateWindow(StatusBarHandle);
         }
     }
 }

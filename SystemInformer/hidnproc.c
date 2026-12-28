@@ -109,7 +109,7 @@ VOID PhShowZombieProcessesDialog(
     if (!IsWindowVisible(PhZombieProcessesWindowHandle))
     {
         ShowWindow(PhZombieProcessesWindowHandle, SW_SHOW);
-        UpdateWindow(PhZombieProcessesWindowHandle);
+        PhUpdateWindow(PhZombieProcessesWindowHandle);
     }
     else
         SetForegroundWindow(PhZombieProcessesWindowHandle);
@@ -140,7 +140,7 @@ VOID PhZombieProcessesCleanupList(
         PPH_STRING string = PhFormatString(PhTranslate(L"%u zombie process(es), %u terminated process(es)."),
             NumberOfZombieProcesses, NumberOfTerminatedProcesses);
         PhSetDialogItemText(PhZombieProcessesWindowHandle, IDC_DESCRIPTION, string->Buffer);
-        InvalidateRect(GetDlgItem(PhZombieProcessesWindowHandle, IDC_DESCRIPTION), NULL, TRUE);
+        PhInvalidateRect(GetDlgItem(PhZombieProcessesWindowHandle, IDC_DESCRIPTION), NULL, TRUE);
         PhDereferenceObject(string);
     }
 }
@@ -236,7 +236,7 @@ INT_PTR CALLBACK PhpZombieProcessesDlgProc(
             ComboBox_AddString(methodHandle, PhTranslate(L"Process handles"));
             ComboBox_AddString(methodHandle, PhTranslate(L"Registry handles"));
             ComboBox_AddString(methodHandle, PhTranslate(L"Ntdll handles"));
-            PhSelectComboBoxString(methodHandle, L"Process handles", FALSE);
+            PhSelectComboBoxString(methodHandle, PhTranslate(L"Process handles"), FALSE);
 
             MinimumSize.left = 0;
             MinimumSize.top = 0;
@@ -296,17 +296,17 @@ INT_PTR CALLBACK PhpZombieProcessesDlgProc(
 
                     ProcessesList = PhCreateList(40);
 
-                    if (PhEqualString2(method, L"Brute force", TRUE))
+                    if (PhEqualString2(method, PhTranslate(L"Brute force"), TRUE))
                         ProcessesMethod = BruteForceScanMethod;
-                    else if (PhEqualString2(method, L"CSR handles", TRUE))
+                    else if (PhEqualString2(method, PhTranslate(L"CSR handles"), TRUE))
                         ProcessesMethod = CsrHandlesScanMethod;
-                    else if (PhEqualString2(method, L"Process handles", TRUE))
+                    else if (PhEqualString2(method, PhTranslate(L"Process handles"), TRUE))
                         ProcessesMethod = ProcessHandleScanMethod;
-                    else if (PhEqualString2(method, L"Registry handles", TRUE))
+                    else if (PhEqualString2(method, PhTranslate(L"Registry handles"), TRUE))
                         ProcessesMethod = RegistryScanMethod;
-                    else if (PhEqualString2(method, L"ETW handles", TRUE))
+                    else if (PhEqualString2(method, PhTranslate(L"ETW handles"), TRUE))
                         ProcessesMethod = EtwGuidScanMethod;
-                    else if (PhEqualString2(method, L"Ntdll handles", TRUE))
+                    else if (PhEqualString2(method, PhTranslate(L"Ntdll handles"), TRUE))
                         ProcessesMethod = NtdllScanMethod;
 
                     NumberOfZombieProcesses = 0;
@@ -316,7 +316,7 @@ INT_PTR CALLBACK PhpZombieProcessesDlgProc(
                         L"Scanning (%s)...",
                         PhGetStringOrEmpty(method)
                         )->Buffer);
-                    InvalidateRect(GetDlgItem(hwndDlg, IDC_DESCRIPTION), NULL, TRUE);
+                    PhInvalidateRect(GetDlgItem(hwndDlg, IDC_DESCRIPTION), NULL, TRUE);
 
                     EnableWindow(GetDlgItem(hwndDlg, IDC_SCAN), FALSE);
 
@@ -639,12 +639,12 @@ INT_PTR CALLBACK PhpZombieProcessesDlgProc(
                     NumberOfZombieProcesses,
                     NumberOfTerminatedProcesses
                     )->Buffer);
-                InvalidateRect(GetDlgItem(hwndDlg, IDC_DESCRIPTION), NULL, TRUE);
+                PhInvalidateRect(GetDlgItem(hwndDlg, IDC_DESCRIPTION), NULL, TRUE);
             }
             else
             {
                 PhSetDialogItemText(hwndDlg, IDC_DESCRIPTION, PhTranslate(L"Scan failed."));
-                InvalidateRect(GetDlgItem(hwndDlg, IDC_DESCRIPTION), NULL, TRUE);
+                PhInvalidateRect(GetDlgItem(hwndDlg, IDC_DESCRIPTION), NULL, TRUE);
 
                 PhShowStatus(hwndDlg, L"Unable to perform the scan", status, 0);
             }

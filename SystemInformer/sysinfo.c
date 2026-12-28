@@ -41,6 +41,7 @@
 
 #include <mainwnd.h>
 #include <guisup.h>
+#include <graphstyles.h>
 #include <phplug.h>
 #include <phsettings.h>
 #include <emenu.h>
@@ -62,6 +63,7 @@ static PH_SYSINFO_VIEW_TYPE CurrentView;
 static PPH_SYSINFO_SECTION CurrentSection;
 static BOOLEAN InSizeMove = FALSE;
 static BOOLEAN DeferredSysInfoUpdate = FALSE;
+static BOOLEAN UseTaskManagerGraphColors;
 static HWND ContainerControl;
 static HWND SeparatorControl;
 static HWND RestoreSummaryControl;
@@ -99,7 +101,6 @@ static VOID PhSipFillContainerBackground(
         FillRect(hdc, rect, PhStockDcBrush);
         break;
     case PhSiGraphPaletteDark:
-    case PhSiGraphPaletteOldSchool:
         SetDCBrushColor(hdc, PhThemeWindowBackgroundColor);
         FillRect(hdc, rect, PhStockDcBrush);
         break;
@@ -638,7 +639,6 @@ INT_PTR CALLBACK PhSipSysInfoDialogProc(
                     SetDCBrushColor((HDC)wParam, RGB(0xef, 0xef, 0xef)); // GetSysColor(COLOR_WINDOW)
                     break;
                 case PhSiGraphPaletteDark:
-                case PhSiGraphPaletteOldSchool:
                     SetTextColor((HDC)wParam, RGB(0xff, 0xff, 0xff));
                     SetDCBrushColor((HDC)wParam, PhThemeWindowBackgroundColor); // RGB(30, 30, 30));
                     break;
@@ -727,7 +727,6 @@ INT_PTR CALLBACK PhSipContainerDialogProc(
                     SetDCBrushColor((HDC)wParam, GetSysColor(COLOR_WINDOW));
                     break;
                 case PhSiGraphPaletteDark:
-                case PhSiGraphPaletteOldSchool:
                     SetTextColor((HDC)wParam, RGB(0xff, 0xff, 0xff));
                     SetDCBrushColor((HDC)wParam, PhThemeWindowBackgroundColor);
                     break;
@@ -1132,7 +1131,7 @@ BOOLEAN NTAPI PhSipGraphCallback(
 
                 // Try not to draw max data point labels that will get covered by the
                 // fade-out part of the graph.
-                if (!PhEnableGraphSmoothing && badWidth < drawInfo->Width)
+                if (!PhGraphRenderOptions.Smooth && badWidth < drawInfo->Width)
                     drawInfo->LabelMaxYIndexLimit = (drawInfo->Width - badWidth) / 2;
                 else
                     drawInfo->LabelMaxYIndexLimit = ULONG_MAX;
@@ -1217,7 +1216,7 @@ BOOLEAN PhSipOnNotify(
 
                         // Try not to draw max data point labels that will get covered by the
                         // fade-out part of the graph.
-                        if (!PhEnableGraphSmoothing && badWidth < drawInfo->Width)
+                        if (!PhGraphRenderOptions.Smooth && badWidth < drawInfo->Width)
                             drawInfo->LabelMaxYIndexLimit = (drawInfo->Width - badWidth) / 2;
                         else
                             drawInfo->LabelMaxYIndexLimit = ULONG_MAX;
@@ -1483,20 +1482,6 @@ static VOID PhSipDeleteGraphFonts(
     DrawInfo->CachedFontDpi = 0;
 }
 
-// Mixes Weight/255 of Color2 into Color1.
-static COLORREF PhSipMixColor(
-    _In_ COLORREF Color1,
-    _In_ COLORREF Color2,
-    _In_ ULONG Weight
-    )
-{
-    return RGB(
-        (GetRValue(Color1) * (255 - Weight) + GetRValue(Color2) * Weight) / 255,
-        (GetGValue(Color1) * (255 - Weight) + GetGValue(Color2) * Weight) / 255,
-        (GetBValue(Color1) * (255 - Weight) + GetBValue(Color2) * Weight) / 255
-        );
-}
-
 static COLORREF PhpMapTaskManagerGraphColor(
     _In_ COLORREF Color,
     _In_ BOOLEAN DarkMode
@@ -1522,28 +1507,48 @@ PH_SI_GRAPH_PALETTE PhSiGetGraphPalette(
     VOID
     )
 {
-    COLORREF backColor = PhThemeWindowBackgroundColor;
+    return PhGsIsDarkMode() ? PhSiGraphPaletteDark : PhSiGraphPaletteLight;
+}
 
-    if (PH_GRAPH_MODE_IS_OLD_COLORS(PhCsGraphColorMode))
-        return PhSiGraphPaletteOldSchool;
+BOOLEAN PhSiSetGraphStyleColors(
+    _Inout_ PPH_GRAPH_DRAW_INFO DrawInfo,
+    _In_ COLORREF Color1,
+    _In_ COLORREF Color2,
+    _In_ PH_GRAPH_SURFACE Surface
+    )
+{
+    PH_GRAPH_STYLE_COLORS colors;
 
-    // The theme palette is current even for Automatic, which follows Windows.
-    if (PhEnableThemeSupport && GetRValue(backColor) * 299 + GetGValue(backColor) * 587 + GetBValue(backColor) * 114 < 128 * 1000)
-        return PhSiGraphPaletteDark;
+    if (!PhGsGetStyleColors(Surface, &colors))
+        ClearFlag(DrawInfo->Flags, PH_GRAPH_USE_GRID_X | PH_GRAPH_USE_GRID_Y);
 
-    return PhSiGraphPaletteLight;
+    if (Surface == PhGraphSurfaceIcon)
+    {
+        Color1 = PhGsDeriveIconColor(Color1, colors.BackColor, colors.TransparentBack);
+        Color2 = PhGsDeriveIconColor(Color2, colors.BackColor, colors.TransparentBack);
+    }
+
+    DrawInfo->BackColor = colors.BackColor;
+    DrawInfo->GridColor = colors.GridColor;
+    DrawInfo->TextColor = colors.TextColor;
+    DrawInfo->TextBoxColor = colors.TextBoxColor;
+    DrawInfo->LabelYColor = colors.LabelYColor;
+    DrawInfo->LineColor1 = Color1;
+    DrawInfo->LineBackColor1 = PhGsDeriveFillColor(Color1, colors.BackColor, colors.TransparentBack);
+    DrawInfo->LineColor2 = Color2;
+    DrawInfo->LineBackColor2 = PhGsDeriveFillColor(Color2, colors.BackColor, colors.TransparentBack);
+
+    return colors.TransparentBack;
 }
 
 _Function_class_(PH_SYSINFO_COLOR_SETUP_FUNCTION)
 VOID PhSiSetColorsGraphDrawInfo(
-    _Out_ PPH_GRAPH_DRAW_INFO DrawInfo,
+    _Inout_ PPH_GRAPH_DRAW_INFO DrawInfo,
     _In_ COLORREF Color1,
     _In_ COLORREF Color2,
     _In_ LONG WindowDpi
     )
 {
-    PH_SI_GRAPH_PALETTE palette = PhSiGetGraphPalette();
-
     if (DrawInfo->CachedFontDpi != WindowDpi || !DrawInfo->CachedTextFont || !DrawInfo->CachedLabelYFont)
     {
         PhSipDeleteGraphFonts(DrawInfo);
@@ -1570,60 +1575,22 @@ VOID PhSiSetColorsGraphDrawInfo(
 
     DrawInfo->TextFont = DrawInfo->CachedTextFont;
 
-    // Set up the colors.
+    PhSiSetGraphStyleColors(DrawInfo, Color1, Color2, PhGraphSurfacePanel);
 
-    if (PhCsTaskManagerColors && palette != PhSiGraphPaletteOldSchool)
+    if (UseTaskManagerGraphColors)
     {
-        BOOLEAN darkMode = palette == PhSiGraphPaletteDark;
+        BOOLEAN darkMode = PhGsIsDarkMode();
         ULONG fillWeight = darkMode ? 96 : 68;
 
-        DrawInfo->BackColor = darkMode ? RGB(0x1A, 0x1A, 0x1A) : RGB(0xFF, 0xFF, 0xFF);
+        DrawInfo->BackColor = CurrentParameters.GraphBackColor;
         DrawInfo->LineColor1 = PhpMapTaskManagerGraphColor(Color1, darkMode);
         DrawInfo->LineColor2 = PhpMapTaskManagerGraphColor(Color2, darkMode);
-        DrawInfo->LineBackColor1 = PhSipMixColor(DrawInfo->BackColor, DrawInfo->LineColor1, fillWeight);
-        DrawInfo->LineBackColor2 = PhSipMixColor(DrawInfo->BackColor, DrawInfo->LineColor2, fillWeight);
-        DrawInfo->GridColor = PhSipMixColor(DrawInfo->BackColor, DrawInfo->LineColor1, darkMode ? 44 : 48);
+        DrawInfo->LineBackColor1 = PhGsMixColor(DrawInfo->BackColor, DrawInfo->LineColor1, fillWeight);
+        DrawInfo->LineBackColor2 = PhGsMixColor(DrawInfo->BackColor, DrawInfo->LineColor2, fillWeight);
+        DrawInfo->GridColor = PhGsMixColor(DrawInfo->BackColor, DrawInfo->LineColor1, darkMode ? 44 : 48);
         DrawInfo->LabelYColor = darkMode ? RGB(0xB8, 0xB8, 0xB8) : RGB(0x58, 0x58, 0x58);
         DrawInfo->TextColor = darkMode ? RGB(0xF2, 0xF2, 0xF2) : RGB(0x1A, 0x1A, 0x1A);
         DrawInfo->TextBoxColor = DrawInfo->BackColor;
-        return;
-    }
-
-    switch (palette)
-    {
-    case PhSiGraphPaletteLight:
-        DrawInfo->BackColor = RGB(0xef, 0xef, 0xef);
-        DrawInfo->LineColor1 = PhHalveColorBrightness(Color1);
-        DrawInfo->LineBackColor1 = PhMakeColorBrighter(Color1, 125);
-        DrawInfo->LineColor2 = PhHalveColorBrightness(Color2);
-        DrawInfo->LineBackColor2 = PhMakeColorBrighter(Color2, 125);
-        DrawInfo->GridColor = RGB(0xc7, 0xc7, 0xc7);
-        DrawInfo->LabelYColor = PhEnableGraphSmoothing ? RGB(0x40, 0x40, 0x40) : RGB(0xa0, 0x60, 0x20);
-        DrawInfo->TextColor = RGB(0x00, 0x00, 0x00);
-        DrawInfo->TextBoxColor = RGB(0xe7, 0xe7, 0xe7);
-        break;
-    case PhSiGraphPaletteDark:
-        DrawInfo->BackColor = PhThemeWindowBackgroundColor;
-        DrawInfo->LineColor1 = Color1;
-        DrawInfo->LineBackColor1 = PhHalveColorBrightness(Color1);
-        DrawInfo->LineColor2 = Color2;
-        DrawInfo->LineBackColor2 = PhHalveColorBrightness(Color2);
-        DrawInfo->GridColor = PhSipMixColor(PhThemeWindowBackgroundColor, PhThemeWindowTextColor, 28);
-        DrawInfo->LabelYColor = PhEnableGraphSmoothing ? PhSipMixColor(PhThemeWindowTextColor, PhThemeWindowBackgroundColor, 40) : RGB(0xd0, 0xa0, 0x70);
-        DrawInfo->TextColor = PhSipMixColor(PhThemeWindowTextColor, PhThemeWindowBackgroundColor, 40);
-        DrawInfo->TextBoxColor = PhSipMixColor(PhThemeWindowBackgroundColor, PhThemeWindowTextColor, 20);
-        break;
-    case PhSiGraphPaletteOldSchool:
-        DrawInfo->BackColor = RGB(0x00, 0x00, 0x00);
-        DrawInfo->LineColor1 = Color1;
-        DrawInfo->LineBackColor1 = PhHalveColorBrightness(Color1);
-        DrawInfo->LineColor2 = Color2;
-        DrawInfo->LineBackColor2 = PhHalveColorBrightness(Color2);
-        DrawInfo->GridColor = RGB(0x00, 0x57, 0x00);
-        DrawInfo->LabelYColor = PhEnableGraphSmoothing ? RGB(0xc8, 0xc8, 0xc8) : RGB(0xd0, 0xa0, 0x70);
-        DrawInfo->TextColor = RGB(0x00, 0xff, 0x00);
-        DrawInfo->TextBoxColor = RGB(0x00, 0x22, 0x00);
-        break;
     }
 }
 
@@ -1837,21 +1804,21 @@ VOID PhSipUpdateColorParameters(
     VOID
     )
 {
-    switch (PhSiGetGraphPalette())
-    {
-    case PhSiGraphPaletteLight:
-        CurrentParameters.GraphBackColor = PhCsTaskManagerColors ? RGB(0xFF, 0xFF, 0xFF) : RGB(0xef, 0xef, 0xef);
-        CurrentParameters.PanelForeColor = RGB(0x00, 0x00, 0x00);
-        break;
-    case PhSiGraphPaletteDark:
-        CurrentParameters.GraphBackColor = PhCsTaskManagerColors ? RGB(0x1A, 0x1A, 0x1A) : PhThemeWindowBackgroundColor;
-        CurrentParameters.PanelForeColor = PhThemeWindowTextColor;
-        break;
-    case PhSiGraphPaletteOldSchool:
-        CurrentParameters.GraphBackColor = RGB(0x00, 0x00, 0x00);
-        CurrentParameters.PanelForeColor = RGB(0xff, 0xff, 0xff);
-        break;
-    }
+    BOOLEAN darkMode = PhGsIsDarkMode();
+    PH_GRAPH_STYLE_COLORS colors;
+    PPH_STRING styleId;
+
+    PhGsGetStyleColors(PhGraphSurfacePanel, &colors);
+
+    // Keep explicit and migrated custom styles intact. Cache the choice outside the draw path.
+    styleId = PhGetStringSetting(darkMode ? SETTING_GRAPH_STYLE_DARK : SETTING_GRAPH_STYLE_LIGHT);
+    UseTaskManagerGraphColors = PhCsTaskManagerColors && (PhIsNullOrEmptyString(styleId) ||
+        PhEqualString2(styleId, darkMode ? L"default-dark" : L"default-light", TRUE));
+    PhClearReference(&styleId);
+
+    CurrentParameters.PanelForeColor = darkMode ? PhThemeWindowTextColor : RGB(0x00, 0x00, 0x00);
+    CurrentParameters.GraphBackColor = UseTaskManagerGraphColors ?
+        (darkMode ? RGB(0x1A, 0x1A, 0x1A) : RGB(0xFF, 0xFF, 0xFF)) : colors.BackColor;
 }
 
 _Function_class_(PH_SYSINFO_CREATE_SECTION)
@@ -2259,7 +2226,7 @@ VOID PhSipDefaultDrawPanel(
     rect.bottom = DrawPanel->Rect.bottom;
     flags = DT_NOPREFIX;
 
-    if (PhEnableGraphSmoothing && DrawPanel->Title)
+    if (CurrentView == SysInfoSummaryView && PhGraphRenderOptions.Smooth && DrawPanel->Title)
     {
         COLORREF textColor = GetTextColor(hdc);
         RECT titleRect = rect;
@@ -2285,7 +2252,7 @@ VOID PhSipDefaultDrawPanel(
 
         InflateRect(&chipRect, CurrentParameters.PanelPadding, CurrentParameters.PanelPadding / 2);
         PhStabilizeGraphTextBox(&Section->PanelTextBoxState, &chipRect, FALSE);
-        PhDrawGraphTextBox(hdc, &chipRect, CurrentParameters.GraphBackColor, PhSipMixColor(CurrentParameters.GraphBackColor, textColor, 38));
+        PhDrawGraphTextBox(hdc, &chipRect, CurrentParameters.GraphBackColor, PhGsMixColor(CurrentParameters.GraphBackColor, textColor, 38));
     }
 
     if (DrawPanel->Title)
@@ -2295,8 +2262,8 @@ VOID PhSipDefaultDrawPanel(
         if (oldFont) SelectFont(hdc, oldFont);
 
         // Smooth graphs: the panel values are muted under the title.
-        if (PhEnableGraphSmoothing)
-            SetTextColor(hdc, PhSipMixColor(GetTextColor(hdc), CurrentParameters.GraphBackColor, 70));
+        if (CurrentView == SysInfoSummaryView && PhGraphRenderOptions.Smooth)
+            SetTextColor(hdc, PhGsMixColor(GetTextColor(hdc), CurrentParameters.GraphBackColor, 70));
     }
 
     if (DrawPanel->SubTitle)

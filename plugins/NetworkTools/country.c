@@ -268,7 +268,7 @@ BOOLEAN NetToolsGeoLiteInitialized(
                 // Check if the Geoip database is older than 6 months (182 days = approx. 6 months).
                 // Guard against unsigned underflow when build_epoch is in the future (clock skew). (audit)
                 if (secondsSince1970 > GeoDbInstance.metadata.build_epoch &&
-                    (secondsSince1970 - GeoDbInstance.metadata.build_epoch) > (ULONG64_C(182) * ULONG64_C(24) * ULONG64_C(60) * ULONG64_C(60)))
+                    (secondsSince1970 - GeoDbInstance.metadata.build_epoch) > (182 * 24 * 60 * 60))
                 {
                     GeoDbExpired = TRUE;
                 }
@@ -728,7 +728,7 @@ BOOLEAN LookupCountryCodeEx(
     newEntry.CountryCode = countryCode;
     newEntry.CountryIconIndex = countryIconIndex;
     PhSetReference(&newEntry.CountryName, countryName);
-    memcpy_s(&newEntry.RemoteAddress, sizeof(newEntry.RemoteAddress), RemoteAddress, sizeof(PH_IP_ADDRESS));
+    RtlCopyMemory_s(&newEntry.RemoteAddress, sizeof(newEntry.RemoteAddress), RemoteAddress, sizeof(PH_IP_ADDRESS));
     if (!PhAddEntryHashtable(NetworkToolsGeoDbCacheHashtable, &newEntry))
         PhClearReference(&newEntry.CountryName);
 

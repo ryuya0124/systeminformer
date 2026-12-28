@@ -112,11 +112,11 @@ typedef struct _NETWORK_PING_CONTEXT
     ULONG Timeout;
     ULONG MinPingScaling;
     LONG WindowDpi;
-    LONG HashFailCount;
-    LONG UnknownAddrCount;
-    LONG PingSentCount;
-    LONG PingRecvCount;
-    LONG PingLossCount;
+    volatile LONG HashFailCount;
+    volatile LONG UnknownAddrCount;
+    volatile LONG PingSentCount;
+    volatile LONG PingRecvCount;
+    volatile LONG PingLossCount;
     FLOAT CurrentPingMs;
     FLOAT PingMinMs;
     FLOAT PingMaxMs;
@@ -238,7 +238,7 @@ typedef struct _NETWORK_TRACERT_CONTEXT
 
     ULONG Timeout;
     ULONG MaximumHops;
-    LONG MaximumTTL;
+    volatile LONG MaximumTTL;
     BOOLEAN Cancel;
     PH_WORK_QUEUE WorkQueue;
 

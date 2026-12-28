@@ -499,7 +499,7 @@ INT_PTR CALLBACK EtpGpuDetailsDlgProc(
                 ShowWindow(WindowHandle, SW_RESTORE);
             else
                 ShowWindow(WindowHandle, SW_SHOW);
-            UpdateWindow(WindowHandle);
+            PhUpdateWindow(WindowHandle);
 
             SetForegroundWindow(WindowHandle);
         }
@@ -588,7 +588,7 @@ NTSTATUS EtGpuDetailsDialogThreadStart(
     PhSetEvent(&EtGpuDetailsInitializedEvent);
 
     ShowWindow(EtGpuDetailsDialogHandle, SW_SHOW);
-    UpdateWindow(EtGpuDetailsDialogHandle);
+    PhUpdateWindow(EtGpuDetailsDialogHandle);
     SetForegroundWindow(EtGpuDetailsDialogHandle);
 
     while (result = GetMessage(&message, NULL, 0, 0))

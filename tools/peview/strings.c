@@ -487,6 +487,7 @@ BOOLEAN PvpStringsTreeFilterCallback(
 {
     PPV_STRINGS_CONTEXT context = Context;
     PPV_STRINGS_NODE node = (PPV_STRINGS_NODE)Node;
+    BOOLEAN matched;
 
     assert(Context);
 
@@ -521,7 +522,9 @@ BOOLEAN PvpStringsTreeFilterCallback(
     if (!context->SearchMatchHandle)
         return TRUE;
 
-    return PvSearchControlMatch(context->SearchMatchHandle, &node->String->sr);
+    matched = PvSearchControlMatch(context->SearchMatchHandle, &node->String->sr);
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, matched);
 }
 
 _Function_class_(PH_SEARCHCONTROL_CALLBACK)
@@ -731,7 +734,7 @@ BOOLEAN NTAPI PvpStringsTreeNewCallback(
             {
             case 'C':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -1162,7 +1165,7 @@ INT_PTR CALLBACK PvStringsDlgProc(
                     PPH_EMENU_ITEM skipStringsWithSymbols;
                     PPH_EMENU_ITEM refresh;
 
-                    GetWindowRect(GetDlgItem(hwndDlg, IDC_SETTINGS), &rect);
+                    PhGetWindowRect(GetDlgItem(hwndDlg, IDC_SETTINGS), &rect);
 
                     ansi = PhCreateEMenuItem(0, 1, L"ANSI", NULL, NULL);
                     utf8 = PhCreateEMenuItem(0, 2, L"UTF-8", NULL, NULL);
@@ -1295,12 +1298,12 @@ INT_PTR CALLBACK PvStringsDlgProc(
             SetBkMode((HDC)wParam, TRANSPARENT);
             SetTextColor((HDC)wParam, RGB(0, 0, 0));
             SetDCBrushColor((HDC)wParam, RGB(255, 255, 255));
-            return (INT_PTR)PhStockDcBrush;
+            return (INT_PTR)PhGetStockBrush(DC_BRUSH);
         }
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;

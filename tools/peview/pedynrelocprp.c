@@ -402,7 +402,7 @@ BOOLEAN NTAPI PvDynRelocBddCollectCallback(
 // Names come from the SDK overridecapabilities.h (OVRDCAP_*), which defines the capability numbering
 // the linker emits into the BDD. Two families are deliberately not spelled out here:
 //
-//  - CPU-signature Infoclass (vendor / family / model and their extended forms) are fused by the
+//  - CPU-signature selectors (vendor / family / model and their extended forms) are fused by the
 //    condition builder into "Intel family 6 model 0x8F", which reads far better than the 304
 //    separate OVRDCAP_AMD64_CPU_* terms those four ranges span (16 family, 256 extended family,
 //    16 model, 16 extended model). Only the vendor names are handled below.
@@ -440,7 +440,7 @@ PPH_STRING PvDynRelocFeatureString(
     {
     // ---- AMD64 -----------------------------------------------------------------------------
 
-    // Vendor Infoclass. The remaining CPU-signature ranges are fused by the caller.
+    // Vendor selectors. The remaining CPU-signature ranges are fused by the caller.
     case OVRDCAP_AMD64_CPU_MANUFACTURER_RECOGNIZED: name = L"any known CPU vendor"; break;
     case OVRDCAP_AMD64_CPU_MANUFACTURER_INTEL:      name = L"Intel"; break;
     case OVRDCAP_AMD64_CPU_MANUFACTURER_AMD:        name = L"AMD"; break;
@@ -1157,7 +1157,7 @@ VOID PvInitializeDynRelocTree(
     PhAddTreeNewColumn(Context->TreeNewHandle, PV_DYNRELOC_TREE_COLUMN_SECTION, TRUE, L"Section", 80, PH_ALIGN_LEFT, 3, 0);
     PhAddTreeNewColumn(Context->TreeNewHandle, PV_DYNRELOC_TREE_COLUMN_SYMBOL, TRUE, L"Symbol", 260, PH_ALIGN_LEFT, 4, 0);
 
-    settings = PhGetStringSetting(L"ImageDynamicRelocationsTreeColumns");
+    settings = PhGetStringSetting(L"ImageDynamicRelocationsTreeListColumns");
     PhCmLoadSettings(Context->TreeNewHandle, &settings->sr);
     PhDereferenceObject(settings);
 
@@ -1171,7 +1171,7 @@ VOID PvDeleteDynRelocTree(
     PPH_STRING settings;
 
     settings = PhCmSaveSettings(Context->TreeNewHandle);
-    PhSetStringSetting2(L"ImageDynamicRelocationsTreeColumns", &settings->sr);
+    PhSetStringSetting2(L"ImageDynamicRelocationsTreeListColumns", &settings->sr);
     PhDereferenceObject(settings);
 
     PhDeleteTreeNewFilterSupport(&Context->FilterSupport);
@@ -1253,20 +1253,6 @@ BOOLEAN NTAPI PvDynRelocTreeNewCallback(
 
     switch (Message)
     {
-    case TreeNewHeaderRightClick:
-        {
-            PH_TN_COLUMN_MENU_DATA data;
-            data.TreeNewHandle = WindowHandle;
-            data.MouseEvent = Parameter1;
-            data.DefaultSortColumn = 0;
-            data.DefaultSortOrder = NoSortOrder;
-            PhInitializeTreeNewColumnMenuEx(&data, PH_TN_COLUMN_MENU_SHOW_RESET_SORT);
-            data.Selection = PhShowEMenu(data.Menu, WindowHandle, PH_EMENU_SHOW_LEFTRIGHT,
-                PH_ALIGN_LEFT | PH_ALIGN_TOP, data.MouseEvent->ScreenLocation.x, data.MouseEvent->ScreenLocation.y);
-            PhHandleTreeNewColumnMenu(&data);
-            PhDeleteTreeNewColumnMenu(&data);
-        }
-        return TRUE;
     case TreeNewGetChildren:
         {
             PPH_TREENEW_GET_CHILDREN getChildren = Parameter1;
@@ -1380,7 +1366,7 @@ BOOLEAN NTAPI PvDynRelocTreeNewCallback(
             case 'C':
                 {
                     // Ctrl+C copies every selected row (multi-select via click-drag / ctrl / shift).
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -1392,7 +1378,7 @@ BOOLEAN NTAPI PvDynRelocTreeNewCallback(
                 break;
             case 'A':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                         TreeNew_SelectRange(WindowHandle, 0, -1);
                 }
                 break;
@@ -1404,16 +1390,13 @@ BOOLEAN NTAPI PvDynRelocTreeNewCallback(
     return FALSE;
 }
 
-BOOLEAN PvDynRelocTreeFilterCallback(
+static BOOLEAN PvDynRelocTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
     _In_ PVOID Context
     )
 {
     PPV_PE_DYNRELOC_CONTEXT context = Context;
     PPV_DYNRELOC_NODE node = (PPV_DYNRELOC_NODE)Node;
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(node->Rva) && PvSearchControlMatch(context->SearchMatchHandle, &node->Rva->sr))
         return TRUE;
@@ -1427,6 +1410,19 @@ BOOLEAN PvDynRelocTreeFilterCallback(
         return TRUE;
 
     return FALSE;
+}
+
+BOOLEAN PvDynRelocTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_ PVOID Context
+    )
+{
+    PPV_PE_DYNRELOC_CONTEXT context = Context;
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvDynRelocTreeFilterMatch(Node, context));
 }
 
 // Makes every filter-matched row reachable: a match can sit several levels down (override -> Patch
@@ -1538,7 +1534,7 @@ INT_PTR CALLBACK PvpPeDynamicRelocationDlgProc(
             PvCreateSearchControl(
                 hwndDlg,
                 context->SearchHandle,
-                L"Search Relocations (Ctrl+K)",
+                L"Search DVRT (Ctrl+K)",
                 PvpPeDynRelocSearchControlCallback,
                 context
                 );
@@ -1697,7 +1693,7 @@ INT_PTR CALLBACK PvpPeDynamicRelocationDlgProc(
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;
@@ -1712,7 +1708,7 @@ INT_PTR CALLBACK PvpPeDynamicRelocationDlgProc(
             SetBkMode((HDC)wParam, TRANSPARENT);
             SetTextColor((HDC)wParam, RGB(0, 0, 0));
             SetDCBrushColor((HDC)wParam, RGB(255, 255, 255));
-            return (INT_PTR)PhStockDcBrush;
+            return (INT_PTR)PhGetStockBrush(DC_BRUSH);
         }
         break;
     }

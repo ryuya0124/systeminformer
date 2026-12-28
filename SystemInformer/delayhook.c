@@ -35,6 +35,23 @@ static BOOLEAN PhDefaultEnableThemeAcrylicWindowSupport = FALSE;
 static BOOLEAN PhDefaultEnableThemeAnimation = FALSE;
 
 /**
+ * Returns the padding added above the first and below the last item of a popup menu on
+ * Windows 11, so the item highlight does not reach the menu border.
+ *
+ * \param WindowHandle A handle to the menu window.
+ * \return The padding in pixels, or zero before Windows 11.
+ */
+static LONG PhpMenuWindowVerticalPadding(
+    _In_ HWND WindowHandle
+    )
+{
+    if (WindowsVersion < WINDOWS_11)
+        return 0;
+
+    return PhScaleToDisplay(3, PhGetWindowDpi(WindowHandle));
+}
+
+/**
  * Window hook procedure for superclassed menu windows (#32768).
  *
  * \param WindowHandle A handle to the menu window.
@@ -123,11 +140,51 @@ LRESULT CALLBACK PhMenuWindowHookProcedure(
         {
             LRESULT result = CallWindowProc(PhDefaultMenuWindowProcedure, WindowHandle, WindowMessage, wParam, lParam);
 
+            // A corner preference set during WM_CREATE is lost by the time the menu is shown.
+            if (WindowsVersion >= WINDOWS_11 && FlagOn(((PWINDOWPOS)lParam)->flags, SWP_SHOWWINDOW))
+            {
+                DWM_WINDOW_CORNER_PREFERENCE cornerPreference = DWMWCP_ROUND;
+
+                PhSetWindowThemeAttribute(WindowHandle, DWMWA_WINDOW_CORNER_PREFERENCE, &cornerPreference, sizeof(cornerPreference));
+            }
+
             // Track the menu after the default procedure has sized and placed it. (dmex)
             PhUpdateWindowShadow(WindowHandle, PhWindowShadowSideAll);
 
             return result;
         }
+    case WM_NCCALCSIZE:
+        {
+            LRESULT result = CallWindowProc(PhDefaultMenuWindowProcedure, WindowHandle, WindowMessage, wParam, lParam);
+            LONG padding = PhpMenuWindowVerticalPadding(WindowHandle);
+
+            // Both forms of lParam start with the proposed client rectangle.
+            if (padding)
+            {
+                PRECT clientRect = (PRECT)lParam;
+
+                clientRect->top += padding;
+                clientRect->bottom -= padding;
+            }
+
+            return result;
+        }
+    case WM_WINDOWPOSCHANGING:
+        {
+            PWINDOWPOS windowPos = (PWINDOWPOS)lParam;
+            LONG padding = PhpMenuWindowVerticalPadding(WindowHandle);
+            RECT windowRect;
+
+            // Grow the menu by the padding taken from its client area in WM_NCCALCSIZE. The size
+            // passed in already includes the padding when it is the current size.
+            if (padding && !(windowPos->flags & SWP_NOSIZE) && windowPos->cy > 0 &&
+                PhGetWindowRect(WindowHandle, &windowRect) &&
+                windowPos->cy != windowRect.bottom - windowRect.top)
+            {
+                windowPos->cy += padding * 2;
+            }
+        }
+        break;
     }
 
     return CallWindowProc(PhDefaultMenuWindowProcedure, WindowHandle, WindowMessage, wParam, lParam);
@@ -176,9 +233,11 @@ LRESULT CALLBACK PhDialogWindowHookProcedure(
             RECT clipRect;
             HDC hdc = (HDC)wParam;
 
-            // The clipped parent cannot erase this child window. Clear the
-            // status bar with the same brush used by WM_PAINT so an exposed
-            // area does not show stale or white pixels before the buffered paint.
+            // Only paint themed dialogs; unthemed system dialogs such as CRT
+            // MessageBox must use default erasing so their controls stay legible.
+            if (!PhEnableThemeSupport || !PhGetWindowContext(WindowHandle, LONG_MAX))
+                break;
+
             if (GetClipBox(hdc, &clipRect) <= NULLREGION)
                 return TRUE;
 
@@ -342,9 +401,9 @@ LRESULT CALLBACK PhStaticWindowHookProcedure(
             RECT clipRect;
             HDC hdc = (HDC)wParam;
 
-            // The clipped parent cannot erase this child window. Clear the
-            // status bar with the same brush used by WM_PAINT so an exposed
-            // area does not show stale or white pixels before the buffered paint.
+            if (!PhEnableThemeSupport || !PhGetWindowContext(GetParent(WindowHandle), LONG_MAX))
+                break;
+
             if (GetClipBox(hdc, &clipRect) <= NULLREGION)
                 return TRUE;
 
@@ -503,17 +562,17 @@ LRESULT CALLBACK PhStaticWindowHookProcedure(
 typedef struct _PHP_THEME_WINDOW_STATUSBAR_CONTEXT
 {
     LONG WindowDpi;
-    union
+    struct
     {
-        BOOLEAN Flags;
-        struct
-        {
+       BOOLEAN Flags;
+       union
+       {
             BOOLEAN NonMouseActive : 1;
             BOOLEAN MouseActive : 1;
             BOOLEAN HotTrack : 1;
             BOOLEAN Hot : 1;
             BOOLEAN Spare : 4;
-        };
+       };
     };
 
     HTHEME ThemeHandle;
@@ -582,6 +641,7 @@ VOID ThemeWindowStatusBarDrawPart(
     ULONG textStyle;
     HICON iconHandle;
 
+    if (!CallWindowProc(PhDefaultStatusbarWindowProcedure, WindowHandle, SB_GETRECT, (WPARAM)Index, (WPARAM)&blockRect))
     if (!CallWindowProc(PhDefaultStatusbarWindowProcedure, WindowHandle, SB_GETRECT, (WPARAM)Index, (LPARAM)&blockRect))
         return;
     if (!RectVisible(bufferDc, &blockRect))
@@ -597,7 +657,7 @@ VOID ThemeWindowStatusBarDrawPart(
         SetTextColor(bufferDc, PhThemeWindowTextColor);
         SetDCBrushColor(bufferDc, PhThemeWindowHighlightColor);
         blockRect.left -= 3, blockRect.top -= 1;
-        FillRect(bufferDc, &blockRect, PhStockDcBrush);
+        FillRect(bufferDc, &blockRect, PhGetStockBrush(DC_BRUSH));
         blockRect.left += 3, blockRect.top += 1;
     }
     else
@@ -610,7 +670,7 @@ VOID ThemeWindowStatusBarDrawPart(
         separator.left = separator.right - 1;
         PhInflateRect(&separator, 0, -1);
         SetDCBrushColor(bufferDc, PhThemeWindowHighlightColor);
-        FillRect(bufferDc, &separator, PhStockDcBrush);
+        FillRect(bufferDc, &separator, PhGetStockBrush(DC_BRUSH));
     }
 
     if (textStyle & SBT_OWNERDRAW)
@@ -771,8 +831,6 @@ VOID ThemeWindowRenderStatusBar(
 
     SetBkMode(bufferDc, TRANSPARENT);
 
-    // Draw with the control font. The paint DC defaults to the System font, which
-    // doesn't match the font the part widths were measured with (SB_SETPARTS).
     if (windowFont = GetWindowFont(WindowHandle))
         oldFont = SelectFont(bufferDc, windowFont);
 
@@ -1026,12 +1084,12 @@ LRESULT CALLBACK PhEditWindowHookProcedure(
                 {
                     // A little bit nicer and contrast color (Dart Vanya)
                     SetDCBrushColor(hdc, PhMakeColorBrighter(GetSysColor(COLOR_HOTLIGHT), 85)); // PhThemeWindowHighlightColor
-                    FrameRect(hdc, &windowRect, PhStockDcBrush);
+                    FrameRect(hdc, &windowRect, PhGetStockBrush(DC_BRUSH));
                 }
                 else
                 {
                     SetDCBrushColor(hdc, PhThemeWindowBackground2Color);
-                    FrameRect(hdc, &windowRect, PhStockDcBrush);
+                    FrameRect(hdc, &windowRect, PhGetStockBrush(DC_BRUSH));
                 }
 
                 ReleaseDC(WindowHandle, hdc);
@@ -1112,13 +1170,19 @@ VOID ThemeWindowRenderHeaderControl(
         {
             SetTextColor(bufferDc, PhThemeWindowTextColor);
             SetDCBrushColor(bufferDc, PhThemeWindowBackground2Color); // PhThemeWindowHighlightColor);
-            FillRect(bufferDc, &headerRect, PhStockDcBrush);
+            FillRect(bufferDc, &headerRect, PhGetStockBrush(DC_BRUSH));
         }
         else
         {
+            RECT separatorRect;
+
             SetTextColor(bufferDc, PhThemeWindowTextColor);
             FillRect(bufferDc, &headerRect, PhThemeWindowBackgroundBrush);
-            DrawEdge(bufferDc, &headerRect, BDR_RAISEDOUTER, BF_RIGHT);
+
+            separatorRect = headerRect;
+            separatorRect.left = separatorRect.right - 1;
+            SetDCBrushColor(bufferDc, PhThemeWindowEditNormalBorderColor);
+            FillRect(bufferDc, &separatorRect, PhGetStockBrush(DC_BRUSH));
         }
 
         INT drawTextFlags = DT_SINGLELINE | DT_HIDEPREFIX | DT_WORD_ELLIPSIS | DT_VCENTER;
@@ -1193,8 +1257,8 @@ VOID ThemeWindowRenderHeaderControl(
             }
         }
 
-        headerRect.left += 4;
-        headerRect.right -= 8;
+        headerRect.left += PhScaleToDisplay(3, Context->WindowDpi);
+        headerRect.right -= PhScaleToDisplay(3, Context->WindowDpi);
 
         if ((headerItem.fmt & HDF_IMAGE) && imageList && headerItem.iImage >= 0)
         {
@@ -1742,6 +1806,107 @@ BOOLEAN CALLBACK PhInitializeTaskDialogTheme(
     );
 
 /**
+ * Compares a theme class name, ignoring any "AppName::" prefix such as DarkMode_Explorer::.
+ *
+ * \param ThemeClass The class name returned for a theme handle.
+ * \param Class The base class name to compare against.
+ * \return TRUE if the base class names match.
+ */
+static BOOLEAN PhpThemeClassEquals(
+    _In_ PCWSTR ThemeClass,
+    _In_ PCWSTR Class
+    )
+{
+    PCWSTR separator;
+
+    if (separator = wcsstr(ThemeClass, L"::"))
+        ThemeClass = separator + 2;
+
+    return PhEqualStringZ((PWSTR)ThemeClass, (PWSTR)Class, TRUE);
+}
+
+/**
+ * Fills a rectangle with a solid color, restricted to an optional clip rectangle, preserving
+ * the caller's DC brush color.
+ *
+ * \param Hdc Device context used for drawing.
+ * \param Rect The rectangle to fill.
+ * \param ClipRect An optional rectangle the fill is restricted to.
+ * \param Color The fill color.
+ */
+static VOID PhpThemeFillItemRect(
+    _In_ HDC Hdc,
+    _In_ LPCRECT Rect,
+    _In_opt_ LPCRECT ClipRect,
+    _In_ COLORREF Color
+    )
+{
+    RECT fillRect;
+    COLORREF oldBrushColor;
+
+    if (ClipRect)
+    {
+        if (!IntersectRect(&fillRect, Rect, ClipRect))
+            return;
+    }
+    else
+    {
+        fillRect = *Rect;
+    }
+
+    oldBrushColor = SetDCBrushColor(Hdc, Color);
+    FillRect(Hdc, &fillRect, PhGetStockBrush(DC_BRUSH));
+    SetDCBrushColor(Hdc, oldBrushColor);
+}
+
+/**
+ * Fills a popup menu item highlight as a rounded rectangle, matching the Windows 11 menu
+ * highlight, preserving the caller's DC state.
+ *
+ * \param Hdc Device context used for drawing.
+ * \param Rect The menu item rectangle.
+ * \param ClipRect An optional rectangle the fill is restricted to.
+ * \param Color The fill color.
+ */
+static VOID PhpThemeFillMenuItemRect(
+    _In_ HDC Hdc,
+    _In_ LPCRECT Rect,
+    _In_opt_ LPCRECT ClipRect,
+    _In_ COLORREF Color
+    )
+{
+    HWND windowHandle;
+    LONG dpi;
+    LONG radius;
+    INT savedDc;
+
+    if (windowHandle = WindowFromDC(Hdc))
+        dpi = PhGetWindowDpi(windowHandle);
+    else
+        dpi = GetDeviceCaps(Hdc, LOGPIXELSY);
+
+    radius = PhScaleToDisplay(4, dpi);
+
+    if (!(savedDc = SaveDC(Hdc)))
+        return;
+
+    if (ClipRect)
+        IntersectClipRect(Hdc, ClipRect->left, ClipRect->top, ClipRect->right, ClipRect->bottom);
+
+    if (!PhGdiplusFillRoundRect(Hdc, Rect, radius, Color))
+    {
+        SelectBrush(Hdc, PhGetStockBrush(DC_BRUSH));
+        SelectPen(Hdc, PhGetStockPen(NULL_PEN));
+        SetDCBrushColor(Hdc, Color);
+
+        // RoundRect with a null pen leaves the right and bottom edges unpainted.
+        RoundRect(Hdc, Rect->left, Rect->top, Rect->right + 1, Rect->bottom + 1, radius * 2, radius * 2);
+    }
+
+    RestoreDC(Hdc, savedDc);
+}
+
+/**
  * Detour hook for DrawThemeBackground to provide custom theme rendering.
  *
  * \param Theme Theme data handle.
@@ -1766,8 +1931,21 @@ HRESULT PhDrawThemeBackgroundHook(
 
     if (WindowsVersion >= WINDOWS_11 && hasThemeClass)
     {
-        if (PhEqualStringZ(className, VSCLASS_MENU, TRUE))
+        if (PhpThemeClassEquals(className, VSCLASS_MENU))
         {
+            if (!PhEnableThemeSupport)
+            {
+                if ((PartId == MENU_POPUPITEM && (StateId == MPI_HOT || StateId == MPI_DISABLEDHOT)) ||
+                    (PartId == MENU_POPUPITEMFOCUSABLE && (StateId == MPIF_HOT || StateId == MPIF_DISABLEDHOT)) ||
+                    PartId == MENU_POPUPITEMKBFOCUS)
+                {
+                    PhpThemeFillMenuItemRect(Hdc, Rect, ClipRect, RGB(212, 212, 212));
+                    return S_OK;
+                }
+
+                return DefaultDrawThemeBackground(Theme, Hdc, PartId, StateId, Rect, ClipRect);
+            }
+
             if (PartId == MENU_POPUPGUTTER || PartId == MENU_POPUPBORDERS)
             {
                 FillRect(Hdc, Rect, PhThemeWindowBackgroundBrush);
@@ -1777,13 +1955,83 @@ HRESULT PhDrawThemeBackgroundHook(
                     COLORREF oldBrushColor;
 
                     oldBrushColor = SetDCBrushColor(Hdc, PhThemeWindowBorderColor);
-                    FrameRect(Hdc, Rect, PhStockDcBrush);
+                    FrameRect(Hdc, Rect, PhGetStockBrush(DC_BRUSH));
                     SetDCBrushColor(Hdc, oldBrushColor);
                 }
 
                 return S_OK;
             }
+
+            if (PhThemeWindowUseDarkBackground())
+            {
+                if (PartId == MENU_POPUPBACKGROUND)
+                {
+                    FillRect(Hdc, Rect, PhThemeWindowBackgroundBrush);
+                    return S_OK;
+                }
+
+                // Windows 11 draws popup items with MENU_POPUPITEMFOCUSABLE, which also fills the
+                // normal state, and the keyboard focus item with MENU_POPUPITEMKBFOCUS.
+                if ((PartId == MENU_POPUPITEM && (StateId == MPI_HOT || StateId == MPI_DISABLEDHOT)) ||
+                    (PartId == MENU_POPUPITEMFOCUSABLE && (StateId == MPIF_HOT || StateId == MPIF_DISABLEDHOT)) ||
+                    PartId == MENU_POPUPITEMKBFOCUS)
+                {
+                    PhpThemeFillMenuItemRect(Hdc, Rect, ClipRect, PhThemeWindowHighlightColor);
+                    return S_OK;
+                }
+
+                if (PartId == MENU_POPUPITEMFOCUSABLE)
+                {
+                    PhpThemeFillItemRect(Hdc, Rect, ClipRect, PhThemeWindowBackgroundColor);
+                    return S_OK;
+                }
+
+                if (PartId == MENU_POPUPSEPARATOR)
+                {
+                    RECT lineRect;
+
+                    FillRect(Hdc, Rect, PhThemeWindowBackgroundBrush);
+                    lineRect = *Rect;
+                    lineRect.top += (Rect->bottom - Rect->top) / 2;
+                    lineRect.bottom = lineRect.top + 1;
+                    PhpThemeFillItemRect(Hdc, &lineRect, NULL, PhThemeWindowEditNormalBorderColor);
+                    return S_OK;
+                }
+            }
         }
+    }
+
+    if (!PhEnableThemeSupport)
+        return DefaultDrawThemeBackground(Theme, Hdc, PartId, StateId, Rect, ClipRect);
+
+    if (hasThemeClass && PhThemeWindowUseDarkBackground() &&
+        (PartId == TVP_TREEITEM || PartId == LVP_LISTITEM) &&
+        (PhpThemeClassEquals(className, VSCLASS_TREEVIEW) || PhpThemeClassEquals(className, VSCLASS_LISTVIEW)))
+    {
+        COLORREF fillColor;
+
+        // The dark item highlights are much brighter than the window palette. TVP_TREEITEM and
+        // LVP_LISTITEM share their state ids.
+        switch (StateId)
+        {
+        case TREIS_HOT:
+            fillColor = PhMakeColorBrighter(PhThemeWindowBackground2Color, 8);
+            break;
+        case TREIS_SELECTED:
+            fillColor = PhThemeWindowHighlightColor;
+            break;
+        case TREIS_SELECTEDNOTFOCUS:
+            fillColor = PhMakeColorBrighter(PhThemeWindowBackground2Color, 16);
+            break;
+        case TREIS_HOTSELECTED:
+            fillColor = PhMakeColorBrighter(PhThemeWindowHighlightColor, 8);
+            break;
+        default:
+            return DefaultDrawThemeBackground(Theme, Hdc, PartId, StateId, Rect, ClipRect);
+        }
+
+        PhpThemeFillItemRect(Hdc, Rect, ClipRect, fillColor);
+        return S_OK;
     }
 
     if (hasThemeClass && PhEqualStringZ(className, VSCLASS_PROGRESS, TRUE)
@@ -1793,7 +2041,7 @@ HRESULT PhDrawThemeBackgroundHook(
         {
             FillRect(Hdc, Rect, PhThemeWindowBackgroundBrush);
             SetDCBrushColor(Hdc, RGB(0x60, 0x60, 0x60));
-            FrameRect(Hdc, Rect, PhStockDcBrush);
+            FrameRect(Hdc, Rect, PhGetStockBrush(DC_BRUSH));
             return S_OK;
         }
     }
@@ -1846,7 +2094,7 @@ HRESULT WINAPI PhDrawThemeBackgroundExHook(
         {
         case TDLG_PRIMARYPANEL:
             SetDCBrushColor(hdc, PhThemeWindowBackground2Color);
-            FillRect(hdc, pRect, PhStockDcBrush);
+            FillRect(hdc, pRect, PhGetStockBrush(DC_BRUSH));
             return S_OK;
         case TDLG_FOOTNOTEPANE:
             FillRect(hdc, pRect, PhThemeWindowBackgroundBrush);
@@ -1857,20 +2105,20 @@ HRESULT WINAPI PhDrawThemeBackgroundExHook(
             RECT rect = *pRect;
             rect.bottom = rect.top + 1;
             SetDCBrushColor(hdc, PhThemeWindowForegroundColor);
-            FillRect(hdc, &rect, PhStockDcBrush);
+            FillRect(hdc, &rect, PhGetStockBrush(DC_BRUSH));
             PhOffsetRect(&rect, 0, 1);
             SetDCBrushColor(hdc, PhThemeWindowBackground2Color);
-            FillRect(hdc, &rect, PhStockDcBrush);
+            FillRect(hdc, &rect, PhGetStockBrush(DC_BRUSH));
             return S_OK;
         }
         case TDLG_FOOTNOTESEPARATOR:
         {
             SetDCBrushColor(hdc, PhThemeWindowForegroundColor);
-            FillRect(hdc, pRect, PhStockDcBrush);
+            FillRect(hdc, pRect, PhGetStockBrush(DC_BRUSH));
             RECT rect = *pRect;
             rect.top += 1;
             SetDCBrushColor(hdc, PhThemeWindowBackground2Color);
-            FillRect(hdc, &rect, PhStockDcBrush);
+            FillRect(hdc, &rect, PhGetStockBrush(DC_BRUSH));
             return S_OK;
         }
         case TDLG_EXPANDOBUTTON:
@@ -2153,7 +2401,7 @@ HRESULT WINAPI PhDrawThemeTextExHook(
     _In_      int           iStateId,
     _In_      LPCWSTR       pszText,
     _In_      int           cchText,
-    _In_      ULONG         dwTextFlags,
+    _In_      DWORD         dwTextFlags,
     _Inout_   LPRECT        pRect,
     _In_      const DTTOPTS* pOptions
     )
@@ -2561,20 +2809,27 @@ VOID PhRegisterDetoursHooks(
         DefaultOpenNcThemeData = PhGetDllBaseProcedureAddress(baseAddress, NULL, 49);
     }
 
-    if (baseAddress = PhGetLoaderEntryDllBaseZ(L"Comctl32.dll"))
+    if (PhEnableThemeSupport || PhDefaultEnableStreamerMode)
     {
-        if (WindowsVersion >= WINDOWS_11)   // TaskDialog theme on Windows 10 currently unsupported...
-            DefaultTaskDialogIndirect = PhGetDllBaseProcedureAddress(baseAddress, "TaskDialogIndirect", 0);
-        PhLoaderEntryDetourImportProcedure(baseAddress, "User32.dll", "DrawTextW", PhDetoursComCtl32DrawTextW, (PVOID*)&DefaultComCtl32DrawTextW);
+        if (baseAddress = PhGetLoaderEntryDllBaseZ(L"Comctl32.dll"))
+        {
+            if (WindowsVersion >= WINDOWS_11)   // TaskDialog theme on Windows 10 currently unsupported...
+                DefaultTaskDialogIndirect = PhGetDllBaseProcedureAddress(baseAddress, "TaskDialogIndirect", 0);
+            PhLoaderEntryDetourImportProcedure(baseAddress, "User32.dll", "DrawTextW", PhDetoursComCtl32DrawTextW, (PVOID*)&DefaultComCtl32DrawTextW);
+        }
     }
 
     if (!NT_SUCCESS(status = DetourTransactionBegin()))
         goto CleanupExit;
 
-    if (PhEnableThemeSupport || PhEnableThemeAcrylicSupport)
+    if (PhEnableThemeSupport || PhEnableThemeAcrylicSupport || WindowsVersion >= WINDOWS_11)
     {
         if (!NT_SUCCESS(status = DetourAttach((PVOID)&DefaultDrawThemeBackground, (PVOID)PhDrawThemeBackgroundHook)))
             goto CleanupExit;
+    }
+
+    if (PhEnableThemeSupport || PhEnableThemeAcrylicSupport)
+    {
         if (!NT_SUCCESS(status = DetourAttach((PVOID)&DefaultDrawThemeBackgroundEx, (PVOID)PhDrawThemeBackgroundExHook)))
             goto CleanupExit;
         if (!PhDefaultEnableThemeAnimation)
@@ -2595,8 +2850,11 @@ VOID PhRegisterDetoursHooks(
                 goto CleanupExit;
     }
 
-    if (!NT_SUCCESS(status = DetourAttach((PVOID)&DefaultCreateWindowEx, (PVOID)PhCreateWindowExHook)))
-        goto CleanupExit;
+    if (PhEnableThemeSupport || PhDefaultEnableStreamerMode)
+    {
+        if (!NT_SUCCESS(status = DetourAttach((PVOID)&DefaultCreateWindowEx, (PVOID)PhCreateWindowExHook)))
+            goto CleanupExit;
+    }
     if (!NT_SUCCESS(status = DetourTransactionCommit()))
         goto CleanupExit;
 
@@ -2669,6 +2927,10 @@ VOID PhInitializeSuperclassControls(
         PhRegisterEditSuperClass();
         PhRegisterHeaderSuperClass();
 
+        PhRegisterDetoursHooks();
+    }
+    else if (WindowsVersion >= WINDOWS_11)
+    {
         PhRegisterDetoursHooks();
     }
 }

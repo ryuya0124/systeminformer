@@ -284,9 +284,12 @@ void EventMetadata::GetEventData(EVENT_RECORD* eventRecord, EventDataDesc* desc,
 
         PWSTR propName = TEI_PROPERTY_NAME(tei, &tei->EventPropertyInfoArray[i]);
 
+        PH_STRINGREF propertyName;
+        PhInitializeStringRef(&propertyName, propName);
+
         for (ULONG j = 0; std::cmp_less(j, descCount); ++j)
         {
-            if (desc[j].status_ == PROP_STATUS_NOT_FOUND && std::cmp_equal(wcscmp(propName, desc[j].name_), 0))
+            if (desc[j].status_ == PROP_STATUS_NOT_FOUND && PhEqualStringRef2(&propertyName, desc[j].name_, FALSE))
             {
                 desc[j].data_ = (void*)((uintptr_t)eventRecord->UserData + offset);
                 desc[j].size_ = size;

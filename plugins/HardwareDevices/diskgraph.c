@@ -735,6 +735,9 @@ INT_PTR CALLBACK DiskDeviceDialogProc(
                 context,
                 &context->GraphMargin
                 );
+            if (context->PanelWindowHandle)
+                PhUpdateWindow(context->PanelWindowHandle);
+
             context->GraphMarginScaled = context->GraphMargin;
             PhGetMarginDpiValue(&context->GraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 

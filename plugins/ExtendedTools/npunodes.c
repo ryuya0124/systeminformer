@@ -557,7 +557,7 @@ INT_PTR CALLBACK EtpNpuNodesDlgProc(
                 ShowWindow(WindowHandle, SW_RESTORE);
             else
                 ShowWindow(WindowHandle, SW_SHOW);
-            UpdateWindow(WindowHandle);
+            PhUpdateWindow(WindowHandle);
 
             SetForegroundWindow(WindowHandle);
         }
@@ -571,7 +571,7 @@ INT_PTR CALLBACK EtpNpuNodesDlgProc(
                 Graph_MoveGrid(GraphHandle[i], 1);
                 Graph_Draw(GraphHandle[i]);
                 Graph_UpdateTooltip(GraphHandle[i]);
-                InvalidateRect(GraphHandle[i], NULL, FALSE);
+                PhInvalidateRect(GraphHandle[i], NULL, FALSE);
             }
         }
         break;

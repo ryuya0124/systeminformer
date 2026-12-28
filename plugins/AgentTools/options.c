@@ -310,7 +310,7 @@ VOID AtpApplyMenuChoice(
         }
     }
 
-    InvalidateRect(Context->TreeNewHandle, NULL, FALSE);
+    PhInvalidateRect(Context->TreeNewHandle, NULL, FALSE);
 }
 
 VOID AtpShowCellPicker(
@@ -443,14 +443,17 @@ BOOLEAN NTAPI AtpToolsFilterCallback(
 {
     PAT_TOOLS_CONTEXT context = Context;
     PAT_TOOL_NODE node = (PAT_TOOL_NODE)Node;
+    BOOLEAN matched;
 
     if (!context || !context->SearchMatchHandle)
         return TRUE;
 
-    if (PhSearchControlMatchZ(context->SearchMatchHandle, node->Tool->DisplayName))
-        return TRUE;
+    matched = PhSearchControlMatchZ(context->SearchMatchHandle, node->Tool->DisplayName);
 
-    return PhSearchControlMatchZ(context->SearchMatchHandle, PH_AUTO_T(PH_STRING, PhZeroExtendToUtf16(node->Tool->Name))->Buffer);
+    if (!matched)
+        matched = PhSearchControlMatchZ(context->SearchMatchHandle, PH_AUTO_T(PH_STRING, PhZeroExtendToUtf16(node->Tool->Name))->Buffer);
+
+    return PhSearchControlMatchResult(context->SearchMatchHandle, matched);
 }
 
 _Function_class_(PH_SEARCHCONTROL_CALLBACK)
@@ -534,7 +537,7 @@ BOOLEAN NTAPI AtpToolsTreeNewCallback(
         {
             PPH_TREENEW_KEY_EVENT keyEvent = Parameter1;
 
-            if (keyEvent->VirtualKey == 'A' && GetKeyState(VK_CONTROL) < 0)
+            if (keyEvent->VirtualKey == 'A' && PhGetKeyState(VK_CONTROL))
             {
                 TreeNew_SelectRange(WindowHandle, 0, -1);
                 keyEvent->Handled = TRUE;
@@ -549,7 +552,7 @@ BOOLEAN NTAPI AtpToolsTreeNewCallback(
             {
                 POINT point = mouseEvent->Location;
 
-                ClientToScreen(WindowHandle, &point);
+                PhClientToScreen(WindowHandle, &point);
                 AtpShowCellPicker(context, (PAT_TOOL_NODE)mouseEvent->Node, mouseEvent->Column->Id, point);
             }
         }
@@ -640,14 +643,14 @@ INT_PTR CALLBACK AtOptionsDlgProc(
 
             AtpUpdateStatus(WindowHandle);
 
-            SetTimer(WindowHandle, AT_OPTIONS_REFRESH_TIMER, AT_OPTIONS_REFRESH_INTERVAL_MS, NULL);
+            PhSetTimer(WindowHandle, AT_OPTIONS_REFRESH_TIMER, AT_OPTIONS_REFRESH_INTERVAL_MS, NULL);
         }
         break;
     case WM_DESTROY:
         {
             PPH_STRING columns;
 
-            KillTimer(WindowHandle, AT_OPTIONS_REFRESH_TIMER);
+            PhKillTimer(WindowHandle, AT_OPTIONS_REFRESH_TIMER);
 
             columns = PhCmSaveSettings(context->TreeNewHandle);
             PhSetStringSetting2(SETTING_NAME_TOOLS_LISTVIEW_COLUMNS, &columns->sr);
@@ -800,35 +803,49 @@ PAT_AGENT_NODE AtpCreateAgentNode(
 
     PhInitializeStringBuilder(&grants, 64);
 
+    // Grants name the tool, or the class for a class grant, and the target they cover.
+    for (i = 0; i < Connection->Grants->Count; i++)
+    {
+        PAT_SESSION_GRANT grant = Connection->Grants->Items[i];
+
+        if (grants.String->Length)
+            PhAppendStringBuilder2(&grants, L", ");
+
+        if (grant->Class != AtConsentClassNone)
+            PhAppendStringBuilder2(&grants, (PWSTR)AtConsentClassDescription(grant->Class));
+        else
+            PhAppendStringBuilder2(&grants, AtActionInfo[grant->Action].AuditName);
+
+        PhAppendStringBuilder2(&grants, L" on ");
+        PhAppendStringBuilder(&grants, &grant->ScopeText->sr);
+    }
+
+    // Delegations are per tool, or per class, whatever the target.
     for (i = 0; i < AtActionMaximum; i++)
     {
-        // A class grant is named once, by the class, not by every action that shares it.
+        // A class delegation is named once, by the class, not by every action that shares it.
         if (AtActionInfo[i].Class != AtConsentClassNone)
             continue;
 
-        if (Connection->SessionPolicy[i] != AtSessionAsk)
+        if (Connection->SessionPolicy[i] == AtSessionDelegate)
         {
             if (grants.String->Length)
                 PhAppendStringBuilder2(&grants, L", ");
 
             PhAppendStringBuilder2(&grants, AtActionInfo[i].AuditName);
-
-            if (Connection->SessionPolicy[i] == AtSessionDelegate)
-                PhAppendStringBuilder2(&grants, L" (client)");
+            PhAppendStringBuilder2(&grants, L" (client)");
         }
     }
 
     for (i = AtConsentClassNone + 1; i < AtConsentClassMaximum; i++)
     {
-        if (Connection->ClassPolicy[i] != AtSessionAsk)
+        if (Connection->ClassPolicy[i] == AtSessionDelegate)
         {
             if (grants.String->Length)
                 PhAppendStringBuilder2(&grants, L", ");
 
             PhAppendStringBuilder2(&grants, (PWSTR)AtConsentClassDescription(i));
-
-            if (Connection->ClassPolicy[i] == AtSessionDelegate)
-                PhAppendStringBuilder2(&grants, L" (client)");
+            PhAppendStringBuilder2(&grants, L" (client)");
         }
     }
 
@@ -1062,6 +1079,13 @@ static CONST AT_CLIENT_CONFIG AtClientConfigs[] =
         L"Gemini CLI",
         AtSnippetCommand,
         L"gemini mcp add --scope user systeminformer \"%s\"",
+        NULL,
+        L"Run in a terminal."
+    },
+    {
+        L"Google Antigravity",
+        AtSnippetCommand,
+        L"agy mcp add systeminformer -- \"%s\"",
         NULL,
         L"Run in a terminal."
     },
@@ -1384,14 +1408,14 @@ INT_PTR CALLBACK AtAgentsDlgProc(
             AtpRefreshAgents(context);
             AtpUpdateSnippet(WindowHandle);
 
-            SetTimer(WindowHandle, AT_OPTIONS_REFRESH_TIMER, AT_OPTIONS_REFRESH_INTERVAL_MS, NULL);
+            PhSetTimer(WindowHandle, AT_OPTIONS_REFRESH_TIMER, AT_OPTIONS_REFRESH_INTERVAL_MS, NULL);
         }
         break;
     case WM_DESTROY:
         {
             PPH_STRING columns;
 
-            KillTimer(WindowHandle, AT_OPTIONS_REFRESH_TIMER);
+            PhKillTimer(WindowHandle, AT_OPTIONS_REFRESH_TIMER);
 
             columns = PhCmSaveSettings(context->TreeNewHandle);
             PhSetStringSetting2(SETTING_NAME_AGENTS_LISTVIEW_COLUMNS, &columns->sr);

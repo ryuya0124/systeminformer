@@ -78,7 +78,7 @@ PPV_PROPCONTEXT HdCreatePropContext(
     propSheetHeader.nStartPage = 0;
     propSheetHeader.phpage = propContext->PropSheetPages;
 
-    memcpy(&propContext->PropSheetHeader, &propSheetHeader, sizeof(PROPSHEETHEADER));
+    RtlCopyMemory(&propContext->PropSheetHeader, &propSheetHeader, sizeof(PROPSHEETHEADER));
 
     return propContext;
 }

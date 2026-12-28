@@ -495,7 +495,7 @@ INT_PTR CALLBACK EtpNpuDetailsDlgProc(
                 ShowWindow(WindowHandle, SW_RESTORE);
             else
                 ShowWindow(WindowHandle, SW_SHOW);
-            UpdateWindow(WindowHandle);
+            PhUpdateWindow(WindowHandle);
 
             SetForegroundWindow(WindowHandle);
         }
@@ -584,7 +584,7 @@ NTSTATUS EtNpuDetailsDialogThreadStart(
     PhSetEvent(&EtNpuDetailsInitializedEvent);
 
     ShowWindow(EtNpuDetailsDialogHandle, SW_SHOW);
-    UpdateWindow(EtNpuDetailsDialogHandle);
+    PhUpdateWindow(EtNpuDetailsDialogHandle);
     SetForegroundWindow(EtNpuDetailsDialogHandle);
 
     while (result = GetMessage(&message, NULL, 0, 0))

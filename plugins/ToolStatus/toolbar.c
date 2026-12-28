@@ -455,7 +455,7 @@ VOID SearchBoxUpdateRebarBand(
         height = PhScaleToDisplay(22, dpiValue);
     }
 
-    width = PhScaleToDisplay(255, dpiValue);
+    width = PhScaleToDisplay(295, dpiValue);
 
     if ((bandIndex = RebarBandToIndex(REBAR_BAND_ID_SEARCHBOX)) == ULONG_MAX)
     {
@@ -812,7 +812,7 @@ VOID ToolBarApplySettings(
     }
 
     SendMessage(RebarHandle, WM_SETREDRAW, TRUE, 0);
-    //InvalidateRect(RebarHandle, NULL, TRUE);
+    RedrawWindow(RebarHandle, NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
 
 /**
@@ -825,7 +825,7 @@ VOID SearchBoxApplySettings(
     if (ToolStatusConfig.SearchBoxEnabled && RebarHandle && SearchboxHandle)
     {
         ShowWindow(SearchboxHandle, SW_SHOW);
-        UpdateWindow(SearchboxHandle);
+        PhUpdateWindow(SearchboxHandle);
 
         if (SearchBoxDisplayMode == SEARCHBOX_DISPLAY_MODE_HIDEINACTIVE)
         {
@@ -865,7 +865,7 @@ VOID StatusBarApplySettings(
         if (StatusBarHandle && !IsWindowVisible(StatusBarHandle))
         {
             ShowWindow(StatusBarHandle, SW_SHOW);
-            UpdateWindow(StatusBarHandle);
+            PhUpdateWindow(StatusBarHandle);
         }
     }
     else
@@ -1635,7 +1635,7 @@ VOID ReBarLoadLayoutSettings(
     }
 
     SendMessage(RebarHandle, WM_SETREDRAW, TRUE, 0);
-    //InvalidateRect(RebarHandle, NULL, TRUE);
+    RedrawWindow(RebarHandle, NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 }
 
 /**
@@ -1691,7 +1691,7 @@ VOID ReBarSaveLayoutSettings(
         }
 
         SendMessage(RebarHandle, WM_SETREDRAW, TRUE, 0);
-        //InvalidateRect(RebarHandle, NULL, TRUE);
+        RedrawWindow(RebarHandle, NULL, NULL, RDW_ERASE | RDW_INVALIDATE | RDW_ALLCHILDREN);
 
         if (stringBuilder.String->Length != 0)
             PhRemoveEndStringBuilder(&stringBuilder, 1);
@@ -1761,7 +1761,7 @@ LONG ToolStatusGetWindowFontSize(
         // involves magic numbers. On Vista and above there seems to be extra padding.
 
         height = textMetrics.tmHeight;
-        ReleaseDC(WindowHandle, hdc);
+        PhReleaseDC(WindowHandle, hdc);
     }
 
     height += 5; // Add magic padding

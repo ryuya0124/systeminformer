@@ -68,6 +68,7 @@ NTSTATUS NetworkPingThreadStart(
     LARGE_INTEGER performanceCounterEnd;
     LARGE_INTEGER performanceCounterFrequency;
     FLOAT performanceCounterTime = 0.0f;
+    PPH_STRING icmpTimestampString = NULL;
     IP_OPTION_INFORMATION pingOptions =
     {
         UCHAR_MAX,   // Time To Live
@@ -98,7 +99,7 @@ NTSTATUS NetworkPingThreadStart(
         SOCKADDR_IN6 icmp6RemoteAddr = { 0 };
         PICMPV6_ECHO_REPLY2 icmp6ReplyStruct = NULL;
 
-        if ((icmpHandle = Icmp6CreateFile()) == INVALID_HANDLE_VALUE)
+        if (!NT_SUCCESS(PhIcmp6CreateFile(&icmpHandle)))
             goto CleanupExit;
 
         // Set Local IPv6-ANY address.
@@ -116,7 +117,7 @@ NTSTATUS NetworkPingThreadStart(
         InterlockedIncrement(&context->PingSentCount);
         PhQueryPerformanceCounter(&performanceCounterStart);
 
-        icmpReplyCount = Icmp6SendEcho2(
+        PhIcmp6SendEcho2(
             icmpHandle,
             NULL,
             NULL,
@@ -128,7 +129,8 @@ NTSTATUS NetworkPingThreadStart(
             &pingOptions,
             icmpReplyBuffer,
             icmpReplyLength,
-            context->Timeout
+            context->Timeout,
+            &icmpReplyCount
             );
 
         PhQueryPerformanceCounter(&performanceCounterEnd);
@@ -177,7 +179,7 @@ NTSTATUS NetworkPingThreadStart(
         BOOLEAN icmpPacketSignature = FALSE;
         PICMP_ECHO_REPLY icmpReplyStruct = NULL;
 
-        if ((icmpHandle = IcmpCreateFile()) == INVALID_HANDLE_VALUE)
+        if (!NT_SUCCESS(PhIcmpCreateFile(&icmpHandle)))
             goto CleanupExit;
 
         // Set Local IPv4-ANY address.
@@ -193,7 +195,7 @@ NTSTATUS NetworkPingThreadStart(
         InterlockedIncrement(&context->PingSentCount);
         PhQueryPerformanceCounter(&performanceCounterStart);
 
-        icmpReplyCount = IcmpSendEcho2Ex(
+        PhIcmpSendEcho2Ex(
             icmpHandle,
             NULL,
             NULL,
@@ -205,7 +207,8 @@ NTSTATUS NetworkPingThreadStart(
             &pingOptions,
             icmpReplyBuffer,
             icmpReplyLength,
-            context->Timeout
+            context->Timeout,
+            &icmpReplyCount
             );
 
         PhQueryPerformanceCounter(&performanceCounterEnd);
@@ -272,7 +275,7 @@ CleanupExit:
 
     if (icmpHandle && icmpHandle != INVALID_HANDLE_VALUE)
     {
-        IcmpCloseHandle(icmpHandle);
+        PhIcmpCloseHandle(icmpHandle);
     }
 
     if (icmpEchoBuffer)
@@ -712,6 +715,7 @@ NTSTATUS NetworkPingDialogThreadStart(
         );
 
     ShowWindow(windowHandle, SW_SHOW);
+    PhUpdateWindow(windowHandle);
     SetForegroundWindow(windowHandle);
 
     while (result = GetMessage(&message, NULL, 0, 0))
@@ -809,7 +813,7 @@ VOID NTAPI ShowPingWindowFromAddress(
         &context->RemoteEndpoint,
         sizeof(context->RemoteEndpoint),
         RemoteEndpoint,
-        sizeof(*RemoteEndpoint)
+        sizeof(PH_IP_ENDPOINT)
         );
 
     if (context->RemoteEndpoint.Address.Type == PH_NETWORK_TYPE_IPV4)

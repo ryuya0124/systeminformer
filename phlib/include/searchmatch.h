@@ -13,7 +13,7 @@
 #define _PH_SEARCHMATCH_H
 
 //
-// Private search matching engine shared by the search controls (searchbox.c, searchboxextended.cpp).
+// Private search matching engine used by the search control (controls\searchbox.c).
 // The MatchHandle passed to search callbacks is a pointer to a PH_SEARCH_MATCH_STATE.
 //
 
@@ -33,7 +33,8 @@ typedef struct _PH_SEARCH_MATCH_STATE
             ULONG RegexActive : 1;
             ULONG FuzzyActive : 1;
             ULONG RegexError : 1;
-            ULONG Spare : 27;
+            ULONG NegateActive : 1;
+            ULONG Spare : 26;
         };
     };
 
@@ -76,6 +77,11 @@ BOOLEAN PhSearchMatchStringEx(
     _Out_writes_to_opt_(MaximumRanges, *RangeCount) PPH_SEARCHCONTROL_MATCH_RANGE Ranges,
     _In_ ULONG MaximumRanges,
     _Out_opt_ PULONG RangeCount
+    );
+
+BOOLEAN PhSearchMatchResult(
+    _In_ ULONG_PTR MatchHandle,
+    _In_ BOOLEAN Matched
     );
 
 BOOLEAN PhSearchMatchPointer(

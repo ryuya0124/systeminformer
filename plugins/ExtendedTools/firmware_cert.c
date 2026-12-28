@@ -881,7 +881,7 @@ INT_PTR CALLBACK EtFwCertRawDlgProc(
         }
 
         text = PhFinalStringBuilderString(&stringBuilder);
-        SetDlgItemText(WindowHandle, IDC_FWCERT_PROP_TEXT, text->Buffer);
+        PhSetDialogItemText(WindowHandle, IDC_FWCERT_PROP_TEXT, text->Buffer);
         PhDereferenceObject(text);
 
         return TRUE;

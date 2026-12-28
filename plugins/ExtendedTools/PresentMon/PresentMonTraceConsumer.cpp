@@ -1077,8 +1077,7 @@ namespace Win7 {
 
 typedef LARGE_INTEGER PHYSICAL_ADDRESS;
 
-#pragma pack(push)
-#pragma pack(1)
+#include <pshpack1.h>
 
 typedef struct _DXGKETW_BLTEVENT {
     ULONGLONG                  WindowHandle;
@@ -1171,7 +1170,7 @@ typedef struct _DXGKETW_SCHEDULER_MMIO_FLIP_64 {
     ULONG            Flags;
 } DXGKETW_SCHEDULER_MMIO_FLIP_64;
 
-#pragma pack(pop)
+#include <poppack.h>
 
 } // namespace Win7
 
@@ -2308,9 +2307,9 @@ VOID ResetPresentTrackingData(
     {
         auto const& shim = GetWaitOnAddressShim();
         LARGE_INTEGER freq;
-        QueryPerformanceFrequency(&freq);
+        PhQueryPerformanceFrequency(&freq);
         LARGE_INTEGER startQpc;
-        QueryPerformanceCounter(&startQpc);
+        PhQueryPerformanceCounter(&startQpc);
         const ULONG timeoutMs = 2000;
 
         while (std::cmp_not_equal(InterlockedCompareExchange(&mEventProcessingInFlight, 0, 0), 0))
@@ -2318,7 +2317,7 @@ VOID ResetPresentTrackingData(
             LARGE_INTEGER nowQpc;
             ULONGLONG elapsed;
 
-            QueryPerformanceCounter(&nowQpc);
+            PhQueryPerformanceCounter(&nowQpc);
 
             if (!PhMultiplyDivide64(nowQpc.QuadPart - startQpc.QuadPart, 1000, freq.QuadPart, &elapsed))
                 elapsed = ULONG64_MAX;
@@ -2338,13 +2337,13 @@ VOID ResetPresentTrackingData(
                 if (std::cmp_not_equal(expected, 0))
                 {
                     BOOL ok = shim.Wait((volatile VOID*)&mEventProcessingInFlight, &expected, sizeof(expected), remaining);
-                    if (!ok && std::cmp_equal(GetLastError(), ERROR_TIMEOUT))
+                    if (!ok && std::cmp_equal(PhGetLastError(), ERROR_TIMEOUT))
                         break;
                 }
             }
             else
             {
-                Sleep(1);
+                PhDelayExecution(1);
             }
         }
     }

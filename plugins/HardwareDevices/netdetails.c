@@ -486,7 +486,7 @@ VOID NetAdapterUpdateDetails(
     {
         MIB_IF_ROW2 interfaceRow;
 
-        if (NetworkAdapterQueryInterfaceRow(&Context->AdapterId, MibIfEntryNormal, &interfaceRow))
+        if (NT_SUCCESS(NetworkAdapterQueryInterfaceRow(&Context->AdapterId, MibIfEntryNormal, &interfaceRow)))
         {
             interfaceStats.ifInDiscards = interfaceRow.InDiscards;
             interfaceStats.ifInErrors = interfaceRow.InErrors;
@@ -516,29 +516,35 @@ VOID NetAdapterUpdateDetails(
         }
     }
 
-    interfaceRcvSpeed = interfaceStats.ifHCInOctets - Context->LastDetailsInboundValue;
-    interfaceXmitSpeed = interfaceStats.ifHCOutOctets - Context->LastDetailsOutboundValue;
-    //interfaceRcvUnicastSpeed = interfaceStats.ifHCInUcastOctets - Context->LastDetailsInboundUnicastValue;
-    //interfaceXmitUnicastSpeed = interfaceStats.ifHCOutUcastOctets - Context->LastDetailsIOutboundUnicastValue;
+    interfaceRcvSpeed = 0;
+    interfaceXmitSpeed = 0;
 
-    if (!Context->HaveFirstSample)
+    if (Context->HaveFirstSample)
     {
-        interfaceRcvSpeed = 0;
-        interfaceXmitSpeed = 0;
-        Context->HaveFirstSample = TRUE;
-    }
-    else if (NetRateIntervalMs != 0)
-    {
-        interfaceRcvSpeed *= 1000;
-        interfaceRcvSpeed /= NetRateIntervalMs;
-
-        interfaceXmitSpeed *= 1000;
-        interfaceXmitSpeed /= NetRateIntervalMs;
+        if (interfaceStats.ifHCInOctets >= Context->LastDetailsInboundValue)
+        {
+            PhMultiplyDivide128(
+                interfaceStats.ifHCInOctets - Context->LastDetailsInboundValue, 
+                1000, 
+                NetRateIntervalMs,
+                0, 
+                &interfaceRcvSpeed
+                );
+        }
+        if (interfaceStats.ifHCOutOctets >= Context->LastDetailsOutboundValue)
+        {
+            PhMultiplyDivide128(
+                interfaceStats.ifHCOutOctets - Context->LastDetailsOutboundValue,
+                1000, 
+                NetRateIntervalMs, 
+                0,
+                &interfaceXmitSpeed
+                );
+        }
     }
     else
     {
-        interfaceRcvSpeed = 0;
-        interfaceXmitSpeed = 0;
+        Context->HaveFirstSample = TRUE;
     }
 
     PhSetListViewSubItem(Context->ListViewHandle, NETADAPTER_DETAILS_INDEX_STATE, 1, mediaState == MediaConnectStateConnected ? PhTranslate(L"Connected") : PhTranslate(L"Disconnected"));
@@ -671,7 +677,7 @@ INT_PTR CALLBACK NetAdapterDetailsDlgProc(
             NetAdapterLookupConfig(context);
             NetAdapterUpdateDetails(context);
 
-            NotifyIpInterfaceChange(
+            PhNotifyIpInterfaceChange(
                 AF_UNSPEC,
                 NetAdapterChangeCallback,
                 context,
@@ -687,7 +693,7 @@ INT_PTR CALLBACK NetAdapterDetailsDlgProc(
             PhUnregisterCallback(PhGetGeneralCallback(GeneralCallbackProcessProviderUpdatedEvent), &context->ProcessesUpdatedRegistration);
 
             if (context->NotifyHandle)
-                CancelMibChangeNotify2(context->NotifyHandle);
+                PhCancelMibChangeNotify2(context->NotifyHandle);
 
             PhSaveWindowPlacementToSetting(SETTING_NAME_NETWORK_POSITION, SETTING_NAME_NETWORK_SIZE, WindowHandle);
             PhSaveListViewSortColumnsToSetting(SETTING_NAME_NETWORK_SORTCOLUMN, context->ListViewHandle);
@@ -733,7 +739,7 @@ INT_PTR CALLBACK NetAdapterDetailsDlgProc(
                 ShowWindow(WindowHandle, SW_RESTORE);
             else
                 ShowWindow(WindowHandle, SW_SHOW);
-            UpdateWindow(WindowHandle);
+            PhUpdateWindow(WindowHandle);
 
             SetForegroundWindow(WindowHandle);
         }

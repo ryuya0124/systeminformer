@@ -87,6 +87,8 @@ set(SOURCES_PAGES_WINDOWS
     "pedynrelocprp.c"
     "peexceptprp.c"
     "peheaderprp.c"
+    "pehotpatchprp.c"
+    "pehotswapprp.c"
     "pemuiprp.c"
     "pepogoprp.c"
     "peprp.c"

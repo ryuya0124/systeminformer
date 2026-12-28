@@ -226,6 +226,8 @@ ULONG AtToolDefaultConfirm(
     case AtActionGetSmbiosInfo:
     case AtActionGetUefiVariables:
     case AtActionGetTpmInfo:
+    case AtActionFindFiles:
+    case AtActionFindRegistryKeys:
         return AT_CONFIRM_ALWAYS;
     default:
         // Everything but a plain read is asked about, network egress included.
@@ -402,7 +404,16 @@ BOOLEAN AtInitializeBatch(
     memset(Batch, 0, sizeof(AT_BATCH));
 
     if (!(Batch->Pids = AtJsonGetObjectMember(Arguments, "pids", PH_JSON_OBJECT_TYPE_ARRAY)))
+    {
+        if (!AtJsonGetObjectMember(Arguments, "pid", PH_JSON_OBJECT_TYPE_INT))
+        {
+            AtSetToolError(Result, "invalid_arguments", STATUS_INVALID_PARAMETER,
+                L"pid is required, or pids to ask about several processes in one call.");
+            return FALSE;
+        }
+
         return TRUE;
+    }
 
     Batch->Count = PhGetJsonArrayLength(Batch->Pids);
 
@@ -703,7 +714,12 @@ VOID AtpSortRows(
     if (!(key = PhConvertUtf16ToUtf8Ex(Rows->SortBy->Buffer, Rows->SortBy->Length)))
         return;
 
-    entries = PhAllocate(Rows->Rows->Count * sizeof(AT_ROW_SORT_ENTRY));
+    SIZE_T entriesAllocationSize;
+
+    if (!NT_SUCCESS(RtlSizeTMult(Rows->Rows->Count, sizeof(AT_ROW_SORT_ENTRY), &entriesAllocationSize)))
+        PhRaiseStatus(STATUS_INTEGER_OVERFLOW);
+
+    entries = PhAllocate(entriesAllocationSize);
 
     for (i = 0; i < Rows->Rows->Count; i++)
         AtpInitializeSortEntry(&entries[i], Rows->Rows->Items[i], i, key->Buffer);
@@ -900,14 +916,38 @@ BOOLEAN AtCheckDriveAbsolutePath(
     _Inout_ PAT_TOOL_RESULT Result
     )
 {
+    static CONST PH_STRINGREF volumePrefix = PH_STRINGREF_INIT(L"\\\\?\\Volume");
+    PH_STRINGREF remaining;
+    PH_STRINGREF guidString;
+    GUID guid;
+
     if (!Path || PhDetermineDosPathNameType(&Path->sr) == RtlPathTypeDriveAbsolute)
         return TRUE;
+
+    remaining = Path->sr;
+
+    if (PhStartsWithStringRef(&remaining, &volumePrefix, TRUE))
+    {
+        PhSkipStringRef(&remaining, volumePrefix.Length);
+
+        // How a file on a volume with no drive letter is reported. The separator after the name
+        // is required: without it the path is the volume device itself, not a file on the volume.
+        if (remaining.Length > RTL_GUID_STRING_SIZE * sizeof(WCHAR) &&
+            remaining.Buffer[RTL_GUID_STRING_SIZE] == OBJ_NAME_PATH_SEPARATOR)
+        {
+            guidString.Buffer = remaining.Buffer;
+            guidString.Length = RTL_GUID_STRING_SIZE * sizeof(WCHAR);
+
+            if (NT_SUCCESS(PhStringToGuid(&guidString, &guid)))
+                return TRUE;
+        }
+    }
 
     AtSetToolError(
         Result,
         "invalid_arguments",
         STATUS_INVALID_PARAMETER,
-        L"path must be an absolute path beginning with a drive letter, such as C:\\Windows\\System32\\ntdll.dll."
+        L"path must be an absolute path on a local volume: beginning with a drive letter, such as C:\\Windows\\System32\\ntdll.dll, or with \\\\?\\Volume{GUID}\\ as another tool reported it."
         );
 
     return FALSE;
@@ -1188,6 +1228,26 @@ BOOLEAN AtContainsString(
         return FALSE;
 
     return PhFindStringInStringRef(&String->sr, &Needle->sr, TRUE) != SIZE_MAX;
+}
+
+BOOLEAN AtContainsFileName(
+    _In_opt_ PPH_STRING NativeFileName,
+    _In_opt_ PPH_STRING Needle
+    )
+{
+    PPH_STRING fileName;
+    BOOLEAN result;
+
+    if (AtContainsString(NativeFileName, Needle))
+        return TRUE;
+    if (!NativeFileName)
+        return FALSE;
+
+    fileName = PhGetFileName(NativeFileName);
+    result = AtContainsString(fileName, Needle);
+    PhDereferenceObject(fileName);
+
+    return result;
 }
 
 PCWSTR AtKphLevelString(
@@ -1589,123 +1649,334 @@ VOID AtFillProcessIdentity(
     AtJsonAddString(Object, "name", ProcessItem->ProcessName);
 }
 
-BOOLEAN AtpToolDeclaresSortKey(
-    _In_ PCAT_TOOL Tool,
-    _In_ PPH_STRING Key
+BOOLEAN AtpJsonValueHasType(
+    _In_ PVOID Value,
+    _In_ PPH_STRING Type
     )
 {
-    static CONST CHAR enumPrefix[] = "\"sort_by\":{\"type\":\"string\",\"enum\":[";
-    PPH_BYTES key;
-    PSTR position;
-    PSTR end;
-    BOOLEAN found = FALSE;
-
-    if (!(position = strstr(Tool->Definition, enumPrefix)))
-        return FALSE;
-
-    position += sizeof(enumPrefix) - 1;
-
-    if (!(end = strchr(position, ']')))
-        return FALSE;
-
-    key = PhConvertUtf16ToUtf8Ex(Key->Buffer, Key->Length);
-
-    while (position < end)
+    switch (PhGetJsonObjectType(Value))
     {
-        PSTR tokenEnd;
-
-        if (*position++ != '"')
-            continue;
-
-        if (!(tokenEnd = strchr(position, '"')) || tokenEnd > end)
-            break;
-
-        if ((SIZE_T)(tokenEnd - position) == key->Length &&
-            memcmp(position, key->Buffer, key->Length) == 0)
-        {
-            found = TRUE;
-            break;
-        }
-
-        position = tokenEnd + 1;
+    case PH_JSON_OBJECT_TYPE_STRING:
+        return PhEqualString2(Type, L"string", FALSE);
+    case PH_JSON_OBJECT_TYPE_INT:
+        return PhEqualString2(Type, L"integer", FALSE) || PhEqualString2(Type, L"number", FALSE);
+    case PH_JSON_OBJECT_TYPE_DOUBLE:
+        return PhEqualString2(Type, L"number", FALSE);
+    case PH_JSON_OBJECT_TYPE_BOOLEAN:
+        return PhEqualString2(Type, L"boolean", FALSE);
+    case PH_JSON_OBJECT_TYPE_ARRAY:
+        return PhEqualString2(Type, L"array", FALSE);
+    case PH_JSON_OBJECT_TYPE_OBJECT:
+        return PhEqualString2(Type, L"object", FALSE);
     }
 
-    PhDereferenceObject(key);
-
-    return found;
+    return FALSE;
 }
 
-BOOLEAN AtpValidatePagingArguments(
+PCWSTR AtpJsonTypeDescription(
+    _In_ PPH_STRING Type
+    )
+{
+    if (PhEqualString2(Type, L"string", FALSE))
+        return L"a string";
+    if (PhEqualString2(Type, L"integer", FALSE))
+        return L"an integer";
+    if (PhEqualString2(Type, L"boolean", FALSE))
+        return L"true or false";
+    if (PhEqualString2(Type, L"array", FALSE))
+        return L"an array";
+    if (PhEqualString2(Type, L"object", FALSE))
+        return L"an object";
+
+    return L"a number";
+}
+
+BOOLEAN AtpJsonArrayHasString(
+    _In_ PVOID Array,
+    _In_ PPH_STRING String
+    )
+{
+    ULONG count = PhGetJsonArrayLength(Array);
+    ULONG i;
+
+    for (i = 0; i < count; i++)
+    {
+        PPH_STRING item = PhGetJsonObjectString(PhGetJsonArrayIndexObject(Array, i));
+        BOOLEAN equal = PhEqualString(item, String, FALSE);
+
+        PhDereferenceObject(item);
+
+        if (equal)
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+BOOLEAN AtpCheckArgumentType(
+    _Inout_ PPH_STRING_BUILDER Errors,
+    _In_ PPH_STRING Name,
+    _In_ PVOID Type,
+    _In_ PVOID Value
+    )
+{
+    PH_STRING_BUILDER expected;
+    BOOLEAN matched = FALSE;
+    ULONG count = 1;
+    ULONG i;
+
+    // A schema's type is one name or a list of them.
+    if (PhGetJsonObjectType(Type) == PH_JSON_OBJECT_TYPE_ARRAY)
+        count = PhGetJsonArrayLength(Type);
+
+    PhInitializeStringBuilder(&expected, 0x40);
+
+    for (i = 0; i < count; i++)
+    {
+        PVOID item = Type;
+        PPH_STRING typeName;
+
+        if (PhGetJsonObjectType(Type) == PH_JSON_OBJECT_TYPE_ARRAY)
+            item = PhGetJsonArrayIndexObject(Type, i);
+
+        typeName = PhGetJsonObjectString(item);
+
+        if (AtpJsonValueHasType(Value, typeName))
+            matched = TRUE;
+
+        if (i != 0)
+            PhAppendStringBuilder2(&expected, L" or ");
+
+        PhAppendStringBuilder2(&expected, AtpJsonTypeDescription(typeName));
+        PhDereferenceObject(typeName);
+    }
+
+    if (!matched)
+        PhAppendFormatStringBuilder(Errors, L"%s must be %s. ", Name->Buffer, expected.String->Buffer);
+
+    PhDeleteStringBuilder(&expected);
+
+    return matched;
+}
+
+VOID AtpCheckArgumentValue(
+    _Inout_ PPH_STRING_BUILDER Errors,
+    _In_ PPH_STRING Name,
+    _In_ PVOID Schema,
+    _In_ PVOID Value
+    )
+{
+    PVOID member;
+
+    if ((member = PhGetJsonObject(Schema, "type")) && !AtpCheckArgumentType(Errors, Name, member, Value))
+        return;
+
+    switch (PhGetJsonObjectType(Value))
+    {
+    case PH_JSON_OBJECT_TYPE_STRING:
+        {
+            if (member = PhGetJsonObject(Schema, "enum"))
+            {
+                PPH_STRING string = PhGetJsonObjectString(Value);
+
+                if (!AtpJsonArrayHasString(member, string))
+                {
+                    ULONG count = PhGetJsonArrayLength(member);
+                    ULONG i;
+
+                    PhAppendFormatStringBuilder(Errors, L"%s must be one of ", Name->Buffer);
+
+                    for (i = 0; i < count; i++)
+                    {
+                        PPH_STRING item = PhGetJsonObjectString(PhGetJsonArrayIndexObject(member, i));
+
+                        if (i != 0)
+                            PhAppendStringBuilder2(Errors, L", ");
+
+                        PhAppendStringBuilder(Errors, &item->sr);
+                        PhDereferenceObject(item);
+                    }
+
+                    PhAppendStringBuilder2(Errors, L". ");
+                }
+
+                PhDereferenceObject(string);
+            }
+
+            if (member = PhGetJsonObject(Schema, "maxLength"))
+            {
+                PPH_STRING string = PhGetJsonObjectString(Value);
+                SIZE_T count = string->Length / sizeof(WCHAR);
+                SIZE_T length = count;
+                SIZE_T i;
+
+                // A schema counts characters, and a surrogate pair is one.
+                for (i = 0; i < count; i++)
+                {
+                    if (IS_LOW_SURROGATE(string->Buffer[i]))
+                        length--;
+                }
+
+                if (length > (ULONGLONG)PhGetJsonInt64Object(member))
+                    PhAppendFormatStringBuilder(Errors, L"%s must be %lld characters or fewer. ", Name->Buffer, PhGetJsonInt64Object(member));
+
+                PhDereferenceObject(string);
+            }
+        }
+        break;
+    case PH_JSON_OBJECT_TYPE_INT:
+        {
+            LONGLONG number = PhGetJsonInt64Object(Value);
+
+            if ((member = PhGetJsonObject(Schema, "minimum")) && number < PhGetJsonInt64Object(member))
+                PhAppendFormatStringBuilder(Errors, L"%s must be at least %lld. ", Name->Buffer, PhGetJsonInt64Object(member));
+            else if ((member = PhGetJsonObject(Schema, "maximum")) && number > PhGetJsonInt64Object(member))
+                PhAppendFormatStringBuilder(Errors, L"%s must be at most %lld. ", Name->Buffer, PhGetJsonInt64Object(member));
+        }
+        break;
+    case PH_JSON_OBJECT_TYPE_ARRAY:
+        {
+            ULONG count = PhGetJsonArrayLength(Value);
+
+            if ((member = PhGetJsonObject(Schema, "minItems")) && count < PhGetJsonInt64Object(member))
+            {
+                PhAppendFormatStringBuilder(Errors, L"%s must have %lld or more items. ", Name->Buffer, PhGetJsonInt64Object(member));
+            }
+            else if ((member = PhGetJsonObject(Schema, "maxItems")) && count > PhGetJsonInt64Object(member))
+            {
+                PhAppendFormatStringBuilder(Errors, L"%s must have %lld or fewer items. ", Name->Buffer, PhGetJsonInt64Object(member));
+            }
+            else if (member = PhGetJsonObject(Schema, "items"))
+            {
+                PPH_STRING itemName = PhFormatString(L"every item of %s", Name->Buffer);
+                SIZE_T length = Errors->String->Length;
+                ULONG i;
+
+                // One message covers the array however many of its items are wrong.
+                for (i = 0; i < count && Errors->String->Length == length; i++)
+                    AtpCheckArgumentValue(Errors, itemName, member, PhGetJsonArrayIndexObject(Value, i));
+
+                PhDereferenceObject(itemName);
+            }
+        }
+        break;
+    }
+}
+
+BOOLEAN AtValidateToolArguments(
     _In_ PCAT_TOOL Tool,
-    _In_ PAT_TOOL_CALL Call,
+    _In_opt_ PVOID Arguments,
     _Inout_ PAT_TOOL_RESULT Result
     )
 {
-    static CONST PSTR numeric[] = { "limit", "offset" };
-    PPH_STRING sortBy;
-    PVOID member;
+    PVOID definition;
+    PVOID schema;
+    PVOID properties;
+    PVOID required;
+    PPH_LIST list;
+    PH_STRING_BUILDER errors;
+    PH_STRING_BUILDER accepted;
+    BOOLEAN unknown = FALSE;
+    BOOLEAN valid;
     ULONG i;
 
-    if (!Call->Arguments)
+    if (!NT_SUCCESS(PhCreateJsonParser(&definition, Tool->Definition)))
+    {
+        NT_ASSERT(FALSE); // AtVerifySchema parses every definition at startup
         return TRUE;
-
-    for (i = 0; i < RTL_NUMBER_OF(numeric); i++)
-    {
-        if (!(member = PhGetJsonObject(Call->Arguments, numeric[i])))
-            continue;
-
-        if (PhGetJsonObjectType(member) != PH_JSON_OBJECT_TYPE_INT)
-        {
-            AtSetToolError(
-                Result,
-                "invalid_arguments",
-                STATUS_INVALID_PARAMETER,
-                L"%hs must be a number, not a string or any other type.",
-                numeric[i]
-                );
-            return FALSE;
-        }
     }
 
-    if (member = PhGetJsonObject(Call->Arguments, "descending"))
+    schema = PhGetJsonObject(definition, "inputSchema");
+    properties = PhGetJsonObject(schema, "properties");
+    required = PhGetJsonObject(schema, "required");
+
+    PhInitializeStringBuilder(&errors, 0x100);
+    PhInitializeStringBuilder(&accepted, 0x100);
+
+    if (Arguments && (list = PhGetJsonObjectAsArrayList(Arguments)))
     {
-        if (PhGetJsonObjectType(member) != PH_JSON_OBJECT_TYPE_BOOLEAN)
+        for (i = 0; i < list->Count; i++)
         {
-            AtSetToolError(Result, "invalid_arguments", STATUS_INVALID_PARAMETER,
-                L"descending must be true or false.");
-            return FALSE;
+            PJSON_ARRAY_LIST_OBJECT entry = list->Items[i];
+
+            // A null is an argument that was not given; whether it had to be is settled below.
+            if (PhGetJsonObjectType(entry->Entry) != PH_JSON_OBJECT_TYPE_NULL)
+            {
+                PPH_STRING name = PhConvertUtf8ToUtf16(entry->Key);
+                PVOID property;
+
+                if (property = PhGetJsonObject(properties, entry->Key))
+                {
+                    AtpCheckArgumentValue(&errors, name, property, entry->Entry);
+                }
+                else
+                {
+                    PhAppendFormatStringBuilder(&errors, L"%hs has no argument named %s. ", Tool->Name, name->Buffer);
+                    unknown = TRUE;
+                }
+
+                PhDereferenceObject(name);
+            }
+
+            PhFree(entry);
         }
+
+        PhDereferenceObject(list);
     }
 
-    if (member = PhGetJsonObject(Call->Arguments, "sort_by"))
+    if (list = PhGetJsonObjectAsArrayList(properties))
     {
-        if (PhGetJsonObjectType(member) != PH_JSON_OBJECT_TYPE_STRING)
+        for (i = 0; i < list->Count; i++)
         {
-            AtSetToolError(Result, "invalid_arguments", STATUS_INVALID_PARAMETER,
-                L"sort_by must be a string.");
-            return FALSE;
+            PJSON_ARRAY_LIST_OBJECT entry = list->Items[i];
+            PPH_STRING name = PhConvertUtf8ToUtf16(entry->Key);
+
+            if (accepted.String->Length)
+                PhAppendStringBuilder2(&accepted, L", ");
+
+            PhAppendStringBuilder(&accepted, &name->sr);
+
+            if (required && AtpJsonArrayHasString(required, name) &&
+                (!Arguments || !PhGetJsonObject(Arguments, entry->Key)))
+            {
+                PPH_STRING description = PhGetJsonValueAsString(entry->Entry, "description");
+
+                if (description)
+                    PhAppendFormatStringBuilder(&errors, L"%s is required: %s. ", name->Buffer, description->Buffer);
+                else
+                    PhAppendFormatStringBuilder(&errors, L"%s is required. ", name->Buffer);
+
+                PhClearReference(&description);
+            }
+
+            PhDereferenceObject(name);
+            PhFree(entry);
         }
 
-        sortBy = PhGetJsonValueAsString(Call->Arguments, "sort_by");
-
-        if (!AtpToolDeclaresSortKey(Tool, sortBy))
-        {
-            AtSetToolError(
-                Result,
-                "invalid_arguments",
-                STATUS_INVALID_PARAMETER,
-                L"%hs does not sort by \"%s\"; the values it accepts are in its own sort_by schema.",
-                Tool->Name,
-                PhGetString(sortBy)
-                );
-            PhClearReference(&sortBy);
-            return FALSE;
-        }
-
-        PhClearReference(&sortBy);
+        PhDereferenceObject(list);
     }
 
-    return TRUE;
+    if (unknown)
+    {
+        if (accepted.String->Length)
+            PhAppendFormatStringBuilder(&errors, L"Its arguments are %s. ", accepted.String->Buffer);
+        else
+            PhAppendStringBuilder2(&errors, L"It takes no arguments. ");
+    }
+
+    valid = errors.String->Length == 0;
+
+    if (!valid)
+    {
+        PhRemoveEndStringBuilder(&errors, 1);
+        AtSetToolError(Result, "invalid_arguments", STATUS_INVALID_PARAMETER, L"%s", errors.String->Buffer);
+    }
+
+    PhDeleteStringBuilder(&accepted);
+    PhDeleteStringBuilder(&errors);
+    PhFreeJsonObject(definition);
+
+    return valid;
 }
 
 VOID AtInvokeTool(
@@ -1716,9 +1987,6 @@ VOID AtInvokeTool(
     )
 {
     PCAT_ACTION_INFO action = &AtActionInfo[Tool->Action];
-
-    if (!AtpValidatePagingArguments(Tool, Call, Result))
-        return;
 
     switch (Tool->Action)
     {
@@ -1828,6 +2096,8 @@ VOID AtInvokeTool(
         break;
     case AtActionFindHandles:
     case AtActionFindModules:
+    case AtActionFindFiles:
+    case AtActionFindRegistryKeys:
     case AtActionGetFileUsers:
     case AtActionListObjectDirectory:
     case AtActionGetObjectInfo:

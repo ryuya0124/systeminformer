@@ -685,7 +685,7 @@ VOID PhpAddPendingMemoryStringsNodes(
     {
         PhResizeList(Context->NodeList, Context->NodeList->Count + pendingCount);
 
-        hasFilter = Context->FilterSupport.NodeList && Context->SearchMatchHandle;
+        hasFilter = !!Context->FilterSupport.NodeList;
 
         for (ULONG i = pendingStart; i < pendingEnd; i++)
         {
@@ -842,7 +842,7 @@ BOOLEAN PhpMemoryStringsTreeFilterCallback(
     if (!context->SearchMatchHandle)
         return TRUE;
 
-    return PhSearchControlMatch(context->SearchMatchHandle, &node->StringRef);
+    return PhSearchControlMatchResult(context->SearchMatchHandle, PhSearchControlMatch(context->SearchMatchHandle, &node->StringRef));
 }
 
 _Function_class_(PH_SEARCHCONTROL_CALLBACK)
@@ -1211,7 +1211,7 @@ BOOLEAN NTAPI PhpMemoryStringsTreeNewCallback(
             {
             case 'C':
                 {
-                    if (GetKeyState(VK_CONTROL) < 0)
+                    if (PhGetKeyState(VK_CONTROL))
                     {
                         PPH_STRING text;
 
@@ -1222,7 +1222,7 @@ BOOLEAN NTAPI PhpMemoryStringsTreeNewCallback(
                 }
                 break;
             case 'A':
-                if (GetKeyState(VK_CONTROL) < 0)
+                if (PhGetKeyState(VK_CONTROL))
                     TreeNew_SelectRange(context->TreeNewHandle, 0, -1);
                 break;
             }
@@ -2016,6 +2016,7 @@ NTSTATUS NTAPI PhpShowMemoryStringDialogThreadStart(
         );
 
     ShowWindow(windowHandle, SW_SHOW);
+    PhUpdateWindow(windowHandle);
     SetForegroundWindow(windowHandle);
 
     while (result = GetMessage(&message, NULL, 0, 0))

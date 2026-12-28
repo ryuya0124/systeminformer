@@ -369,7 +369,7 @@ BOOLEAN NTAPI EspEtwPublishersEnumerateKeyCallback(
 
                     memset(&entry, 0, sizeof(ETW_PUBLISHER_ENTRY));
                     PhMoveReference(&entry.PublisherName, publisherName);
-                    memcpy_s(&entry.Guid, sizeof(entry.Guid), &guid, sizeof(GUID));
+                    RtlCopyMemory_s(&entry.Guid, sizeof(entry.Guid), &guid, sizeof(GUID));
 
                     PhAddItemArray(Context, &entry);
                 }

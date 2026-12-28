@@ -118,9 +118,9 @@ typedef enum _TOKEN_INFORMATION_CLASS
     TokenIsSandboxed,                     // q: TOKEN_SANDBOXED_INFORMATION // since 19H1
     TokenIsAppSilo,                       // q: TOKEN_APP_SILO_INFORMATION // since WIN11 22H2 // previously TokenOriginatingProcessTrustLevel // q: TOKEN_PROCESS_TRUST_LEVEL
     TokenLoggingInformation,              // q: TOKEN_LOGGING_INFORMATION // since 24H2
-    TokenLearningMode,                    // q: TOKEN_LEARNING_MODE // since 25H2
+    TokenLearningMode,                    // q: TOKEN_LEARNING_MODE // 50; since 25H2
     TokenIsSystemManagedAdmin,            // q: TOKEN_SYSTEM_MANAGED_ADMIN_INFORMATION
-    TokenIsInstaller,                     // s: TOKEN_INSTALLER_INFORMATION (exactly 4 bytes; feature-gated); query not dispatched 
+    TokenIsInstaller,                     // s: TOKEN_INSTALLER_INFORMATION (exactly 4 bytes; feature-gated); query not dispatched
     TokenHasTamperProtection,             // q: TOKEN_TAMPER_PROTECTION_INFORMATION
     TokenAppIdentitySid,                  // q: TOKEN_APPCONTAINER_INFORMATION
     TokenAppInstanceSid,                  // q: TOKEN_APPCONTAINER_INFORMATION
@@ -924,7 +924,7 @@ NtQueryInformationToken(
  * \param TokenInformationLength Class-specific input length in bytes. On x64, owner, primary-group and default-DACL inputs require at least 8 bytes; linked-token input requires exactly 8 bytes and session-ID input exactly 4 bytes.
  * \return NTSTATUS Successful or errant status.
  * \sa https://learn.microsoft.com/en-us/windows-hardware/drivers/ddi/ntifs/nf-ntifs-ntsetinformationtoken
- * \remarks The information class selects independently validated input data and access. Most accepted selectors start
+ * \remarks The information class selects independently validated input data and access. Most accepted Infoclass start
  * with TOKEN_ADJUST_DEFAULT (0x80); TokenSessionId also requests TOKEN_ADJUST_SESSIONID (0x100), and
  * additional privilege/policy checks still apply. TokenDefaultDacl expects a TOKEN_DEFAULT_DACL containing a
  * pointer, not raw ACL bytes. Changing it affects the token default DACL, not the security descriptor

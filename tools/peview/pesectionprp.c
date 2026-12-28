@@ -697,7 +697,7 @@ INT_PTR CALLBACK PvPeSectionsDlgProc(
         break;
     case WM_KEYDOWN:
         {
-            if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+            if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
             {
                 SetFocus(context->SearchHandle);
                 return TRUE;
@@ -1330,25 +1330,13 @@ VOID PvInitializeSectionTree(
     PhInitializeTreeNewFilterSupport(&Context->FilterSupport, TreeNewHandle, Context->NodeList);
 }
 
-BOOLEAN PvSectionTreeFilterCallback(
+static BOOLEAN PvSectionTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPV_SECTION_CONTEXT context = Context;
     PPV_SECTION_NODE node = (PPV_SECTION_NODE)Node;
-
-    if (context->HideWriteSection && node->Characteristics & IMAGE_SCN_MEM_WRITE)
-        return FALSE;
-    if (context->HideExecuteSection && node->Characteristics & IMAGE_SCN_MEM_EXECUTE)
-        return FALSE;
-    if (context->HideCodeSection && node->Characteristics & IMAGE_SCN_CNT_CODE)
-        return FALSE;
-    if (context->HideReadSection && node->Characteristics & IMAGE_SCN_MEM_READ)
-        return FALSE;
-
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(node->UniqueIdString))
     {
@@ -1435,4 +1423,27 @@ BOOLEAN PvSectionTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+BOOLEAN PvSectionTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPV_SECTION_CONTEXT context = Context;
+    PPV_SECTION_NODE node = (PPV_SECTION_NODE)Node;
+
+    if (context->HideWriteSection && node->Characteristics & IMAGE_SCN_MEM_WRITE)
+        return FALSE;
+    if (context->HideExecuteSection && node->Characteristics & IMAGE_SCN_MEM_EXECUTE)
+        return FALSE;
+    if (context->HideCodeSection && node->Characteristics & IMAGE_SCN_CNT_CODE)
+        return FALSE;
+    if (context->HideReadSection && node->Characteristics & IMAGE_SCN_MEM_READ)
+        return FALSE;
+
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvSectionTreeFilterMatch(Node, context));
 }

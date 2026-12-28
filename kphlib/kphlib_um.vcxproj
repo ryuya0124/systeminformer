@@ -183,7 +183,7 @@
       <AdditionalIncludeDirectories>$(SolutionDir)phnt\include;include;bin\$(Configuration)$(PlatformArchitecture);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN32;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
-      <AdditionalOptions>/utf-8 /d1nodatetime /guard:xfg %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/utf-8 /d1nodatetime %(AdditionalOptions)</AdditionalOptions>
       <DebugInformationFormat>OldStyle</DebugInformationFormat>
     </ClCompile>
     <Lib>
@@ -201,7 +201,7 @@
       <AdditionalIncludeDirectories>$(SolutionDir)phnt\include;include;bin\$(Configuration)$(PlatformArchitecture);%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>WIN64;NDEBUG;_WINDOWS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <WarningLevel>Level4</WarningLevel>
-      <AdditionalOptions>/utf-8 /d1nodatetime /guard:xfg %(AdditionalOptions)</AdditionalOptions>
+      <AdditionalOptions>/utf-8 /d1nodatetime %(AdditionalOptions)</AdditionalOptions>
       <DebugInformationFormat>OldStyle</DebugInformationFormat>
     </ClCompile>
     <Lib>
@@ -245,8 +245,8 @@
   -->
   <ItemGroup>
     <CustomBuild Include="sistatus.mc">
-      <Command>if not exist "$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)" mkdir "$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)"
-mc.exe -c -u -U -n -b -h "$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)" -r "$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)" "%(FullPath)"</Command>
+      <!-- MSBuild の tlog 比較が複数行コマンドで毎回変更扱いになるのを防ぐため1行で記述する -->
+      <Command>(if not exist "$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)" mkdir "$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)") &amp;&amp; mc.exe -c -u -U -n -b -h "$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)" -r "$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)" "%(FullPath)"</Command>
       <Outputs>$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)\sistatus.h;$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)\sistatus.rc;$(ProjectDir)bin\$(Configuration)$(PlatformArchitecture)\sistatus_MSG00001.bin</Outputs>
       <Message>Compiling messages %(Filename)%(Extension)</Message>
     </CustomBuild>
@@ -269,7 +269,6 @@ mc.exe -c -u -U -n -b -h "$(ProjectDir)bin\$(Configuration)$(PlatformArchitectur
     <ClCompile Include="kphdyndata.c" />
     <ClCompile Include="kphmsg.c" />
     <ClCompile Include="kphmsgdyn.c" />
-    <ClCompile Include="kphdyn.c" />
     <ClCompile Include="kphringbuff.c" />
   </ItemGroup>
   <ItemGroup>

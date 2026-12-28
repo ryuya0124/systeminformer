@@ -240,7 +240,7 @@ VOID PhPropSheetNewInitializeMinimumSize(
         if (oldFont)
             SelectFont(hdc, oldFont);
 
-        ReleaseDC(Context->WindowHandle, hdc);
+        PhReleaseDC(Context->WindowHandle, hdc);
     }
 
     Context->MinimumSize96.cx = cx;
@@ -484,7 +484,7 @@ VOID PhPropSheetNewGetChromeRects(
     buttonHeight = PhPropSheetNewScale(Context, PH_PROPSHEETNEW_BTN_HEIGHT);
     buttonWidth = PhPropSheetNewScale(Context, PH_PROPSHEETNEW_BTN_WIDTH);
 
-    GetClientRect(Context->WindowHandle, &clientRect);
+    PhGetClientRect(Context->WindowHandle, &clientRect);
 
     if (TabArea)
     {
@@ -675,20 +675,20 @@ VOID PhPropSheetNewLayout(
         RECT rightStrip;
         RECT bottomStrip;
 
-        GetClientRect(Context->WindowHandle, &clientRect);
+        PhGetClientRect(Context->WindowHandle, &clientRect);
 
         PhSetRect(&rightStrip, tabRect.right, clientRect.top, clientRect.right, clientRect.bottom);
         PhSetRect(&bottomStrip, clientRect.left, tabRect.bottom, clientRect.right, clientRect.bottom);
 
         if (rightStrip.right > rightStrip.left)
-            InvalidateRect(Context->WindowHandle, &rightStrip, TRUE);
+            PhInvalidateRect(Context->WindowHandle, &rightStrip, TRUE);
         if (bottomStrip.bottom > bottomStrip.top)
-            InvalidateRect(Context->WindowHandle, &bottomStrip, TRUE);
+            PhInvalidateRect(Context->WindowHandle, &bottomStrip, TRUE);
     }
 #else
     if (tabResized)
     {
-        InvalidateRect(
+        PhInvalidateRect(
             Context->TabControl,
             NULL,
             FALSE
@@ -996,7 +996,7 @@ static BOOLEAN PhpPropSheetNewHandleKeyboardNavigation(
         return FALSE;
     if (Message->wParam != VK_TAB)
         return FALSE;
-    if (GetKeyState(VK_CONTROL) >= 0)
+    if (!PhGetKeyState(VK_CONTROL))
         return FALSE;
     if (Context->PageCount <= 1)
         return TRUE;
@@ -1005,7 +1005,7 @@ static BOOLEAN PhpPropSheetNewHandleKeyboardNavigation(
 
     if (newIndex < 0 || (ULONG)newIndex >= Context->PageCount)
         newIndex = 0;
-    else if (GetKeyState(VK_SHIFT) < 0)
+    else if (PhGetKeyState(VK_SHIFT))
         newIndex = newIndex > 0 ? newIndex - 1 : (LONG)Context->PageCount - 1;
     else
         newIndex = (ULONG)newIndex + 1 < Context->PageCount ? newIndex + 1 : 0;
@@ -1046,12 +1046,35 @@ LRESULT CALLBACK PhPropSheetNewWndProc(
         break;
     case WM_CREATE:
         {
+            RECT windowRect;
             RECT tabArea;
             RECT buttonRect;
             ULONG tabStyle;
             ULONG i;
 
             PhPropSheetNewInitializeMinimumSize(context);
+
+            // The initial size is not derived from the minimum, so the host can
+            // be created below it and the first resize would snap it larger.
+            // RestoreState recenters after this when no placement was saved.
+            if (PhGetWindowRect(WindowHandle, &windowRect))
+            {
+                LONG width = windowRect.right - windowRect.left;
+                LONG height = windowRect.bottom - windowRect.top;
+
+                if (width < context->MinimumSize.cx || height < context->MinimumSize.cy)
+                {
+                    SetWindowPos(
+                        WindowHandle,
+                        NULL,
+                        0,
+                        0,
+                        max(width, context->MinimumSize.cx),
+                        max(height, context->MinimumSize.cy),
+                        SWP_NOMOVE | SWP_NOZORDER | SWP_NOACTIVATE
+                        );
+                }
+            }
 
             // Create the chrome at its real geometry rather than 0x0. A control
             // sized 0x0 has an empty client rect, and helpers such as
@@ -1219,13 +1242,12 @@ LRESULT CALLBACK PhPropSheetNewWndProc(
             HDC hdc = (HDC)wParam;
             RECT clipRect;
 
-            if (GetClipBox(hdc, &clipRect) <= NULLREGION)
-                return TRUE;
-
-            FillRect(hdc, &clipRect, PhGetThemeWindowBackgroundBrush());
-
-            return TRUE;
+            if (GetClipBox(hdc, &clipRect) > NULLREGION)
+            {
+                FillRect(hdc, &clipRect, PhGetThemeWindowBackgroundBrush());
+            }
         }
+        return TRUE;
     case WM_CTLCOLORBTN:
     case WM_CTLCOLORDLG:
     case WM_CTLCOLORSTATIC:
@@ -1266,7 +1288,7 @@ LRESULT CALLBACK PhPropSheetNewWndProc(
     case WM_THEMECHANGED:
         {
             PhUpdateWindowClassBackground(WindowHandle);
-            InvalidateRect(WindowHandle, NULL, TRUE);
+            PhInvalidateRect(WindowHandle, NULL, FALSE);
         }
         break;
     case WM_DPICHANGED:
@@ -1453,7 +1475,7 @@ HWND PhPropSheetNewBuilderShow(
     {
         context->Builder = PhReferenceObject(Builder);
         ShowWindow(windowHandle, SW_SHOW);
-        UpdateWindow(windowHandle);
+        PhUpdateWindow(windowHandle);
     }
 
     return windowHandle;
@@ -1809,7 +1831,7 @@ HWND PhPropSheetNewShow(
     if (windowHandle = PhPropSheetNewCreate(Sheet, FALSE, NULL))
     {
         ShowWindow(windowHandle, SW_SHOW);
-        UpdateWindow(windowHandle);
+        PhUpdateWindow(windowHandle);
     }
 
     return windowHandle;
@@ -1837,7 +1859,7 @@ INT_PTR PhPropSheetNewShowModal(
     }
 
     ShowWindow(hwnd, SW_SHOW);
-    UpdateWindow(hwnd);
+    PhUpdateWindow(hwnd);
 
     while (GetMessage(&msg, NULL, 0, 0))
     {

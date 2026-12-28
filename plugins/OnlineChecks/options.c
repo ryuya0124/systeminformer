@@ -12,7 +12,6 @@
 #include "onlnchk.h"
 
 BOOLEAN OnlineChecksPreEnableUi = FALSE;
-
 static BOOLEAN OnlineChecksRestartRequired = FALSE;
 static BOOLEAN OptionsHybridKeyConfigured = FALSE;
 static BOOLEAN OptionsVirusTotalKeyConfigured = FALSE;
@@ -34,7 +33,7 @@ static VOID OptionsRefreshKeyStatus(
 
     PhSetDialogItemText(WindowHandle, LabelId,
         *Configured ? PhTranslate(L"Set - using your key") : PhTranslate(L"Unset - optional"));
-    InvalidateRect(GetDlgItem(WindowHandle, LabelId), NULL, TRUE);
+    PhInvalidateRect(GetDlgItem(WindowHandle, LabelId), NULL, TRUE);
 }
 
 VOID ShowHybridAnalysisConfigDialog(

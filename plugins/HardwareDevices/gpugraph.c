@@ -94,7 +94,6 @@ VOID GraphicsDeviceSysInfoInitializing(
 
     context = PhCreateObjectZero(sizeof(DV_GPU_SYSINFO_CONTEXT), GraphicsSysinfoEntryType);
     PhInitializeEvent(&context->NodeWindowInitializedEvent);
-    PhInitializeRundownProtection(&context->NodeWindowRundown);
     context->DeviceEntry = PhReferenceObject(DeviceEntry);
 
     memset(&section, 0, sizeof(PH_SYSINFO_SECTION));

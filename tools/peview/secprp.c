@@ -129,18 +129,13 @@ VOID PvpPeEnumerateNestedSignatures(
     _In_ PCMSG_SIGNER_INFO SignerInfo
     );
 
-BOOLEAN PvCertificateTreeFilterCallback(
+static BOOLEAN PvCertificateTreeFilterMatch(
     _In_ PPH_TREENEW_NODE Node,
-    _In_opt_ PVOID Context
+    _In_ PVOID Context
     )
 {
     PPV_CERTIFICATE_NODE certificateNode = (PPV_CERTIFICATE_NODE)Node;
     PPV_PE_CERTIFICATE_CONTEXT context = Context;
-
-    if (!context)
-        return TRUE;
-    if (!context->SearchMatchHandle)
-        return TRUE;
 
     if (!PhIsNullOrEmptyString(certificateNode->Name))
     {
@@ -173,6 +168,21 @@ BOOLEAN PvCertificateTreeFilterCallback(
     }
 
     return FALSE;
+}
+
+BOOLEAN PvCertificateTreeFilterCallback(
+    _In_ PPH_TREENEW_NODE Node,
+    _In_opt_ PVOID Context
+    )
+{
+    PPV_PE_CERTIFICATE_CONTEXT context = Context;
+
+    if (!context)
+        return TRUE;
+    if (!context->SearchMatchHandle)
+        return TRUE;
+
+    return PvSearchControlMatchResult(context->SearchMatchHandle, PvCertificateTreeFilterMatch(Node, context));
 }
 
 VOID PvInitializeCertificateTree(
@@ -1519,7 +1529,6 @@ VOID PvpPeEnumerateFileCertificates(
             PhaFormatSize(Context->TotalSize, ULONG_MAX)->Buffer
             )->Buffer);
         ShowWindow(Context->LabelHandle, SW_SHOW);
-        UpdateWindow(Context->LabelHandle);
     }
 }
 
@@ -1788,12 +1797,12 @@ INT_PTR CALLBACK PvpPeSecurityDlgProc(
              SetBkMode((HDC)wParam, TRANSPARENT);
              SetTextColor((HDC)wParam, RGB(0, 0, 0));
              SetDCBrushColor((HDC)wParam, RGB(255, 255, 255));
-             return (INT_PTR)PhStockDcBrush;
+             return (INT_PTR)PhGetStockBrush(DC_BRUSH);
          }
          break;
      case WM_KEYDOWN:
          {
-             if (LOWORD(wParam) == 'K' && GetKeyState(VK_CONTROL) < 0)
+             if (LOWORD(wParam) == 'K' && PhGetKeyState(VK_CONTROL))
              {
                  SetFocus(context->SearchHandle);
                  return TRUE;

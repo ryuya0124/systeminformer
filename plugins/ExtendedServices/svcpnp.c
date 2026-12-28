@@ -643,7 +643,7 @@ BOOLEAN EspEnumerateDriverPnpDevices(
             displayName.Buffer = device.pProperties[1].Buffer;
             deviceObjectName.Length = device.pProperties[2].BufferSize;
             deviceObjectName.Buffer = device.pProperties[2].Buffer;
-            memcpy_s(&classGuid, sizeof(GUID), device.pProperties[3].Buffer, device.pProperties[3].BufferSize);
+            RtlCopyMemory_s(&classGuid, sizeof(GUID), device.pProperties[3].Buffer, device.pProperties[3].BufferSize);
             present = *(PDEVPROP_BOOLEAN)device.pProperties[4].Buffer == DEVPROP_TRUE;
 
             // TODO: USBXHCI service: %1 USB %2 eXtensible Host Controller - %3 (Microsoft);(ASMedia,3.0,1.0)
