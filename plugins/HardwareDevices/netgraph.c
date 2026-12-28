@@ -21,6 +21,27 @@ BOOLEAN NetworkDeviceGraphMessageCallback(
     _In_ PVOID Context
     );
 
+static VOID NetworkDeviceUpdateConnection(
+    _Inout_ PDV_NETADAPTER_SYSINFO_CONTEXT Context,
+    _In_ NDIS_MEDIA_CONNECT_STATE MediaState
+    )
+{
+    DV_NETADAPTER_CONNECTION connection;
+
+    // 初回とリンク状態の変化時だけ接続情報を取得し、次の変化まで表示を保持する。
+    if (Context->ConnectionInitialized && Context->ConnectionState == MediaState)
+        return;
+
+    Context->ConnectionState = MediaState;
+    Context->ConnectionInitialized = TRUE;
+    NetworkAdapterQueryConnection(&Context->AdapterEntry->AdapterId, MediaState, &connection);
+
+    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_TYPE, PhGetStringOrDefault(connection.Type, L"N/A"));
+    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_IPV4, connection.Ipv4Address[0] ? connection.Ipv4Address : L"N/A");
+    PhSetDialogItemText(Context->PanelWindowHandle, IDC_NET_IPV6, connection.Ipv6Address[0] ? connection.Ipv6Address : L"N/A");
+    PhClearReference(&connection.Type);
+}
+
  VOID NetworkDeviceUpdatePanel(
      _Inout_ PDV_NETADAPTER_SYSINFO_CONTEXT Context
      )
@@ -31,6 +52,9 @@ BOOLEAN NetworkDeviceGraphMessageCallback(
      PH_FORMAT format[2];
      WCHAR formatBuffer[256];
  
+     if (!Context->PanelWindowHandle)
+         return;
+
      if (NetAdapterEnableNdis)
      {
          if (NT_SUCCESS(PhCreateFile(
@@ -88,6 +112,7 @@ BOOLEAN NetworkDeviceGraphMessageCallback(
          }
      }
  
+     NetworkDeviceUpdateConnection(Context, mediaState);
      PhInitFormatSize(&format[0], Context->AdapterEntry->NetworkSendDelta.Value);
  
      if (PhFormatToBuffer(format, 1, formatBuffer, sizeof(formatBuffer), NULL))
@@ -184,6 +209,7 @@ INT_PTR CALLBACK NetworkDevicePanelDialogProc(
             context->NetAdapterPanelStateLabel = GetDlgItem(WindowHandle, IDC_LINK_STATE);
             context->NetAdapterPanelSpeedLabel = GetDlgItem(WindowHandle, IDC_LINK_SPEED);
             context->NetAdapterPanelBytesLabel = GetDlgItem(WindowHandle, IDC_STAT_BYTESDELTA);
+            context->ConnectionInitialized = FALSE;
         }
         break;
     case WM_NCDESTROY:
@@ -665,9 +691,6 @@ INT_PTR CALLBACK NetworkDeviceDialogProc(
     {
     case WM_INITDIALOG:
         {
-            PPH_LAYOUT_ITEM graphItem;
-            PPH_LAYOUT_ITEM panelItem;
-
             context->WindowHandle = WindowHandle;
             context->AdapterTextLabel = GetDlgItem(WindowHandle, IDC_TITLE);
             context->AdapterNameLabel = GetDlgItem(WindowHandle, IDC_DEVICENAME);
@@ -675,20 +698,20 @@ INT_PTR CALLBACK NetworkDeviceDialogProc(
             PhInitializeLayoutManager(&context->LayoutManager, WindowHandle);
             PhAddLayoutItem(&context->LayoutManager, context->AdapterTextLabel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
             PhAddLayoutItem(&context->LayoutManager, context->AdapterNameLabel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
-            graphItem = PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_GRAPH_LAYOUT), NULL, PH_ANCHOR_ALL);
-            panelItem = PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_PANEL_LAYOUT), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM);
-            context->GraphMargin = graphItem->Margin;
-            context->GraphMarginScaled = context->GraphMargin;
-            PhGetMarginDpiValue(&context->GraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
             SetWindowFont(context->AdapterTextLabel, context->SysinfoSection->Parameters->LargeFont, FALSE);
             SetWindowFont(context->AdapterNameLabel, context->SysinfoSection->Parameters->MediumFont, FALSE);
             PhSetWindowText(context->AdapterNameLabel, PhGetStringOrDefault(context->AdapterEntry->AdapterName, L"Unknown"));
 
-            context->PanelWindowHandle = PhCreateDialog(PluginInstance->DllBase, MAKEINTRESOURCE(IDD_NETADAPTER_PANEL), WindowHandle, NetworkDevicePanelDialogProc, context);
-            ShowWindow(context->PanelWindowHandle, SW_SHOW);
-            UpdateWindow(context->PanelWindowHandle);
-            PhAddLayoutItemExLogical(&context->LayoutManager, context->PanelWindowHandle, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM, &panelItem->Margin);
+            context->PanelWindowHandle = HardwareDeviceCreatePanel(
+                &context->LayoutManager,
+                MAKEINTRESOURCE(IDD_NETADAPTER_PANEL),
+                NetworkDevicePanelDialogProc,
+                context,
+                &context->GraphMargin
+                );
+            context->GraphMarginScaled = context->GraphMargin;
+            PhGetMarginDpiValue(&context->GraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
             NetworkDeviceInitializeDialogDpi(context);
             NetworkDeviceUpdateTitle(context);

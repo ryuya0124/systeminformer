@@ -91,6 +91,16 @@
 #define IDC_GROUP_SENT                  1118
 #define IDC_GROUP_RECEIVE               1119
 #define IDC_REFRESH                     1120
+#define IDC_DISK_CAPACITY               1121
+#define IDC_DISK_TYPE                   1122
+#define IDC_DISK_SYSTEM                 1123
+#define IDC_DISK_PAGEFILE               1124
+#define IDC_NET_TYPE                    1125
+#define IDC_NET_IPV4                    1126
+#define IDC_NET_IPV6                    1127
+#define IDC_GPU_DRIVER_VERSION          1128
+#define IDC_GPU_DRIVER_DATE             1129
+#define IDC_GPU_LOCATION                1130
 
 // Next default values for new objects
 // 
@@ -98,7 +108,7 @@
 #ifndef APSTUDIO_READONLY_SYMBOLS
 #define _APS_NEXT_RESOURCE_VALUE        124
 #define _APS_NEXT_COMMAND_VALUE         40001
-#define _APS_NEXT_CONTROL_VALUE         1049
+#define _APS_NEXT_CONTROL_VALUE         1131
 #define _APS_NEXT_SYMED_VALUE           109
 #endif
 #endif

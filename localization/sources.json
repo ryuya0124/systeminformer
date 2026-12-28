@@ -353,7 +353,7 @@
       },
       {
         "source": "plugins/HardwareDevices/ndis.c",
-        "line": 792,
+        "line": 798,
         "kind": "runtime:display-table"
       }
     ],
@@ -398,7 +398,7 @@
       },
       {
         "source": "plugins/HardwareDevices/ndis.c",
-        "line": 798,
+        "line": 804,
         "kind": "runtime:display-table"
       }
     ],
@@ -436,7 +436,7 @@
       },
       {
         "source": "plugins/HardwareDevices/ndis.c",
-        "line": 795,
+        "line": 801,
         "kind": "runtime:display-table"
       }
     ],
@@ -448,7 +448,7 @@
       },
       {
         "source": "plugins/HardwareDevices/ndis.c",
-        "line": 793,
+        "line": 799,
         "kind": "runtime:display-table"
       }
     ],
@@ -499,7 +499,7 @@
       },
       {
         "source": "plugins/HardwareDevices/ndis.c",
-        "line": 794,
+        "line": 800,
         "kind": "runtime:display-table"
       }
     ],
@@ -518,7 +518,7 @@
       },
       {
         "source": "plugins/HardwareDevices/ndis.c",
-        "line": 797,
+        "line": 803,
         "kind": "runtime:display-table"
       }
     ],
@@ -532,12 +532,12 @@
     " RPM\n": [
       {
         "source": "plugins/ExtendedTools/gpusys.c",
-        "line": 474,
+        "line": 479,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/ExtendedTools/gpusys.c",
-        "line": 922,
+        "line": 927,
         "kind": "runtime:explicit"
       },
       {
@@ -583,7 +583,7 @@
       },
       {
         "source": "plugins/HardwareDevices/ndis.c",
-        "line": 796,
+        "line": 802,
         "kind": "runtime:display-table"
       }
     ],
@@ -702,7 +702,7 @@
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 60,
+        "line": 63,
         "kind": "runtime:explicit"
       },
       {
@@ -964,12 +964,12 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1261,
+        "line": 1588,
         "kind": "runtime:PhShowError"
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 616,
+        "line": 897,
         "kind": "runtime:PhShowError"
       },
       {
@@ -1173,12 +1173,12 @@
     "%s [Alias: %s]": [
       {
         "source": "plugins/HardwareDevices/netoptions.c",
-        "line": 428,
+        "line": 508,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netoptions.c",
-        "line": 577,
+        "line": 657,
         "kind": "runtime:explicit"
       }
     ],
@@ -1309,19 +1309,19 @@
     "&About": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3845,
+        "line": 3851,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Above normal": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5014,
+        "line": 5020,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1027,
+        "line": 1031,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1345,7 +1345,7 @@
     "&Affinity": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1022,
+        "line": 1026,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1362,31 +1362,31 @@
     "&Always on top": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3728,
+        "line": 3734,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Arrived devices": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4121,
+        "line": 4127,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Below normal": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5016,
+        "line": 5022,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1029,
+        "line": 1033,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1042,
+        "line": 1046,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1413,7 +1413,7 @@
     "&Below normal (2s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3749,
+        "line": 3755,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -1435,7 +1435,7 @@
     "&Close": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1071,
+        "line": 1075,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -1456,7 +1456,7 @@
     "&Computer": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3646,
+        "line": 3652,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -1777,7 +1777,7 @@
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1080,
+        "line": 1084,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1859,21 +1859,21 @@
     "&Create live dump...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3772,
+        "line": 3778,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Create service...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3771,
+        "line": 3777,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Critical": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1050,
+        "line": 1054,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1885,12 +1885,12 @@
     "&Custom...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 995,
+        "line": 999,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1016,
+        "line": 1020,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1943,14 +1943,14 @@
     "&Deleted services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4117,
+        "line": 4123,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Detach from debugger": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1051,
+        "line": 1055,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -1974,7 +1974,7 @@
     "&Disable all": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4110,
+        "line": 4116,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2005,7 +2005,7 @@
     "&Edit columns…": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 5969,
+        "line": 6481,
         "kind": "runtime:explicit"
       }
     ],
@@ -2045,14 +2045,14 @@
     "&Enable all": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4109,
+        "line": 4115,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Environment variables": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3777,
+        "line": 3783,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2066,14 +2066,14 @@
     "&Fast (0.5s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3747,
+        "line": 3753,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Find handles or DLLs...\bCtrl+F": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3702,
+        "line": 3708,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2101,12 +2101,12 @@
     "&Full...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 993,
+        "line": 997,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1014,
+        "line": 1018,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2230,14 +2230,14 @@
     "&Help": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3903,
+        "line": 3909,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Hibernate": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3651,
+        "line": 3657,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2275,22 +2275,22 @@
     "&High": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5013,
+        "line": 5019,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5023,
+        "line": 5029,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1026,
+        "line": 1030,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1034,
+        "line": 1038,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2319,12 +2319,12 @@
     "&I/O priority": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5021,
+        "line": 5027,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1033,
+        "line": 1037,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2341,12 +2341,12 @@
     "&Idle": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5017,
+        "line": 5023,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1030,
+        "line": 1034,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2424,7 +2424,7 @@
     "&Limited...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1012,
+        "line": 1016,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2443,7 +2443,7 @@
     "&Lock": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3647,
+        "line": 3653,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2460,7 +2460,7 @@
     "&Log\bCtrl+L": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3842,
+        "line": 3848,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2474,17 +2474,17 @@
     "&Low": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5025,
+        "line": 5031,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1036,
+        "line": 1040,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1044,
+        "line": 1048,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2518,7 +2518,7 @@
     "&Medium": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1043,
+        "line": 1047,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2535,12 +2535,12 @@
     "&Minimal...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 991,
+        "line": 995,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1011,
+        "line": 1015,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2557,7 +2557,7 @@
     "&Miscellaneous": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1048,
+        "line": 1052,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2569,7 +2569,7 @@
     "&Modified services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4118,
+        "line": 4124,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2598,27 +2598,27 @@
     "&Normal": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5015,
+        "line": 5021,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5024,
+        "line": 5030,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1028,
+        "line": 1032,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1035,
+        "line": 1039,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1041,
+        "line": 1045,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2655,19 +2655,19 @@
     "&Normal (1s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3748,
+        "line": 3754,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Normal...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 992,
+        "line": 996,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1013,
+        "line": 1017,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2699,7 +2699,7 @@
     "&Opacity": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3730,
+        "line": 3736,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2716,7 +2716,7 @@
     "&Opaque": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3740,
+        "line": 3746,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2762,14 +2762,14 @@
     "&Options...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3703,
+        "line": 3709,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Pagefiles": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3776,
+        "line": 3782,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2814,7 +2814,7 @@
     "&Permissions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3789,
+        "line": 3795,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2828,7 +2828,7 @@
     "&Priority": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1024,
+        "line": 1028,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2845,21 +2845,21 @@
     "&Priority class": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5010,
+        "line": 5016,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Process monitor": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3780,
+        "line": 3786,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4357,
+        "line": 4363,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -2909,12 +2909,12 @@
     "&Real time": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5012,
+        "line": 5018,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1025,
+        "line": 1029,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2926,7 +2926,7 @@
     "&Refresh\bF5": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3744,
+        "line": 3750,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -2969,7 +2969,7 @@
     "&Removed devices": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4122,
+        "line": 4128,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3005,14 +3005,14 @@
     "&Restore": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1067,
+        "line": 1071,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Run as...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1060,
+        "line": 1064,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3024,7 +3024,7 @@
     "&Run...\bCtrl+R": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3696,
+        "line": 3702,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3038,7 +3038,7 @@
     "&Save...\bCtrl+S": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3701,
+        "line": 3707,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3053,7 +3053,7 @@
     "&Search thread stacks": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3774,
+        "line": 3780,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3101,14 +3101,14 @@
     "&Show/Hide System Informer": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4353,
+        "line": 4359,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Sleep": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3650,
+        "line": 3656,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3125,7 +3125,7 @@
     "&Slow (5s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3750,
+        "line": 3756,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3165,12 +3165,12 @@
     "&Suspend": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5040,
+        "line": 5046,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 977,
+        "line": 981,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3199,7 +3199,7 @@
     "&System": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3879,
+        "line": 3885,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3228,7 +3228,7 @@
     "&Tools": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3891,
+        "line": 3897,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3242,7 +3242,7 @@
     "&Tray icons": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3724,
+        "line": 3730,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3285,24 +3285,24 @@
     "&Users": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3897,
+        "line": 3903,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Very low": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5026,
+        "line": 5032,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1037,
+        "line": 1041,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1045,
+        "line": 1049,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -3329,14 +3329,14 @@
     "&Very slow (10s)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3751,
+        "line": 3757,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&View": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3885,
+        "line": 3891,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3350,14 +3350,14 @@
     "&Window": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1065,
+        "line": 1069,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "&Zombie processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3775,
+        "line": 3781,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -3545,7 +3545,7 @@
     ") was created by ": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1276,
+        "line": 1280,
         "kind": "runtime:explicit"
       }
     ],
@@ -3580,7 +3580,7 @@
     ") was terminated with status 0x": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1376,
+        "line": 1380,
         "kind": "runtime:explicit"
       }
     ],
@@ -4108,7 +4108,7 @@
     "<section placeholder>": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3726,
+        "line": 3732,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -4178,7 +4178,7 @@
     "ACPI Tables": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 704,
+        "line": 708,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_ACPI"
       }
@@ -4217,7 +4217,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 242,
+        "line": 280,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -4386,7 +4386,7 @@
     "Active time": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 125,
+        "line": 126,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -4394,7 +4394,7 @@
     "Activity moderation": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1049,
+        "line": 1053,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -4406,7 +4406,7 @@
     "Adapter": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 76,
+        "line": 66,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       }
@@ -4426,7 +4426,7 @@
     "Adapter Details": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 85,
+        "line": 92,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_DETAILS"
       }
@@ -4574,7 +4574,7 @@
     "Administrator privileges are required.": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 616,
+        "line": 897,
         "kind": "runtime:explicit"
       }
     ],
@@ -4675,14 +4675,14 @@
     "All SSDs / Disks": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 984,
+        "line": 1311,
         "kind": "runtime:explicit"
       }
     ],
     "All time": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 994,
+        "line": 1321,
         "kind": "runtime:explicit"
       }
     ],
@@ -4746,14 +4746,14 @@
     "Allowed, not restricted": [
       {
         "source": "plugins/ExtendedTools/treeext.c",
-        "line": 1687,
+        "line": 1697,
         "kind": "runtime:display-table"
       }
     ],
     "Allowed, restricted": [
       {
         "source": "plugins/ExtendedTools/treeext.c",
-        "line": 1688,
+        "line": 1698,
         "kind": "runtime:display-table"
       }
     ],
@@ -4811,7 +4811,7 @@
     "App ID": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 282,
+        "line": 320,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -4846,7 +4846,7 @@
     "Application": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1439,
+        "line": 1766,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -4864,6 +4864,13 @@
         "resource": "IDD_OPTIONS"
       }
     ],
+    "Apps": [
+      {
+        "source": "SystemInformer/proctree.c",
+        "line": 1095,
+        "kind": "runtime:PH_UI_TEXT"
+      }
+    ],
     "Architecture": [
       {
         "source": "SystemInformer/modlist.c",
@@ -4872,7 +4879,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 301,
+        "line": 339,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -5121,7 +5128,7 @@
     "Average display latency": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 363,
+        "line": 367,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCFRAMES"
       }
@@ -5151,6 +5158,13 @@
         "source": "SystemInformer/thrdprv.c",
         "line": 627,
         "kind": "runtime:display-table"
+      }
+    ],
+    "Background processes": [
+      {
+        "source": "SystemInformer/proctree.c",
+        "line": 1095,
+        "kind": "runtime:PH_UI_TEXT"
       }
     ],
     "Bad": [
@@ -5206,7 +5220,7 @@
     "Base priority": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 224,
+        "line": 262,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -5306,7 +5320,7 @@
     "Bits": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 244,
+        "line": 282,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -5327,7 +5341,7 @@
     "Boot Configuration Log": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 488,
+        "line": 492,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WBCL"
       }
@@ -5342,7 +5356,7 @@
     "Bring to &front": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1066,
+        "line": 1070,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -5433,7 +5447,7 @@
     "By address:": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 648,
+        "line": 652,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJHANDLES"
       }
@@ -5441,7 +5455,7 @@
     "By name:": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 650,
+        "line": 654,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJHANDLES"
       }
@@ -5470,13 +5484,13 @@
     "Bytes delta": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 75,
+        "line": 69,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 127,
+        "line": 128,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -5505,7 +5519,7 @@
     "Bytes read": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 119,
+        "line": 133,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -5513,7 +5527,7 @@
     "Bytes received": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 67,
+        "line": 75,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       }
@@ -5521,7 +5535,7 @@
     "Bytes sent": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 66,
+        "line": 74,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       }
@@ -5529,13 +5543,13 @@
     "Bytes total": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 70,
+        "line": 76,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 123,
+        "line": 135,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -5543,7 +5557,7 @@
     "Bytes written": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 120,
+        "line": 134,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -5604,7 +5618,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 295,
+        "line": 333,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -5616,7 +5630,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 284,
+        "line": 322,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -5698,28 +5712,28 @@
     "COM Access Permissions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3794,
+        "line": 3800,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "COM Access Restrictions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3795,
+        "line": 3801,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "COM Launch Permissions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3796,
+        "line": 3802,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "COM Launch Restrictions": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3797,
+        "line": 3803,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -5775,7 +5789,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 201,
+        "line": 239,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -5794,14 +5808,14 @@
     "CPU (average)": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 306,
+        "line": 344,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "CPU (kernel)": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 307,
+        "line": 345,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -5813,7 +5827,7 @@
     "CPU (relative)": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 294,
+        "line": 332,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -5825,7 +5839,7 @@
     "CPU (user)": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 308,
+        "line": 346,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -6349,7 +6363,7 @@
     "CPU components": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 197,
+        "line": 213,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       }
@@ -6357,7 +6371,7 @@
     "CPU cores": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 190,
+        "line": 206,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       }
@@ -6365,7 +6379,7 @@
     "CPU history": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 250,
+        "line": 288,
         "kind": "runtime:PhAddTreeNewColumnEx2"
       }
     ],
@@ -6387,7 +6401,7 @@
     "CPU package": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 189,
+        "line": 205,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       }
@@ -6434,7 +6448,7 @@
     "Cache Latency": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 721,
+        "line": 725,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_CACHE_LATENCY"
       }
@@ -6749,6 +6763,14 @@
         "source": "SystemInformer/tokprp.c",
         "line": 3882,
         "kind": "runtime:explicit"
+      }
+    ],
+    "Capacity": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 146,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
       }
     ],
     "Capture Hypervisor pages": [
@@ -7432,91 +7454,91 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 373,
+        "line": 377,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WCT_DIALOG"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 383,
+        "line": 387,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_REPARSEDIALOG"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 394,
+        "line": 398,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PIPEDIALOG"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 406,
+        "line": 410,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 421,
+        "line": 425,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE_EDITVAR"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 435,
+        "line": 439,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_TPM_EDIT"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 459,
+        "line": 463,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POOL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 469,
+        "line": 473,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_BIGPOOL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 480,
+        "line": 484,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_TPM"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 491,
+        "line": 495,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WBCL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 521,
+        "line": 525,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE_CERT"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 548,
+        "line": 552,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_ATTESTATION"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 577,
+        "line": 581,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WER"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 662,
+        "line": 666,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POWER_POLICIES"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 673,
+        "line": 677,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POWER_GRID"
       },
@@ -7601,7 +7623,7 @@
     "Code page": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 298,
+        "line": 336,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -7686,7 +7708,7 @@
     "Column Set Name": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4024,
+        "line": 4030,
         "kind": "runtime:PhaChoiceDialog"
       }
     ],
@@ -7700,14 +7722,14 @@
     "Command": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 741,
+        "line": 1068,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Command line": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 212,
+        "line": 250,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -7774,7 +7796,7 @@
     "Commit": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 154,
+        "line": 192,
         "kind": "runtime:memory-column"
       },
       {
@@ -7826,7 +7848,7 @@
     "Commit is Private Bytes: privately committed memory. It can include memory that is not currently resident in RAM, so it differs from RAM usage. Group rows show the total for the grouped processes.": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 174,
+        "line": 212,
         "kind": "runtime:memory-column"
       }
     ],
@@ -7862,7 +7884,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 209,
+        "line": 247,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -7876,7 +7898,7 @@
     "Compatibility": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 712,
+        "line": 716,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PCASRV"
       }
@@ -7950,7 +7972,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 699,
+        "line": 794,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -8008,7 +8030,7 @@
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 114,
+        "line": 139,
         "kind": "runtime:explicit"
       }
     ],
@@ -8032,6 +8054,14 @@
         "source": "plugins/NetworkTools/whois.c",
         "line": 871,
         "kind": "runtime:explicit"
+      }
+    ],
+    "Connection": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 81,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_NETADAPTER_PANEL"
       }
     ],
     "Connection type:": [
@@ -8114,7 +8144,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 255,
+        "line": 293,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -8132,7 +8162,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 256,
+        "line": 294,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -8279,7 +8309,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1322,
+        "line": 1649,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -8431,7 +8461,7 @@
     "Core:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 179,
+        "line": 195,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_DIALOG"
       }
@@ -8520,7 +8550,7 @@
     "Create dump fi&le": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1010,
+        "line": 1014,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -8532,7 +8562,7 @@
     "Create live kernel dump fi&le": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 990,
+        "line": 994,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -8666,7 +8696,7 @@
     "Critical": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 292,
+        "line": 330,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -8729,25 +8759,25 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 242,
+        "line": 246,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 247,
+        "line": 251,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 242,
+        "line": 258,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 247,
+        "line": 263,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       }
@@ -8769,21 +8799,21 @@
     "Current Power Scheme": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3790,
+        "line": 3796,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Current Window Desktop": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3798,
+        "line": 3804,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Current Window Station": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3799,
+        "line": 3805,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -8813,7 +8843,7 @@
     "Current directory": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 317,
+        "line": 355,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -8920,7 +8950,7 @@
     "Cycles": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 248,
+        "line": 286,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -8932,7 +8962,7 @@
     "Cycles delta": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 249,
+        "line": 287,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -8972,7 +9002,7 @@
     "DEP": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 253,
+        "line": 291,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -8986,13 +9016,13 @@
     "DISK": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 106,
+        "line": 113,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_DIALOG"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 107,
+        "line": 114,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_DIALOG"
       }
@@ -9053,20 +9083,20 @@
     "DPI awareness": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 283,
+        "line": 321,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
     "DRAM": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 736,
+        "line": 740,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_CACHE_LATENCY"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 193,
+        "line": 209,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       }
@@ -9074,7 +9104,7 @@
     "DRAM:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 180,
+        "line": 196,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_DIALOG"
       }
@@ -9142,7 +9172,7 @@
     "Date": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1427,
+        "line": 1754,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -9161,7 +9191,7 @@
     "De&bug": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1020,
+        "line": 1024,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -9173,7 +9203,7 @@
     "Debu&g console": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3844,
+        "line": 3850,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -9215,13 +9245,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 241,
+        "line": 245,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 241,
+        "line": 257,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       }
@@ -9235,15 +9265,25 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 230,
+        "line": 234,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 222,
+        "line": 238,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
+      },
+      {
+        "source": "plugins/ExtendedTools/gpusys.c",
+        "line": 954,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/gpugraph.c",
+        "line": 727,
+        "kind": "runtime:explicit"
       }
     ],
     "Default": [
@@ -9407,7 +9447,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 206,
+        "line": 244,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -9467,7 +9507,7 @@
     "Desktop": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 291,
+        "line": 329,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -9496,7 +9536,7 @@
     "Desktops": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 678,
+        "line": 682,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJWINSTA"
       }
@@ -9528,31 +9568,31 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 252,
+        "line": 256,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 732,
+        "line": 736,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_CACHE_LATENCY"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 72,
+        "line": 80,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 129,
+        "line": 139,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 252,
+        "line": 268,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       },
@@ -9595,7 +9635,7 @@
     "Device": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 280,
+        "line": 303,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DEVICE_GENERAL"
       }
@@ -9643,13 +9683,13 @@
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 103,
+        "line": 110,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_DIALOG"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 158,
+        "line": 174,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_DIALOG"
       },
@@ -9719,7 +9759,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1080,
+        "line": 1084,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       },
@@ -9740,7 +9780,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 688,
+        "line": 783,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -9760,7 +9800,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 494,
+        "line": 761,
         "kind": "runtime:explicit"
       }
     ],
@@ -9810,7 +9850,7 @@
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 133,
+        "line": 158,
         "kind": "runtime:explicit"
       }
     ],
@@ -9823,19 +9863,25 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 264,
+        "line": 268,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_DISK"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 267,
+        "line": 271,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_DISK"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 128,
+        "line": 125,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 149,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -9855,22 +9901,22 @@
     "Disk ": [
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 128,
+        "line": 131,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 141,
+        "line": 144,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/diskoptions.c",
-        "line": 460,
+        "line": 477,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/diskoptions.c",
-        "line": 475,
+        "line": 492,
         "kind": "runtime:explicit"
       }
     ],
@@ -9884,13 +9930,13 @@
     "Disk Drives": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 93,
+        "line": 100,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_OPTIONS"
       },
       {
         "source": "plugins/HardwareDevices/diskoptions.c",
-        "line": 758,
+        "line": 806,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -9903,7 +9949,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 321,
+        "line": 325,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCDISK_PANEL"
       }
@@ -10120,6 +10166,12 @@
         "kind": "runtime:explicit"
       },
       {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 269,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_GPUDEVICE_PANEL"
+      },
+      {
         "source": "plugins/ExtendedTools/pooltree.c",
         "line": 951,
         "kind": "runtime:PhAddTreeNewColumn"
@@ -10145,6 +10197,38 @@
         "line": 1253,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_MEMPANEL"
+      }
+    ],
+    "Driver date": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 272,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_GPUDEVICE_PANEL"
+      }
+    ],
+    "Driver date:": [
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 213,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_SYSINFO_GPUPANEL"
+      }
+    ],
+    "Driver version": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 270,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_GPUDEVICE_PANEL"
+      }
+    ],
+    "Driver version:": [
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 211,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_SYSINFO_GPUPANEL"
       }
     ],
     "Duration": [
@@ -10173,12 +10257,12 @@
     "E&xit": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3706,
+        "line": 3712,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4360,
+        "line": 4366,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -10214,7 +10298,7 @@
     "ETW is not running. Saved history is still available.": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1396,
+        "line": 1723,
         "kind": "runtime:explicit"
       }
     ],
@@ -10354,7 +10438,7 @@
     "Efficiency mode": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1052,
+        "line": 1056,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -10380,7 +10464,7 @@
     "Elevation": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 245,
+        "line": 283,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -10512,7 +10596,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1079,
+        "line": 1083,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       },
@@ -10533,7 +10617,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 687,
+        "line": 782,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -10626,7 +10710,7 @@
     "Enable column remaining space resize": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 460,
+        "line": 464,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POOL"
       }
@@ -10668,7 +10752,7 @@
     "Enable initialization delay": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4245,
+        "line": 4251,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -10734,7 +10818,7 @@
     "Enable persistent layout": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4246,
+        "line": 4252,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -10763,7 +10847,7 @@
     "Enable single click icons": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4248,
+        "line": 4254,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -10836,7 +10920,7 @@
     "Enable transparent icons": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4247,
+        "line": 4253,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -10876,7 +10960,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 494,
+        "line": 761,
         "kind": "runtime:explicit"
       },
       {
@@ -10959,7 +11043,7 @@
     "Enter a name for this column set:": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4025,
+        "line": 4031,
         "kind": "runtime:PhaChoiceDialog"
       }
     ],
@@ -11182,7 +11266,7 @@
     "Error Reports": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 572,
+        "line": 576,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WER"
       }
@@ -11232,7 +11316,7 @@
     "Error mode": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 297,
+        "line": 335,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -11398,7 +11482,7 @@
     "Execution required": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1053,
+        "line": 1057,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -11471,7 +11555,7 @@
     "Export CSV": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1066,
+        "line": 1070,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SSD_WRITES"
       }
@@ -11540,13 +11624,13 @@
     "FPS": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 354,
+        "line": 358,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCFRAMES"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 357,
+        "line": 361,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCFRAMES"
       }
@@ -11592,12 +11676,12 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 282,
+        "line": 377,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 293,
+        "line": 388,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -11640,17 +11724,17 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 316,
+        "line": 411,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 330,
+        "line": 425,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 341,
+        "line": 436,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -11667,12 +11751,12 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 364,
+        "line": 459,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 372,
+        "line": 467,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -11734,13 +11818,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 234,
+        "line": 238,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 226,
+        "line": 242,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
       }
@@ -11824,7 +11908,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 286,
+        "line": 324,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -11841,7 +11925,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 211,
+        "line": 249,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -11932,7 +12016,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 287,
+        "line": 325,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -12008,7 +12092,7 @@
     "Files": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 598,
+        "line": 602,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WER_FILES"
       }
@@ -12162,7 +12246,7 @@
     "Firmware Table": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 403,
+        "line": 407,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE"
       }
@@ -12230,7 +12314,7 @@
     "Flush heaps": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1057,
+        "line": 1061,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -12372,7 +12456,7 @@
     "Freeze": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 981,
+        "line": 985,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -12445,7 +12529,7 @@
     "GDI &handles...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1054,
+        "line": 1058,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -12465,7 +12549,7 @@
     "GDI handles": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 229,
+        "line": 267,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -12491,31 +12575,31 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 215,
+        "line": 219,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCGPU"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 171,
+        "line": 187,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_DIALOG"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 194,
+        "line": 210,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 214,
+        "line": 230,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 217,
+        "line": 233,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
       },
@@ -12533,12 +12617,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpuoptions.c",
-        "line": 376,
-        "kind": "runtime:explicit"
-      },
-      {
-        "source": "plugins/HardwareDevices/gpuoptions.c",
-        "line": 421,
+        "line": 419,
         "kind": "runtime:explicit"
       }
     ],
@@ -12552,27 +12631,27 @@
     "GPU %lu node %lu": [
       {
         "source": "plugins/ExtendedTools/treeext.c",
-        "line": 186,
+        "line": 196,
         "kind": "runtime:explicit"
       }
     ],
     "GPU %lu node %lu (%s)": [
       {
         "source": "plugins/ExtendedTools/treeext.c",
-        "line": 184,
+        "line": 194,
         "kind": "runtime:explicit"
       }
     ],
     "GPU Adapter Details": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 338,
+        "line": 342,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_GPUDETAILS"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 231,
+        "line": 247,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DETAILS"
       }
@@ -12594,13 +12673,13 @@
     "GPU Nodes": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 303,
+        "line": 307,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUNODES"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 257,
+        "line": 280,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_NODES"
       }
@@ -12626,7 +12705,7 @@
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 218,
+        "line": 234,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
       }
@@ -12672,7 +12751,7 @@
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 221,
+        "line": 237,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
       }
@@ -12730,37 +12809,37 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 501,
+        "line": 505,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WBCL_GENERAL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 528,
+        "line": 532,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FWCERT_GENERAL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 555,
+        "line": 559,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_ATTESTATION_GENERAL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 582,
+        "line": 586,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WER_GENERAL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 686,
+        "line": 690,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJGENERAL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 275,
+        "line": 298,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DEVICE_GENERAL"
       },
@@ -12915,7 +12994,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 309,
+        "line": 347,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -12957,13 +13036,13 @@
     "Graphics Devices": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 265,
+        "line": 288,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_OPTIONS"
       },
       {
         "source": "plugins/HardwareDevices/gpuoptions.c",
-        "line": 808,
+        "line": 795,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -12980,6 +13059,13 @@
         "source": "SystemInformer/srvlist.c",
         "line": 154,
         "kind": "runtime:PhAddTreeNewColumn"
+      }
+    ],
+    "Group by Apps / Background / Windows": [
+      {
+        "source": "SystemInformer/mwpgproc.c",
+        "line": 127,
+        "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Group processes by application (show group totals)": [
@@ -13021,7 +13107,7 @@
     "H&ybrid shut down": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3670,
+        "line": 3676,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -13189,12 +13275,12 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 228,
+        "line": 266,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 642,
+        "line": 646,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJHANDLES"
       }
@@ -13220,6 +13306,12 @@
         "resource": "IDD_SYSINFO_MEMPANEL"
       },
       {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 145,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
         "source": "plugins/ExtendedServices/svcpnp.c",
         "line": 278,
         "kind": "runtime:PhCreateEMenuItem"
@@ -13231,7 +13323,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 696,
+        "line": 791,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -13333,7 +13425,7 @@
     "Heaps...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1055,
+        "line": 1059,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -13675,6 +13767,11 @@
         "source": "SystemInformer/tokprp.c",
         "line": 2546,
         "kind": "runtime:PhCreateEMenuItem"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 82,
+        "kind": "runtime:explicit"
       }
     ],
     "Highest": [
@@ -14156,14 +14253,14 @@
     "I/O history": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 252,
+        "line": 290,
         "kind": "runtime:PhAddTreeNewColumnEx2"
       }
     ],
     "I/O other": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 262,
+        "line": 300,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -14175,7 +14272,7 @@
     "I/O other bytes": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 265,
+        "line": 303,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -14187,14 +14284,14 @@
     "I/O other delta": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 269,
+        "line": 307,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "I/O priority": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 234,
+        "line": 272,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -14211,7 +14308,7 @@
     "I/O read bytes": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 263,
+        "line": 301,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -14223,14 +14320,14 @@
     "I/O read+other rate": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 231,
+        "line": 269,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "I/O reads": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 260,
+        "line": 298,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -14242,21 +14339,21 @@
     "I/O reads delta": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 267,
+        "line": 305,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "I/O total bytes": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 266,
+        "line": 304,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "I/O total rate": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 202,
+        "line": 240,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -14271,7 +14368,7 @@
     "I/O write bytes": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 264,
+        "line": 302,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -14283,14 +14380,14 @@
     "I/O write rate": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 232,
+        "line": 270,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "I/O writes": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 261,
+        "line": 299,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -14302,7 +14399,7 @@
     "I/O writes delta": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 268,
+        "line": 306,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -14346,6 +14443,22 @@
         "source": "plugins/NetworkTools/tracetree.c",
         "line": 603,
         "kind": "runtime:PhAddTreeNewColumn"
+      }
+    ],
+    "IPv4 address": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 83,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_NETADAPTER_PANEL"
+      }
+    ],
+    "IPv6 address": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 84,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_NETADAPTER_PANEL"
       }
     ],
     "IRP_MJ (0x": [
@@ -14503,7 +14616,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 296,
+        "line": 334,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -14817,7 +14930,7 @@
     "Inspect e&xecutable file...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3773,
+        "line": 3779,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -14906,7 +15019,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 233,
+        "line": 271,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -14934,7 +15047,7 @@
     "Interfaces": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 295,
+        "line": 318,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DEVICE_INTERFACES"
       }
@@ -15136,7 +15249,7 @@
     "Job Object ID": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 289,
+        "line": 327,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -15158,7 +15271,7 @@
     "Kernel CPU time": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 238,
+        "line": 276,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -15255,7 +15368,7 @@
     "L1": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 733,
+        "line": 737,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_CACHE_LATENCY"
       }
@@ -15271,7 +15384,7 @@
     "L2": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 734,
+        "line": 738,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_CACHE_LATENCY"
       }
@@ -15287,7 +15400,7 @@
     "L3": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 735,
+        "line": 739,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_CACHE_LATENCY"
       }
@@ -15363,7 +15476,7 @@
     "Large Pool Allocations": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 466,
+        "line": 470,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_BIGPOOL"
       }
@@ -15371,14 +15484,34 @@
     "Last 30 days": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 993,
+        "line": 1320,
         "kind": "runtime:explicit"
       }
     ],
     "Last 7 days": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 992,
+        "line": 1319,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Last BIOS time: %.1f seconds": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 63,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Last BIOS time: N/A": [
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 1088,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_STARTUP_APPS"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 57,
         "kind": "runtime:explicit"
       }
     ],
@@ -15537,25 +15670,25 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 243,
+        "line": 247,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 248,
+        "line": 252,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 243,
+        "line": 259,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 248,
+        "line": 264,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       }
@@ -15604,7 +15737,7 @@
     "Link speed": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 74,
+        "line": 68,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       }
@@ -15612,7 +15745,7 @@
     "Link state": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 73,
+        "line": 67,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       }
@@ -15690,14 +15823,14 @@
     "Live recording requires administrator privileges. Saved history is still available.": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1394,
+        "line": 1721,
         "kind": "runtime:explicit"
       }
     ],
     "Loa&d column set": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 161,
+        "line": 165,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -15903,6 +16036,14 @@
         "kind": "runtime:explicit"
       }
     ],
+    "Location": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 274,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_GPUDEVICE_PANEL"
+      }
+    ],
     "Lock count": [
       {
         "source": "SystemInformer/heapinfo.c",
@@ -15927,7 +16068,7 @@
     "Locks...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1056,
+        "line": 1060,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -15955,7 +16096,7 @@
     "Log o&ff": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3648,
+        "line": 3654,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -16058,6 +16199,11 @@
         "source": "SystemInformer/tokprp.c",
         "line": 2549,
         "kind": "runtime:PhCreateEMenuItem"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 86,
+        "kind": "runtime:explicit"
       }
     ],
     "Low impact": [
@@ -16082,14 +16228,14 @@
     "M&aximize": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1069,
+        "line": 1073,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "M&inimize": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1068,
+        "line": 1072,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -16359,7 +16505,7 @@
     "Maximum working set": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 278,
+        "line": 316,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -16376,6 +16522,11 @@
         "source": "SystemInformer/tokprp.c",
         "line": 2548,
         "kind": "runtime:PhCreateEMenuItem"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 84,
+        "kind": "runtime:explicit"
       }
     ],
     "Medium +": [
@@ -16568,7 +16719,7 @@
     "Microsoft": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 424,
+        "line": 428,
         "kind": "runtime:display-table"
       },
       {
@@ -16580,7 +16731,7 @@
     "Microsoft Windows": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 414,
+        "line": 418,
         "kind": "runtime:display-table"
       },
       {
@@ -16638,7 +16789,7 @@
     "Minimum working set": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 277,
+        "line": 315,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -16668,7 +16819,7 @@
     "Mitigation policies": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 314,
+        "line": 352,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -16745,7 +16896,7 @@
     "Modified pages...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1058,
+        "line": 1062,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -16789,7 +16940,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 606,
+        "line": 610,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WER_MODULES"
       }
@@ -16983,7 +17134,7 @@
     "N&otifications": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4108,
+        "line": 4114,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -17159,8 +17310,89 @@
         "kind": "runtime:display-table"
       },
       {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 212,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_SYSINFO_GPUPANEL"
+      },
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 214,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_SYSINFO_GPUPANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 85,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_NETADAPTER_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 86,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_NETADAPTER_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 87,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_NETADAPTER_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 148,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 152,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 153,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 271,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_GPUDEVICE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 273,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_GPUDEVICE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 275,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_GPUDEVICE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/diskgraph.c",
+        "line": 184,
+        "kind": "runtime:PhSetDialogItemText"
+      },
+      {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 134,
+        "line": 40,
+        "kind": "runtime:PhSetDialogItemText"
+      },
+      {
+        "source": "plugins/HardwareDevices/netgraph.c",
+        "line": 41,
+        "kind": "runtime:PhSetDialogItemText"
+      },
+      {
+        "source": "plugins/HardwareDevices/netgraph.c",
+        "line": 159,
         "kind": "runtime:PhSetWindowText"
       },
       {
@@ -17197,13 +17429,13 @@
     "NET": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 161,
+        "line": 177,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_DIALOG"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 162,
+        "line": 178,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_DIALOG"
       }
@@ -17211,19 +17443,19 @@
     "NPU": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 222,
+        "line": 226,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 225,
+        "line": 229,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 257,
+        "line": 261,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNPU"
       }
@@ -17236,12 +17468,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpuoptions.c",
-        "line": 376,
-        "kind": "runtime:explicit"
-      },
-      {
-        "source": "plugins/HardwareDevices/gpuoptions.c",
-        "line": 421,
+        "line": 419,
         "kind": "runtime:explicit"
       }
     ],
@@ -17255,7 +17482,7 @@
     "NPU Adapter Details": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 346,
+        "line": 350,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUDETAILS"
       }
@@ -17263,7 +17490,7 @@
     "NPU Nodes": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 311,
+        "line": 315,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NPUNODES"
       }
@@ -17271,7 +17498,7 @@
     "NPU name": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 226,
+        "line": 230,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       }
@@ -17286,7 +17513,7 @@
     "NPU:": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 229,
+        "line": 233,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       }
@@ -17482,7 +17709,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 199,
+        "line": 237,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -17592,7 +17819,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 737,
+        "line": 1063,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -17883,7 +18110,7 @@
     "Named Pipes": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 391,
+        "line": 395,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PIPEDIALOG"
       }
@@ -17915,19 +18142,19 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 291,
+        "line": 295,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NET"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 294,
+        "line": 298,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NET"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 614,
+        "line": 618,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET"
       }
@@ -17960,20 +18187,20 @@
       },
       {
         "source": "plugins/HardwareDevices/netoptions.c",
-        "line": 929,
+        "line": 1009,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Network I/O": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 278,
+        "line": 282,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 625,
+        "line": 629,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET_PANEL"
       }
@@ -18056,14 +18283,14 @@
     "New &processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4112,
+        "line": 4118,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "New &services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4114,
+        "line": 4120,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -18308,13 +18535,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 251,
+        "line": 255,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 251,
+        "line": 267,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       }
@@ -18416,7 +18643,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 275,
+        "line": 313,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -18434,6 +18661,11 @@
       {
         "source": "SystemInformer/sessmsg.c",
         "line": 45,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 77,
         "kind": "runtime:explicit"
       },
       {
@@ -18477,14 +18709,14 @@
     "Not allowed, not restricted": [
       {
         "source": "plugins/ExtendedTools/treeext.c",
-        "line": 1689,
+        "line": 1699,
         "kind": "runtime:display-table"
       }
     ],
     "Not allowed, restricted": [
       {
         "source": "plugins/ExtendedTools/treeext.c",
-        "line": 1690,
+        "line": 1700,
         "kind": "runtime:display-table"
       }
     ],
@@ -18499,6 +18731,13 @@
       {
         "source": "SystemInformer/syssccpu.c",
         "line": 1155,
+        "kind": "runtime:explicit"
+      }
+    ],
+    "Not measured": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 79,
         "kind": "runtime:explicit"
       }
     ],
@@ -18725,7 +18964,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 740,
+        "line": 744,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_CACHE_LATENCY"
       },
@@ -18768,7 +19007,7 @@
     "OS context": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 272,
+        "line": 310,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -18789,7 +19028,7 @@
     "Object Manager": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 441,
+        "line": 445,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJMGR"
       }
@@ -18821,7 +19060,7 @@
     "Objects": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 380,
+        "line": 384,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_REPARSEDIALOG"
       }
@@ -18990,7 +19229,7 @@
     "Open &file location\bCtrl+Enter": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1077,
+        "line": 1081,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -19048,7 +19287,7 @@
     "Open File...": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 494,
+        "line": 498,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WBCL"
       }
@@ -19072,13 +19311,13 @@
     "Open file location": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1081,
+        "line": 1085,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1321,
+        "line": 1648,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -19095,7 +19334,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 695,
+        "line": 790,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -19368,7 +19607,7 @@
     "Organi&ze column sets...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 159,
+        "line": 163,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -19582,7 +19821,7 @@
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5053,
+        "line": 5059,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -19604,7 +19843,7 @@
     "P&roperties\bEnter": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1078,
+        "line": 1082,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -19642,7 +19881,7 @@
     "PCR bank:": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 495,
+        "line": 499,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WBCL"
       }
@@ -19707,7 +19946,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 200,
+        "line": 238,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -19739,14 +19978,14 @@
     "PID (Hex)": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 293,
+        "line": 331,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "PID (LXSS)": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 312,
+        "line": 350,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -19768,7 +20007,7 @@
     "Pa&ge priority": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1040,
+        "line": 1044,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -19798,7 +20037,7 @@
     "Package name": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 281,
+        "line": 319,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -19813,7 +20052,7 @@
     "Package:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 178,
+        "line": 194,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_DIALOG"
       }
@@ -19862,7 +20101,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 221,
+        "line": 259,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -19875,7 +20114,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 257,
+        "line": 295,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -19887,10 +20126,18 @@
         "resource": "IDD_WSWATCH"
       }
     ],
+    "Page file": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 151,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      }
+    ],
     "Page priority": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 235,
+        "line": 273,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -19977,7 +20224,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 273,
+        "line": 311,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -20045,43 +20292,43 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 227,
+        "line": 231,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 268,
+        "line": 272,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_DISK"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 295,
+        "line": 299,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NET"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 108,
+        "line": 115,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_DIALOG"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 163,
+        "line": 179,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_DIALOG"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 176,
+        "line": 192,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_DIALOG"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 219,
+        "line": 235,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
       }
@@ -20096,7 +20343,7 @@
     "Parent PID": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 302,
+        "line": 340,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -20110,7 +20357,7 @@
     "Parent console PID": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 303,
+        "line": 341,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -20252,7 +20499,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1443,
+        "line": 1770,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -20317,21 +20564,21 @@
     "Peak non-paged pool": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 276,
+        "line": 314,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "Peak paged pool": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 274,
+        "line": 312,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "Peak private bytes": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 213,
+        "line": 251,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -20353,14 +20600,14 @@
     "Peak virtual size": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 220,
+        "line": 258,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "Peak working set": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 215,
+        "line": 253,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -20374,22 +20621,22 @@
     "Pending...": [
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 99,
+        "line": 102,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/diskgraph.c",
-        "line": 101,
+        "line": 104,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 592,
+        "line": 618,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/HardwareDevices/netgraph.c",
-        "line": 594,
+        "line": 620,
         "kind": "runtime:explicit"
       }
     ],
@@ -20743,7 +20990,7 @@
     "Pool Table": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 454,
+        "line": 458,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POOL"
       }
@@ -20758,7 +21005,7 @@
     "Power Grid Forecast": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 667,
+        "line": 671,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POWER_GRID"
       }
@@ -20766,7 +21013,7 @@
     "Power Policies": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 657,
+        "line": 661,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POWER_POLICIES"
       }
@@ -20781,7 +21028,7 @@
     "Power Usage:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 224,
+        "line": 240,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
       }
@@ -20789,7 +21036,7 @@
     "Power throttling": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 300,
+        "line": 338,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -20801,7 +21048,7 @@
     "Power usage": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 188,
+        "line": 204,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       }
@@ -20815,7 +21062,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 232,
+        "line": 236,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       }
@@ -20837,7 +21084,7 @@
     "Present duration": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 360,
+        "line": 364,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCFRAMES"
       }
@@ -20845,7 +21092,7 @@
     "Present interval": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 359,
+        "line": 363,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCFRAMES"
       }
@@ -21031,7 +21278,7 @@
     "Priority boost": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 305,
+        "line": 343,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -21043,7 +21290,7 @@
     "Priority class": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 223,
+        "line": 261,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -21068,14 +21315,14 @@
     "Private RAM": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 156,
+        "line": 194,
         "kind": "runtime:memory-column"
       }
     ],
     "Private RAM is the private working set: RAM-resident memory that is not shared. It differs from Private Bytes, which measures private committed memory whether or not it is currently in RAM. Group rows show the total for the grouped processes.": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 177,
+        "line": 215,
         "kind": "runtime:memory-column"
       }
     ],
@@ -21097,14 +21344,14 @@
     "Private bytes delta": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 279,
+        "line": 317,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "Private bytes history": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 251,
+        "line": 289,
         "kind": "runtime:PhAddTreeNewColumnEx2"
       }
     ],
@@ -21447,13 +21694,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1082,
+        "line": 1086,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 287,
+        "line": 310,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DEVICE_PROPERTIES"
       },
@@ -21475,7 +21722,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 704,
+        "line": 799,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -21605,7 +21852,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 290,
+        "line": 328,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -21658,7 +21905,7 @@
     "Publisher": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 738,
+        "line": 1064,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -21704,10 +21951,18 @@
         "kind": "runtime:explicit"
       }
     ],
+    "Queue and split": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 140,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      }
+    ],
     "Queue delta": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 134,
+        "line": 141,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -21715,7 +21970,7 @@
     "R&estart": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3656,
+        "line": 3662,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -21732,35 +21987,35 @@
     "R&estart (Critical)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3677,
+        "line": 3683,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "R&estart (Native)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3674,
+        "line": 3680,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "RAM (WS)": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 152,
+        "line": 190,
         "kind": "runtime:memory-column"
       }
     ],
     "RAM (WS) is the working set: memory currently resident in RAM, including private and shared pages. It differs from Private Bytes (private commit). Shared pages can appear in multiple processes, so process and group totals overlap and do not represent unique system RAM use. Group rows show the same total whether expanded or collapsed.": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 169,
+        "line": 207,
         "kind": "runtime:memory-column"
       }
     ],
     "RAPL": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 174,
+        "line": 190,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_DIALOG"
       },
@@ -21773,7 +22028,7 @@
     "RAPL Devices": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 205,
+        "line": 221,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_OPTIONS"
       }
@@ -21788,7 +22043,7 @@
     "RAPL name": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 175,
+        "line": 191,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_DIALOG"
       }
@@ -22013,19 +22268,19 @@
     "Raw data": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 509,
+        "line": 513,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WBCL_RAW"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 536,
+        "line": 540,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FWCERT_RAW"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 563,
+        "line": 567,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_ATTESTATION_RAW"
       }
@@ -22051,13 +22306,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 418,
+        "line": 422,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE_EDITVAR"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 432,
+        "line": 436,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_TPM_EDIT"
       }
@@ -22112,7 +22367,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 323,
+        "line": 327,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCDISK_PANEL"
       },
@@ -22137,7 +22392,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 324,
+        "line": 328,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCDISK_PANEL"
       }
@@ -22151,7 +22406,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 270,
+        "line": 274,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_DISK"
       }
@@ -22256,7 +22511,7 @@
     "Read:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 110,
+        "line": 117,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_DIALOG"
       }
@@ -22276,7 +22531,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 322,
+        "line": 326,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCDISK_PANEL"
       }
@@ -22364,7 +22619,7 @@
     "Receive": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 617,
+        "line": 621,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET"
       }
@@ -22372,7 +22627,7 @@
     "Receive bytes": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 627,
+        "line": 631,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET_PANEL"
       }
@@ -22380,13 +22635,13 @@
     "Receive bytes delta": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 280,
+        "line": 284,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 628,
+        "line": 632,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET_PANEL"
       }
@@ -22394,7 +22649,7 @@
     "Receive bytes:": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 297,
+        "line": 301,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NET"
       }
@@ -22402,7 +22657,7 @@
     "Receive:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 166,
+        "line": 182,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_DIALOG"
       }
@@ -22410,7 +22665,7 @@
     "Receives": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 626,
+        "line": 630,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET_PANEL"
       }
@@ -22418,7 +22673,7 @@
     "Receives delta": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 279,
+        "line": 283,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
       }
@@ -22454,7 +22709,7 @@
     "Reduce working &set": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1059,
+        "line": 1063,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -22473,7 +22728,7 @@
     "References": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 311,
+        "line": 349,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -22600,79 +22855,79 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 374,
+        "line": 378,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WCT_DIALOG"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 385,
+        "line": 389,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_REPARSEDIALOG"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 396,
+        "line": 400,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PIPEDIALOG"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 408,
+        "line": 412,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 471,
+        "line": 475,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_BIGPOOL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 482,
+        "line": 486,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_TPM"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 493,
+        "line": 497,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WBCL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 523,
+        "line": 527,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE_CERT"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 550,
+        "line": 554,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_ATTESTATION"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 576,
+        "line": 580,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WER"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 661,
+        "line": 665,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POWER_POLICIES"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 672,
+        "line": 676,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_POWER_GRID"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1067,
+        "line": 1071,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SSD_WRITES"
       },
@@ -22704,19 +22959,19 @@
     "Refresh (F5)": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 444,
+        "line": 448,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJMGR"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 652,
+        "line": 656,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJHANDLES"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 1083,
+        "line": 1087,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_STARTUP_APPS"
       }
@@ -22724,7 +22979,7 @@
     "Refresh a&utomatically\bF6": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3754,
+        "line": 3760,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -22736,7 +22991,7 @@
     "Refresh i&nterval": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3746,
+        "line": 3752,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -22821,7 +23076,7 @@
     "Relative start time": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 243,
+        "line": 281,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -23087,12 +23342,12 @@
     "Res&tart": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5044,
+        "line": 5050,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 983,
+        "line": 987,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -23104,12 +23359,12 @@
     "Res&ume": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5042,
+        "line": 5048,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 979,
+        "line": 983,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -23213,7 +23468,7 @@
     "Reset persistent layout": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4250,
+        "line": 4256,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -23307,7 +23562,7 @@
     "Resources": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 303,
+        "line": 326,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DEVICE_RESOURCES"
       },
@@ -23328,7 +23583,7 @@
     "Response time": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 126,
+        "line": 127,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -23358,7 +23613,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 689,
+        "line": 784,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -23389,7 +23644,7 @@
     "Restart to advanced options": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3657,
+        "line": 3663,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -23425,7 +23680,7 @@
     "Restart to boot options": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3658,
+        "line": 3664,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -23439,7 +23694,7 @@
     "Restart to firmware options": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3659,
+        "line": 3665,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -23532,7 +23787,7 @@
     "Resume tree": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 980,
+        "line": 984,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -23680,7 +23935,7 @@
     "Run &as this user...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1061,
+        "line": 1065,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -23692,7 +23947,7 @@
     "Run &as...\bCtrl+Shift+R": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3697,
+        "line": 3703,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -23715,7 +23970,7 @@
     "Run as &package...\bCtrl+Shift+P": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3698,
+        "line": 3704,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -23737,7 +23992,7 @@
     "Runtime Attestation Report": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 545,
+        "line": 549,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_ATTESTATION"
       }
@@ -23829,7 +24084,7 @@
     "SMART": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 142,
+        "line": 158,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_DETAILS_SMART"
       }
@@ -23837,7 +24092,7 @@
     "SMBIOS": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 695,
+        "line": 699,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SMBIOS"
       }
@@ -23859,14 +24114,14 @@
     "SSD / Disk": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1428,
+        "line": 1755,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "SSD Writes": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1556,
+        "line": 1883,
         "kind": "runtime:PH_UI_TEXT"
       }
     ],
@@ -23880,7 +24135,7 @@
     "Sa&ve column set...": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 160,
+        "line": 164,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -23972,13 +24227,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 420,
+        "line": 424,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE_EDITVAR"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 434,
+        "line": 438,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_TPM_EDIT"
       }
@@ -24081,7 +24336,7 @@
     "Search &online\bCtrl+M": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1075,
+        "line": 1079,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -24096,7 +24351,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 692,
+        "line": 787,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -24164,7 +24419,7 @@
     "Search SSD Writes": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1557,
+        "line": 1884,
         "kind": "runtime:PH_UI_TEXT"
       }
     ],
@@ -24178,7 +24433,7 @@
     "Search Startup": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 851,
+        "line": 1180,
         "kind": "runtime:PH_UI_TEXT"
       }
     ],
@@ -24224,7 +24479,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 693,
+        "line": 788,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -24373,7 +24628,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 702,
+        "line": 797,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -24387,7 +24642,7 @@
     "Secure Boot Certificates": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 518,
+        "line": 522,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE_CERT"
       }
@@ -24533,7 +24788,7 @@
     "Select disk devices to show on the system information window:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 97,
+        "line": 104,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_OPTIONS"
       }
@@ -24541,7 +24796,7 @@
     "Select energy devices to show on the system information window:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 209,
+        "line": 225,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_OPTIONS"
       }
@@ -24549,7 +24804,7 @@
     "Select graphics devices to show on the system information window:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 270,
+        "line": 293,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_OPTIONS"
       }
@@ -24680,7 +24935,7 @@
     "Send": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 618,
+        "line": 622,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET"
       }
@@ -24695,7 +24950,7 @@
     "Send bytes": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 630,
+        "line": 634,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET_PANEL"
       }
@@ -24703,13 +24958,13 @@
     "Send bytes delta": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 282,
+        "line": 286,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 631,
+        "line": 635,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET_PANEL"
       }
@@ -24717,7 +24972,7 @@
     "Send bytes:": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 298,
+        "line": 302,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NET"
       }
@@ -24725,7 +24980,7 @@
     "Send:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 165,
+        "line": 181,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_DIALOG"
       }
@@ -24733,7 +24988,7 @@
     "Sends": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 629,
+        "line": 633,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCNET_PANEL"
       }
@@ -24741,7 +24996,7 @@
     "Sends delta": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 281,
+        "line": 285,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
       }
@@ -24800,7 +25055,7 @@
     "Service Control Manager": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3791,
+        "line": 3797,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -24841,7 +25096,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 315,
+        "line": 353,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -24886,7 +25141,7 @@
     "Session ID": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 222,
+        "line": 260,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -25006,7 +25261,7 @@
     "Settings": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4244,
+        "line": 4250,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25144,7 +25399,7 @@
     "Share (%)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1441,
+        "line": 1768,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -25156,7 +25411,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 218,
+        "line": 256,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -25175,14 +25430,14 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 217,
+        "line": 255,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "Shared commit": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 304,
+        "line": 342,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -25195,13 +25450,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 246,
+        "line": 250,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 246,
+        "line": 262,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       }
@@ -25215,15 +25470,25 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 231,
+        "line": 235,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 223,
+        "line": 239,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
+      },
+      {
+        "source": "plugins/ExtendedTools/gpusys.c",
+        "line": 962,
+        "kind": "runtime:explicit"
+      },
+      {
+        "source": "plugins/HardwareDevices/gpugraph.c",
+        "line": 735,
+        "kind": "runtime:explicit"
       }
     ],
     "Shared state directory:": [
@@ -25267,7 +25532,7 @@
     "Short user name": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 316,
+        "line": 354,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -25282,7 +25547,7 @@
     "Show &details for all processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3699,
+        "line": 3705,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25303,7 +25568,7 @@
     "Show CPU &below 0.01": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 128,
+        "line": 130,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25357,7 +25622,7 @@
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 269,
+        "line": 292,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_OPTIONS"
       }
@@ -25365,7 +25630,7 @@
     "Show hidden devices": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 98,
+        "line": 105,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_OPTIONS"
       }
@@ -25434,7 +25699,7 @@
     "Shu&t down": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3669,
+        "line": 3675,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -25451,14 +25716,14 @@
     "Shu&t down (Critical)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3678,
+        "line": 3684,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Shu&t down (Native)": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3675,
+        "line": 3681,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25479,7 +25744,7 @@
     "Signature": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 590,
+        "line": 594,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WER_SIGNATURE"
       }
@@ -25798,7 +26063,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 697,
+        "line": 792,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25836,14 +26101,14 @@
     "Sort &child processes": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 126,
+        "line": 128,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Sort &root processes": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 127,
+        "line": 129,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -25916,7 +26181,7 @@
     "Split total": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 135,
+        "line": 142,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -25924,14 +26189,14 @@
     "St&arted services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4115,
+        "line": 4121,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "St&opped services": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4116,
+        "line": 4122,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -26050,21 +26315,21 @@
     "Start &Performance Monitor": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3784,
+        "line": 3790,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Start &Resource Monitor": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3783,
+        "line": 3789,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "Start &Task Manager": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3782,
+        "line": 3788,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -26119,7 +26384,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 313,
+        "line": 351,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -26147,7 +26412,7 @@
     "Start time": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 236,
+        "line": 274,
         "kind": "runtime:PhAddTreeNewColumnEx"
       },
       {
@@ -26215,14 +26480,14 @@
     "Startup": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 850,
+        "line": 1179,
         "kind": "runtime:PH_UI_TEXT"
       }
     ],
     "Startup Folder": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 266,
+        "line": 533,
         "kind": "runtime:explicit"
       }
     ],
@@ -26232,6 +26497,13 @@
         "line": 65,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OPTIONS"
+      }
+    ],
+    "Startup impact": [
+      {
+        "source": "plugins/ExtendedTools/startuptab.c",
+        "line": 1066,
+        "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "State": [
@@ -27074,13 +27346,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 244,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_SYSINFO_NPUPANEL"
-      },
-      {
-        "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 245,
+        "line": 248,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
@@ -27092,57 +27358,39 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 250,
+        "line": 253,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPUPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 283,
+        "line": 254,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_SYSINFO_NPUPANEL"
+      },
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 287,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 284,
+        "line": 288,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 285,
+        "line": 289,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 286,
+        "line": 290,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NETPANEL"
-      },
-      {
-        "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 328,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_PROCDISK_PANEL"
-      },
-      {
-        "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 329,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_PROCDISK_PANEL"
-      },
-      {
-        "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 330,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_PROCDISK_PANEL"
-      },
-      {
-        "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 331,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_PROCDISK_PANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
@@ -27158,27 +27406,27 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 632,
+        "line": 334,
         "kind": "resource:DIALOGEX",
-        "resource": "IDD_PROCNET_PANEL"
+        "resource": "IDD_PROCDISK_PANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 633,
+        "line": 335,
         "kind": "resource:DIALOGEX",
-        "resource": "IDD_PROCNET_PANEL"
+        "resource": "IDD_PROCDISK_PANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 634,
+        "line": 336,
         "kind": "resource:DIALOGEX",
-        "resource": "IDD_PROCNET_PANEL"
+        "resource": "IDD_PROCDISK_PANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 635,
+        "line": 337,
         "kind": "resource:DIALOGEX",
-        "resource": "IDD_PROCNET_PANEL"
+        "resource": "IDD_PROCDISK_PANEL"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
@@ -27193,20 +27441,44 @@
         "resource": "IDD_PROCNET_PANEL"
       },
       {
-        "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 68,
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 638,
         "kind": "resource:DIALOGEX",
-        "resource": "IDD_NETADAPTER_PANEL"
+        "resource": "IDD_PROCNET_PANEL"
+      },
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 639,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_PROCNET_PANEL"
+      },
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 640,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_PROCNET_PANEL"
+      },
+      {
+        "source": "plugins/ExtendedTools/ExtendedTools.rc",
+        "line": 641,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_PROCNET_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 69,
+        "line": 70,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
         "line": 71,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_NETADAPTER_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 72,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       },
@@ -27230,19 +27502,7 @@
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 121,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_DISKDRIVE_PANEL"
-      },
-      {
-        "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 122,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_DISKDRIVE_PANEL"
-      },
-      {
-        "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 124,
+        "line": 129,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       },
@@ -27260,12 +27520,6 @@
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 132,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_DISKDRIVE_PANEL"
-      },
-      {
-        "source": "plugins/HardwareDevices/HardwareDevices.rc",
         "line": 136,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
@@ -27278,61 +27532,79 @@
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 191,
+        "line": 138,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 143,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 144,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 207,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 192,
+        "line": 208,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 195,
+        "line": 211,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 196,
+        "line": 212,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 199,
+        "line": 215,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 200,
+        "line": 216,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 244,
+        "line": 260,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 245,
+        "line": 261,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 249,
+        "line": 265,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 250,
+        "line": 266,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_PANEL"
       },
@@ -27405,19 +27677,13 @@
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 80,
+        "line": 73,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_NETADAPTER_PANEL"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 118,
-        "kind": "resource:DIALOGEX",
-        "resource": "IDD_DISKDRIVE_PANEL"
-      },
-      {
-        "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 133,
+        "line": 132,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_PANEL"
       }
@@ -27447,7 +27713,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 739,
+        "line": 1065,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -27512,7 +27778,7 @@
     "Store App": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 430,
+        "line": 697,
         "kind": "runtime:explicit"
       }
     ],
@@ -27639,7 +27905,7 @@
     "Subprocesses": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 288,
+        "line": 326,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -27654,7 +27920,7 @@
     "Subsystem": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 280,
+        "line": 318,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -27691,7 +27957,7 @@
     "Suspend tree": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 978,
+        "line": 982,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -27862,21 +28128,21 @@
     "System &information": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4354,
+        "line": 4360,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "System &information\bCtrl+I": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3723,
+        "line": 3729,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "System (Kernel)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1068,
+        "line": 1395,
         "kind": "runtime:explicit"
       }
     ],
@@ -28235,6 +28501,14 @@
         "resource": "IDD_SYSINFO_CPUPANEL"
       }
     ],
+    "System disk": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 150,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      }
+    ],
     "System file cache emptied: ": [
       {
         "source": "SystemInformer/memlists.c",
@@ -28252,14 +28526,14 @@
     "T&erminate": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5030,
+        "line": 5036,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "T&erminate\bDel": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 975,
+        "line": 979,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -28276,14 +28550,14 @@
     "T&erminate WSL processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3786,
+        "line": 3792,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "T&erminated processes": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 4113,
+        "line": 4119,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -28335,7 +28609,7 @@
     "TPM Data": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 428,
+        "line": 432,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_TPM_EDIT"
       }
@@ -28502,13 +28776,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 233,
+        "line": 237,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_NPU"
       },
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 225,
+        "line": 241,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_GPUDEVICE_DIALOG"
       }
@@ -28516,7 +28790,7 @@
     "Terminal Server Listener": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3792,
+        "line": 3798,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -28548,7 +28822,7 @@
     "Terminate tree\bShift+Del": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 976,
+        "line": 980,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -28676,7 +28950,7 @@
     "Thaw": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 982,
+        "line": 986,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -28758,12 +29032,12 @@
     "The process ": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1272,
+        "line": 1276,
         "kind": "runtime:explicit"
       },
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1372,
+        "line": 1376,
         "kind": "runtime:explicit"
       }
     ],
@@ -28787,32 +29061,32 @@
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2521,
+        "line": 2527,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2701,
+        "line": 2707,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5102,
+        "line": 5108,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5123,
+        "line": 5129,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5142,
+        "line": 5148,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5414,
+        "line": 5420,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -28916,22 +29190,22 @@
     "The service does not exist.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2615,
+        "line": 2621,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2622,
+        "line": 2628,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2723,
+        "line": 2729,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 5435,
+        "line": 5441,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -29317,7 +29591,7 @@
     "Thread local storage": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 310,
+        "line": 348,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
@@ -29343,7 +29617,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 227,
+        "line": 265,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -29438,7 +29712,7 @@
     "Time per frame": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 358,
+        "line": 362,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCFRAMES"
       }
@@ -29456,14 +29730,14 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 285,
+        "line": 323,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "Time until frame displayed": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 362,
+        "line": 366,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCFRAMES"
       }
@@ -29471,7 +29745,7 @@
     "Time until frame rendered": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 361,
+        "line": 365,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCFRAMES"
       }
@@ -29489,7 +29763,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 299,
+        "line": 337,
         "kind": "runtime:PhAddTreeNewColumnEx2"
       },
       {
@@ -29575,7 +29849,7 @@
     "Today (%s)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 978,
+        "line": 1305,
         "kind": "runtime:explicit"
       }
     ],
@@ -29626,7 +29900,7 @@
     "Top App": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1431,
+        "line": 1758,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -29654,7 +29928,7 @@
     "Total CPU time": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 237,
+        "line": 275,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -29703,7 +29977,7 @@
     "Total handles found:": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 646,
+        "line": 650,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_OBJHANDLES"
       }
@@ -29762,7 +30036,7 @@
     "Total usage": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 198,
+        "line": 214,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_PANEL"
       }
@@ -29777,14 +30051,14 @@
     "Total written: %s (%s writes)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1240,
+        "line": 1567,
         "kind": "runtime:explicit"
       }
     ],
     "Total:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 181,
+        "line": 197,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_RAPLDEVICE_DIALOG"
       }
@@ -29921,7 +30195,7 @@
     "Trusted Platform Module": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 477,
+        "line": 481,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_TPM"
       }
@@ -30013,6 +30287,12 @@
         "kind": "runtime:PhAddListViewColumn"
       },
       {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 147,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_DISKDRIVE_PANEL"
+      },
+      {
         "source": "plugins/ExtendedTools/firmware_cert.c",
         "line": 965,
         "kind": "runtime:PhAddListViewColumn"
@@ -30034,7 +30314,7 @@
       },
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 740,
+        "line": 1067,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
@@ -30125,6 +30405,14 @@
         "kind": "runtime:explicit"
       }
     ],
+    "Type / SSID": [
+      {
+        "source": "plugins/HardwareDevices/HardwareDevices.rc",
+        "line": 82,
+        "kind": "resource:DIALOGEX",
+        "resource": "IDD_NETADAPTER_PANEL"
+      }
+    ],
     "Type the name of a program, folder, document, or Internet resource, and Windows will open it for you.": [
       {
         "source": "SystemInformer/SystemInformer.rc",
@@ -30206,7 +30494,7 @@
     "UEFI Variable": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 414,
+        "line": 418,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE_EDITVAR"
       }
@@ -30230,7 +30518,7 @@
     "USER handles": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 230,
+        "line": 268,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -30335,7 +30623,7 @@
     "Unable to change startup status.": [
       {
         "source": "plugins/ExtendedTools/startuptab.c",
-        "line": 620,
+        "line": 901,
         "kind": "runtime:explicit"
       }
     ],
@@ -30368,7 +30656,7 @@
     "Unable to close the window.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2445,
+        "line": 2451,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -30893,12 +31181,12 @@
     "Unable to export CSV.": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1261,
+        "line": 1588,
         "kind": "runtime:explicit"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1300,
+        "line": 1627,
         "kind": "runtime:explicit"
       }
     ],
@@ -30995,17 +31283,17 @@
     "Unable to locate the file.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2475,
+        "line": 2481,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2655,
+        "line": 2661,
         "kind": "runtime:PhShowStatus"
       },
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 2662,
+        "line": 2668,
         "kind": "runtime:PhShowStatus"
       },
       {
@@ -31559,7 +31847,7 @@
     "Unable to read or save some write history.": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1398,
+        "line": 1725,
         "kind": "runtime:explicit"
       }
     ],
@@ -31789,7 +32077,7 @@
     "Unable to save application settings.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3394,
+        "line": 3400,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -31909,7 +32197,7 @@
     "Unable to shutdown WSL instances.": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 1768,
+        "line": 1774,
         "kind": "runtime:PhShowStatus"
       }
     ],
@@ -32169,7 +32457,7 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 690,
+        "line": 785,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -32618,7 +32906,7 @@
       },
       {
         "source": "plugins/HardwareDevices/gpugraph.c",
-        "line": 1057,
+        "line": 1000,
         "kind": "runtime:explicit"
       },
       {
@@ -32792,7 +33080,7 @@
     "Update and restart": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3653,
+        "line": 3659,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -32809,7 +33097,7 @@
     "Update and shut down": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3654,
+        "line": 3660,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -33059,14 +33347,14 @@
       },
       {
         "source": "plugins/HardwareDevices/main.c",
-        "line": 698,
+        "line": 793,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
     "User CPU time": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 239,
+        "line": 277,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -33102,7 +33390,7 @@
     "User list...": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3827,
+        "line": 3833,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -33114,7 +33402,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 205,
+        "line": 243,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -33567,7 +33855,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 240,
+        "line": 278,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -33584,7 +33872,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 241,
+        "line": 279,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -33601,7 +33889,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 210,
+        "line": 248,
         "kind": "runtime:PhAddTreeNewColumn"
       },
       {
@@ -33768,7 +34056,7 @@
       },
       {
         "source": "SystemInformer/proctree.c",
-        "line": 219,
+        "line": 257,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -33782,7 +34070,7 @@
     "Virtuali&zation": [
       {
         "source": "SystemInformer/mwpgproc.c",
-        "line": 1062,
+        "line": 1066,
         "kind": "runtime:PhCreateEMenuItem"
       },
       {
@@ -33808,7 +34096,7 @@
     "Virtualized": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 254,
+        "line": 292,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
@@ -33956,7 +34244,7 @@
     "Volume(s)": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 150,
+        "line": 166,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_DETAILS_FILESYSTEM"
       }
@@ -33993,7 +34281,7 @@
     "WMI Root Namespace": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3793,
+        "line": 3799,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -34016,7 +34304,7 @@
     "Wait Chain Traversal": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 369,
+        "line": 373,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WCT_DIALOG"
       }
@@ -34076,7 +34364,7 @@
     "Watch for changes": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 397,
+        "line": 401,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PIPEDIALOG"
       }
@@ -34145,21 +34433,21 @@
     "Window status": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 247,
+        "line": 285,
         "kind": "runtime:PhAddTreeNewColumnEx"
       }
     ],
     "Window title": [
       {
         "source": "SystemInformer/proctree.c",
-        "line": 246,
+        "line": 284,
         "kind": "runtime:PhAddTreeNewColumn"
       }
     ],
     "Windows": [
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 372,
+        "line": 376,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WCT_DIALOG"
       },
@@ -34178,7 +34466,7 @@
     "Windows Defender Offline Scan": [
       {
         "source": "SystemInformer/mainwnd.c",
-        "line": 3664,
+        "line": 3670,
         "kind": "runtime:PhCreateEMenuItem"
       }
     ],
@@ -34188,6 +34476,13 @@
         "line": 54,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_WNDLIST"
+      }
+    ],
+    "Windows processes": [
+      {
+        "source": "SystemInformer/proctree.c",
+        "line": 1095,
+        "kind": "runtime:PH_UI_TEXT"
       }
     ],
     "Winsider Seminars & Solutions Inc.": [
@@ -34435,13 +34730,13 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 419,
+        "line": 423,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_FIRMWARE_EDITVAR"
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 433,
+        "line": 437,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_TPM_EDIT"
       },
@@ -34476,7 +34771,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 326,
+        "line": 330,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCDISK_PANEL"
       },
@@ -34501,7 +34796,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 327,
+        "line": 331,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCDISK_PANEL"
       }
@@ -34515,7 +34810,7 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 271,
+        "line": 275,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_SYSINFO_DISK"
       }
@@ -34544,7 +34839,7 @@
     "Write:": [
       {
         "source": "plugins/HardwareDevices/HardwareDevices.rc",
-        "line": 111,
+        "line": 118,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_DISKDRIVE_DIALOG"
       }
@@ -34564,18 +34859,18 @@
       },
       {
         "source": "plugins/ExtendedTools/ExtendedTools.rc",
-        "line": 325,
+        "line": 329,
         "kind": "resource:DIALOGEX",
         "resource": "IDD_PROCDISK_PANEL"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1430,
+        "line": 1757,
         "kind": "runtime:PhAddListViewColumn"
       },
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1442,
+        "line": 1769,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
@@ -34596,14 +34891,14 @@
     "Written": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1440,
+        "line": 1767,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],
     "Written (GB)": [
       {
         "source": "plugins/ExtendedTools/ssdwrite.c",
-        "line": 1429,
+        "line": 1756,
         "kind": "runtime:PhAddListViewColumn"
       }
     ],

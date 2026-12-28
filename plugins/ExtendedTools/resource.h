@@ -423,14 +423,17 @@
 #define IDC_STARTUP_LOCATION            61079
 #define IDC_STARTUP_PROPERTIES          61080
 #define IDC_STARTUP_REFRESH             61081
+#define IDC_STARTUP_BIOS                61082
+#define IDC_GPU_DRIVER_VERSION          61083
+#define IDC_GPU_DRIVER_DATE             61084
 
 // Next default values for new objects
 //
 #ifdef APSTUDIO_INVOKED
 #ifndef APSTUDIO_READONLY_SYMBOLS
-#define _APS_NEXT_RESOURCE_VALUE        61082
-#define _APS_NEXT_COMMAND_VALUE         61082
-#define _APS_NEXT_CONTROL_VALUE         61082
+#define _APS_NEXT_RESOURCE_VALUE        61085
+#define _APS_NEXT_COMMAND_VALUE         61085
+#define _APS_NEXT_CONTROL_VALUE         61085
 #define _APS_NEXT_SYMED_VALUE           135
 #endif
 #endif

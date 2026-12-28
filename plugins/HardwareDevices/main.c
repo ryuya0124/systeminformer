@@ -52,6 +52,82 @@ VOID NTAPI ProcessesUpdatedCallback(
     _In_opt_ PVOID Context
     );
 
+HWND HardwareDeviceCreatePanel(
+    _Inout_ PPH_LAYOUT_MANAGER Manager,
+    _In_ PCWSTR Template,
+    _In_ DLGPROC DialogProc,
+    _In_ PVOID Context,
+    _Out_ PRECT GraphMargin
+    )
+{
+    HINSTANCE instance = PluginInstance->DllBase;
+    HWND parent = Manager->RootItem.Handle;
+    ULONG anchor = PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM;
+    PPH_LAYOUT_ITEM graph = PhAddLayoutItem(Manager, GetDlgItem(parent, IDC_GRAPH_LAYOUT), NULL, PH_ANCHOR_ALL);
+    PPH_LAYOUT_ITEM layout = PhAddLayoutItem(Manager, GetDlgItem(parent, IDC_PANEL_LAYOUT), NULL, anchor);
+    PPH_LAYOUT_ITEM panelItem;
+    HRSRC resource;
+    PVOID data = NULL;
+    PDLGTEMPLATEEX selected;
+    BOOLEAN translate = FALSE;
+    HWND panel;
+
+    SetRectEmpty(GraphMargin);
+    if (!graph || !layout)
+        return NULL;
+
+    *GraphMargin = graph->Margin;
+    if (!NT_SUCCESS(PhLoadResource(instance, Template, RT_DIALOG, NULL, &data)) || !data)
+        return NULL;
+
+    // 翻訳済みテンプレートが旧版なら、新しい配置に既存の翻訳を適用する。
+    selected = data;
+    resource = FindResourceExW(instance, RT_DIALOG, Template, MAKELANGID(LANG_ENGLISH, SUBLANG_ENGLISH_US));
+    if (resource)
+    {
+        HGLOBAL loaded = LoadResource(instance, resource);
+        PDLGTEMPLATEEX original = loaded ? LockResource(loaded) : NULL;
+
+        if (original && selected->cDlgItems < original->cDlgItems)
+        {
+            selected = original;
+            translate = TRUE;
+        }
+    }
+
+    panel = CreateDialogIndirectParamW(instance, (LPDLGTEMPLATE)selected, parent, DialogProc, (LPARAM)Context);
+    if (!panel)
+        return NULL;
+
+    if (translate)
+    {
+        for (HWND item = GetWindow(panel, GW_CHILD); item; item = GetWindow(item, GW_HWNDNEXT))
+        {
+            INT id = GetDlgCtrlID(item);
+            WCHAR text[128];
+
+            if ((id == -1 || id == IDC_DETAILS || id == IDC_NODES) &&
+                GetWindowTextW(item, text, (INT)RTL_NUMBER_OF(text)) > 0)
+            {
+                PhSetWindowText(item, PhTranslate(text));
+            }
+        }
+    }
+
+    // 親の翻訳リソースが旧版でも、実際のパネル高をグラフの下余白に確保する。
+    panelItem = PhAddLayoutItemExLogical(Manager, panel, NULL, anchor, &layout->Margin);
+    if (panelItem)
+    {
+        LONG height = panelItem->Rect.bottom - panelItem->Rect.top;
+
+        GraphMargin->bottom = max(GraphMargin->bottom, height + layout->Margin.bottom + 4);
+        PhLayoutManagerLayout(Manager);
+    }
+
+    ShowWindow(panel, SW_SHOW);
+    return panel;
+}
+
 VOID NTAPI LoadSettings(
     VOID
     )
@@ -844,11 +920,13 @@ LOGICAL DllMain(
             {
                 { IntegerSettingType, SETTING_NAME_ENABLE_NDIS, L"1" },
                 { StringSettingType, SETTING_NAME_INTERFACE_LIST, L"" },
+                { IntegerSettingType, SETTING_NAME_INTERFACE_LIST_INITIALIZED, L"0" },
                 { IntegerPairSettingType, SETTING_NAME_NETWORK_POSITION, L"0,0" },
                 { ScalableIntegerPairSettingType, SETTING_NAME_NETWORK_SIZE, L"@96|309,265" },
                 { StringSettingType, SETTING_NAME_NETWORK_COLUMNS, L"" },
                 { StringSettingType, SETTING_NAME_NETWORK_SORTCOLUMN, L"" },
                 { StringSettingType, SETTING_NAME_DISK_LIST, L"" },
+                { IntegerSettingType, SETTING_NAME_DISK_LIST_INITIALIZED, L"0" },
                 { IntegerPairSettingType, SETTING_NAME_DISK_POSITION, L"0,0" },
                 { ScalableIntegerPairSettingType, SETTING_NAME_DISK_SIZE, L"@96|309,265" },
                 { StringSettingType, SETTING_NAME_DISK_COUNTERS_COLUMNS, L"" },

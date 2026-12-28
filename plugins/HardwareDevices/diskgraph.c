@@ -27,6 +27,9 @@ VOID DiskDeviceUpdatePanel(
     PH_FORMAT format[3];
     WCHAR formatBuffer[256];
 
+    if (!Context->PanelWindowHandle)
+        return;
+
     PhInitFormatSize(&format[0], Context->DiskEntry->BytesReadDelta.Value);
 
     if (PhFormatToBuffer(format, 1, formatBuffer, sizeof(formatBuffer), NULL))
@@ -146,6 +149,45 @@ VOID DiskDeviceUpdateDeviceMountPoints(
     }
 }
 
+static VOID DiskDeviceInitializeHardware(
+    _In_ HWND WindowHandle,
+    _In_ PDV_DISK_ENTRY Entry
+    )
+{
+    HANDLE deviceHandle;
+    ULONG deviceNumber = Entry->DiskIndex;
+    PPH_STRING capacity = NULL;
+    PCWSTR type = L"Disk";
+    PCWSTR systemDisk;
+    PCWSTR pageFile;
+
+    if (!PhIsNullOrEmptyString(Entry->Id.DevicePath) && NT_SUCCESS(PhCreateFile(
+        &deviceHandle,
+        &Entry->Id.DevicePath->sr,
+        FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+        FILE_ATTRIBUTE_NORMAL,
+        FILE_SHARE_READ | FILE_SHARE_WRITE,
+        FILE_OPEN,
+        FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT
+        )))
+    {
+        capacity = DiskDriveQueryGeometry(deviceHandle);
+        type = DiskDriveQueryType(deviceHandle);
+        if (deviceNumber == ULONG_MAX)
+            DiskDriveQueryDeviceTypeAndNumber(deviceHandle, &deviceNumber, NULL);
+        NtClose(deviceHandle);
+    }
+
+    DiskDriveQueryVolumeUsage(deviceNumber, &systemDisk, &pageFile);
+
+    // 静的な情報はコントロールに保持し、統計の更新時には再取得しない。
+    PhSetDialogItemText(WindowHandle, IDC_DISK_CAPACITY, PhIsNullOrEmptyString(capacity) ? L"N/A" : capacity->Buffer);
+    PhSetDialogItemText(WindowHandle, IDC_DISK_TYPE, type);
+    PhSetDialogItemText(WindowHandle, IDC_DISK_SYSTEM, systemDisk);
+    PhSetDialogItemText(WindowHandle, IDC_DISK_PAGEFILE, pageFile);
+    PhClearReference(&capacity);
+}
+
 INT_PTR CALLBACK DiskDevicePanelDialogProc(
     _In_ HWND WindowHandle,
     _In_ UINT WindowMessage,
@@ -180,6 +222,7 @@ INT_PTR CALLBACK DiskDevicePanelDialogProc(
             context->DiskDevicePanelActiveLabel = GetDlgItem(WindowHandle, IDC_STAT_ACTIVE);
             context->DiskDevicePanelTimeLabel = GetDlgItem(WindowHandle, IDC_STAT_RESPONSETIME);
             context->DiskDevicePanelBytesLabel = GetDlgItem(WindowHandle, IDC_STAT_BYTESDELTA);
+            DiskDeviceInitializeHardware(WindowHandle, context->DiskEntry);
         }
         break;
     case WM_NCDESTROY:
@@ -612,9 +655,6 @@ INT_PTR CALLBACK DiskDeviceDialogProc(
     {
     case WM_INITDIALOG:
         {
-            PPH_LAYOUT_ITEM graphItem;
-            PPH_LAYOUT_ITEM panelItem;
-
             context->WindowHandle = WindowHandle;
             context->DiskPathLabel = GetDlgItem(WindowHandle, IDC_TITLE);
             context->DiskNameLabel = GetDlgItem(WindowHandle, IDC_DEVICENAME);
@@ -622,20 +662,21 @@ INT_PTR CALLBACK DiskDeviceDialogProc(
             PhInitializeLayoutManager(&context->LayoutManager, WindowHandle);
             PhAddLayoutItem(&context->LayoutManager, context->DiskPathLabel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
             PhAddLayoutItem(&context->LayoutManager, context->DiskNameLabel, NULL, PH_ANCHOR_RIGHT | PH_ANCHOR_TOP | PH_LAYOUT_FORCE_INVALIDATE);
-            graphItem = PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_GRAPH_LAYOUT), NULL, PH_ANCHOR_ALL);
-            panelItem = PhAddLayoutItem(&context->LayoutManager, GetDlgItem(WindowHandle, IDC_PANEL_LAYOUT), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM);
-            context->GraphMargin = graphItem->Margin;
-            context->GraphMarginScaled = context->GraphMargin;
-            PhGetMarginDpiValue(&context->GraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
             SetWindowFont(context->DiskPathLabel, context->SysinfoSection->Parameters->LargeFont, FALSE);
             SetWindowFont(context->DiskNameLabel, context->SysinfoSection->Parameters->MediumFont, FALSE);
             PhSetWindowText(context->DiskPathLabel, PhGetStringOrDefault(context->DiskEntry->DiskIndexName, L"Unknown"));
             PhSetWindowText(context->DiskNameLabel, PhGetStringOrDefault(context->DiskEntry->DiskName, L"Unknown"));
 
-            context->PanelWindowHandle = PhCreateDialog(PluginInstance->DllBase, MAKEINTRESOURCE(IDD_DISKDRIVE_PANEL), WindowHandle, DiskDevicePanelDialogProc, context);
-            ShowWindow(context->PanelWindowHandle, SW_SHOW);
-            PhAddLayoutItemExLogical(&context->LayoutManager, context->PanelWindowHandle, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM, &panelItem->Margin);
+            context->PanelWindowHandle = HardwareDeviceCreatePanel(
+                &context->LayoutManager,
+                MAKEINTRESOURCE(IDD_DISKDRIVE_PANEL),
+                DiskDevicePanelDialogProc,
+                context,
+                &context->GraphMargin
+                );
+            context->GraphMarginScaled = context->GraphMargin;
+            PhGetMarginDpiValue(&context->GraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
             DiskDeviceUpdateDialogDpi(context);
             DiskDeviceUpdateTitle(context);

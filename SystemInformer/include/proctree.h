@@ -164,6 +164,7 @@
 #define PHPN_USERHANDLES 0x2000000
 #define PHPN_SHORTUSERNAME 0x4000000
 #define PHPN_CURRENTDIRECTORY 0x8000000
+#define PHPN_PROCESS_CATEGORY 0x10000000u
 
 // begin_phapppub
 typedef struct _PH_PROCESS_NODE
@@ -322,6 +323,9 @@ typedef struct _PH_PROCESS_NODE
     PH_GRAPH_BUFFERS PrivateGraphBuffers;
     PH_GRAPH_BUFFERS IoGraphBuffers;
     BOOLEAN GroupCollapseInitialized;
+    BOOLEAN IsCategoryHeader;
+    UCHAR ProcessCategory;
+    UCHAR GroupCategory;
     PPH_LIST GroupChildren;
 // begin_phapppub
 } PH_PROCESS_NODE, *PPH_PROCESS_NODE;

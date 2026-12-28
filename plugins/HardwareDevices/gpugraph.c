@@ -719,7 +719,7 @@ VOID GraphicsDeviceUpdatePanel(
     _In_ PDV_GPU_SYSINFO_CONTEXT Context
     )
 {
-    if (!Context->GpuGrid)
+    if (!Context->GpuGrid || !Context->GpuPanel)
         return;
 
     GpuGraphUpdateMemoryLabels(
@@ -977,8 +977,6 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
     {
     case WM_INITDIALOG:
         {
-            PPH_LAYOUT_ITEM graphItem;
-            PPH_LAYOUT_ITEM panelItem;
             PPH_STRING adapterDescription;
             PPH_STRING deviceName;
 
@@ -986,11 +984,6 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
 
             PhInitializeLayoutManager(&context->GpuLayoutManager, WindowHandle);
             PhAddLayoutItem(&context->GpuLayoutManager, GetDlgItem(WindowHandle, IDC_GPUNAME), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
-            graphItem = PhAddLayoutItem(&context->GpuLayoutManager, GetDlgItem(WindowHandle, IDC_GRAPH_LAYOUT), NULL, PH_ANCHOR_ALL);
-            panelItem = PhAddLayoutItem(&context->GpuLayoutManager, GetDlgItem(WindowHandle, IDC_PANEL_LAYOUT), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM);
-            context->GpuGraphMargin = graphItem->Margin;
-            context->GpuGraphMarginScaled = context->GpuGraphMargin;
-            PhGetMarginDpiValue(&context->GpuGraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
             SetWindowFont(GetDlgItem(WindowHandle, IDC_TITLE), context->SysinfoSection->Parameters->LargeFont, FALSE);
             SetWindowFont(GetDlgItem(WindowHandle, IDC_GPUNAME), context->SysinfoSection->Parameters->MediumFont, FALSE);
@@ -1006,10 +999,15 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
             else
                 PhSetDialogItemText(WindowHandle, IDC_GPUNAME, PhTranslate(L"Unknown"));
 
-            context->GpuPanel = PhCreateDialog(PluginInstance->DllBase, MAKEINTRESOURCE(IDD_GPUDEVICE_PANEL), WindowHandle, GraphicsDevicePanelDialogProc, context);
-            ShowWindow(context->GpuPanel, SW_SHOW);
-            UpdateWindow(context->GpuPanel);
-            PhAddLayoutItemExLogical(&context->GpuLayoutManager, context->GpuPanel, NULL, PH_ANCHOR_LEFT | PH_ANCHOR_RIGHT | PH_ANCHOR_BOTTOM, &panelItem->Margin);
+            context->GpuPanel = HardwareDeviceCreatePanel(
+                &context->GpuLayoutManager,
+                MAKEINTRESOURCE(IDD_GPUDEVICE_PANEL),
+                GraphicsDevicePanelDialogProc,
+                context,
+                &context->GpuGraphMargin
+                );
+            context->GpuGraphMarginScaled = context->GpuGraphMargin;
+            PhGetMarginDpiValue(&context->GpuGraphMarginScaled, context->SysinfoSection->Parameters->WindowDpi, TRUE);
 
             GraphicsDeviceCreateGraphs(context);
             GraphicsDeviceLayoutGraphs(context);
@@ -1073,6 +1071,39 @@ INT_PTR CALLBACK GraphicsDeviceDialogProc(
     return FALSE;
 }
 
+static VOID GraphicsDeviceInitializeDriver(
+    _In_ HWND WindowHandle,
+    _In_ PDV_GPU_ENTRY Entry
+    )
+{
+    PPH_STRING driverDate = NULL;
+    PPH_STRING driverVersion = NULL;
+    PPH_STRING location = NULL;
+
+    if (!PhIsNullOrEmptyString(Entry->Id.DevicePath) && GraphicsQueryDeviceProperties(
+        Entry->Id.DevicePath->Buffer,
+        NULL,
+        &driverDate,
+        &driverVersion,
+        &location,
+        NULL,
+        NULL
+        ))
+    {
+        // 取得できない項目はダイアログの既定値を残す。
+        if (!PhIsNullOrEmptyString(driverVersion))
+            PhSetDialogItemText(WindowHandle, IDC_GPU_DRIVER_VERSION, driverVersion->Buffer);
+        if (!PhIsNullOrEmptyString(driverDate))
+            PhSetDialogItemText(WindowHandle, IDC_GPU_DRIVER_DATE, driverDate->Buffer);
+        if (!PhIsNullOrEmptyString(location))
+            PhSetDialogItemText(WindowHandle, IDC_GPU_LOCATION, location->Buffer);
+    }
+
+    PhClearReference(&driverDate);
+    PhClearReference(&driverVersion);
+    PhClearReference(&location);
+}
+
 INT_PTR CALLBACK GraphicsDevicePanelDialogProc(
     _In_ HWND WindowHandle,
     _In_ UINT WindowMessage,
@@ -1106,6 +1137,7 @@ INT_PTR CALLBACK GraphicsDevicePanelDialogProc(
             context->GpuPanelDedicatedLimitLabel = GetDlgItem(WindowHandle, IDC_ZDEDICATEDLIMIT_V);
             context->GpuPanelSharedUsageLabel = GetDlgItem(WindowHandle, IDC_ZSHAREDCURRENT_V);
             context->GpuPanelSharedLimitLabel = GetDlgItem(WindowHandle, IDC_ZSHAREDLIMIT_V);
+            GraphicsDeviceInitializeDriver(WindowHandle, context->DeviceEntry);
         }
         break;
     case WM_NCDESTROY:

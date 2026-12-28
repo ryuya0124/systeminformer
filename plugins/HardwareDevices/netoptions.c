@@ -47,6 +47,8 @@ static int __cdecl AdapterEntryCompareFunction(
     return uint64cmp(entry1->DeviceLuid.Value, entry2->DeviceLuid.Value);
 }
 
+static VOID NetAdaptersRegisterDefaults(VOID);
+
 VOID NetAdaptersLoadList(
     VOID
     )
@@ -67,28 +69,35 @@ VOID NetAdaptersLoadList(
             PH_STRINGREF part1;
             PH_STRINGREF part2;
             PH_STRINGREF part3;
+            PPH_STRING guidString;
             IF_LUID ifLuid;
             DV_NETADAPTER_ID id;
             PDV_NETADAPTER_ENTRY entry;
-
-            if (remaining.Length == 0)
-                break;
 
             PhSplitStringRefAtChar(&remaining, L',', &part1, &remaining);
             PhSplitStringRefAtChar(&remaining, L',', &part2, &remaining);
             PhSplitStringRefAtChar(&remaining, L',', &part3, &remaining);
 
-            PhStringToInteger64(&part1, 10, &ifindex);
-            PhStringToInteger64(&part2, 10, &luid64);
+            if (!PhStringToUInt64(&part1, 10, &ifindex) || ifindex > ULONG_MAX ||
+                !PhStringToUInt64(&part2, 10, &luid64) || !part3.Length)
+            {
+                continue;
+            }
 
             ifLuid.Value = luid64;
 
-            InitializeNetAdapterId(&id, (IF_INDEX)ifindex, ifLuid, PhCreateString2(&part3));
+            guidString = PhCreateString2(&part3);
+            InitializeNetAdapterId(&id, (IF_INDEX)ifindex, ifLuid, guidString);
+            PhDereferenceObject(guidString);
             entry = CreateNetAdapterEntry(&id);
             DeleteNetAdapterId(&id);
 
             entry->UserReference = TRUE;
         }
+    }
+    else if (PhGetIntegerSetting(SETTING_NAME_INTERFACE_LIST_INITIALIZED) == 0)
+    {
+        NetAdaptersRegisterDefaults();
     }
 
     PhClearReference(&settingsString);
@@ -153,6 +162,77 @@ VOID NetAdaptersSaveList(
     settingsString = PhFinalStringBuilderString(&stringBuilder);
     PhSetStringSetting2(SETTING_NAME_INTERFACE_LIST, &settingsString->sr);
     PhDereferenceObject(settingsString);
+
+    // 手動で全項目を外した場合も、次回起動時に自動登録しない。
+    PhSetIntegerSetting(SETTING_NAME_INTERFACE_LIST_INITIALIZED, 1);
+}
+
+static int __cdecl NetAdapterCompareInterfaceRows(
+    _In_ const void *Element1,
+    _In_ const void *Element2
+    )
+{
+    const MIB_IF_ROW2* row1 = Element1;
+    const MIB_IF_ROW2* row2 = Element2;
+
+    return uint64cmp(row1->InterfaceLuid.Value, row2->InterfaceLuid.Value);
+}
+
+static BOOLEAN NetAdapterIsDefault(
+    _In_ const MIB_IF_ROW2* Row
+    )
+{
+    // 設定画面と同様に、接続中で物理コネクタを持つアダプターだけを対象にする。
+    BOOLEAN devicePresent = Row->MediaConnectState == MediaConnectStateConnected;
+    BOOLEAN softwareDevice = !Row->InterfaceAndOperStatusFlags.HardwareInterface ||
+        !Row->InterfaceAndOperStatusFlags.ConnectorPresent ||
+        Row->InterfaceAndOperStatusFlags.FilterInterface ||
+        Row->InterfaceAndOperStatusFlags.EndPointInterface;
+
+    return devicePresent && !softwareDevice && Row->InterfaceLuid.Value != 0 &&
+        Row->Type != IF_TYPE_SOFTWARE_LOOPBACK && Row->Type != IF_TYPE_TUNNEL &&
+        Row->TunnelType == TUNNEL_TYPE_NONE && !IsEqualGUID(&Row->InterfaceGuid, &GUID_NULL);
+}
+
+static VOID NetAdaptersRegisterDefaults(
+    VOID
+    )
+{
+    PMIB_IF_TABLE2 table = NULL;
+    ULONG64 previousLuid = 0;
+
+    // 列挙に失敗した場合は初期化済みにせず、次回起動時に再試行する。
+    if (!NETIO_SUCCESS(GetIfTable2(&table)) || !table)
+        return;
+
+    qsort(table->Table, table->NumEntries, sizeof(MIB_IF_ROW2), NetAdapterCompareInterfaceRows);
+
+    for (ULONG i = 0; i < table->NumEntries; i++)
+    {
+        const MIB_IF_ROW2* row = &table->Table[i];
+        PPH_STRING guidString;
+        DV_NETADAPTER_ID id;
+        PDV_NETADAPTER_ENTRY entry;
+
+        if (!NetAdapterIsDefault(row) || row->InterfaceLuid.Value == previousLuid)
+            continue;
+
+        guidString = PhFormatGuid(&row->InterfaceGuid);
+        if (!guidString)
+            continue;
+
+        InitializeNetAdapterId(&id, row->InterfaceIndex, row->InterfaceLuid, guidString);
+        PhDereferenceObject(guidString);
+        entry = CreateNetAdapterEntry(&id);
+        DeleteNetAdapterId(&id);
+
+        entry->UserReference = TRUE;
+        entry->DevicePresent = TRUE;
+        previousLuid = row->InterfaceLuid.Value;
+    }
+
+    FreeMibTable(table);
+    NetAdaptersSaveList();
 }
 
 BOOLEAN FindAdapterEntry(

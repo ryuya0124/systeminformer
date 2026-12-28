@@ -2828,6 +2828,22 @@
         }
       ]
     },
+    "GroupProcessesByCategory": {
+      "description": "Groups process rows into Apps, Background processes and Windows processes. With GroupProcesses enabled, each group appears once and a visible app window in any member puts the group in Apps.",
+      "default": "1",
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "0",
+            "1"
+          ]
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
     "PropagateCpuUsage": {
       "description": "Boolean-like flag stored as '0' or '1'.\n\nSetting: Propagates CPU usage of child processes to their parents in the tree view.",
       "anyOf": [

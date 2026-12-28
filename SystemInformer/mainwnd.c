@@ -1457,6 +1457,12 @@ VOID PhMwpOnCommand(
             PhReloadSettingsProcessTreeList();
         }
         break;
+    case ID_VIEW_GROUPPROCESSESBYCATEGORY:
+        {
+            PH_SET_INTEGER_CACHED_SETTING(GroupProcessesByCategory, !PhCsGroupProcessesByCategory);
+            PhReloadSettingsProcessTreeList();
+        }
+        break;
     case ID_VIEW_SORTCHILDPROCESSES:
         {
             PH_SET_INTEGER_CACHED_SETTING(SortChildProcesses, !PhCsSortChildProcesses);

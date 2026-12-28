@@ -23,6 +23,7 @@
 
 #include <appresolver.h>
 #include <cpysave.h>
+#include <dwmapi.h>
 #include <emenu.h>
 #include <hndlinfo.h>
 #include <kphuser.h>
@@ -85,6 +86,10 @@ static VOID PhpDeselectHiddenProcessNodes(
     VOID
     );
 
+static BOOLEAN PhpUpdateProcessCategories(
+    VOID
+    );
+
 static PCWSTR PhpGetProcessTreeMemoryColumnName(
     _In_ ULONG ColumnId
     );
@@ -109,6 +114,28 @@ static PPH_LIST ProcessNodeRootList; // list of root nodes
 static PPH_LIST ProcessNodeGroupRootList;
 static BOOLEAN ProcessNodeGroupsDirty;
 static PH_TN_FILTER_SUPPORT FilterSupport;
+
+typedef enum _PHP_PROCESS_CATEGORY
+{
+    ProcessCategoryApps,
+    ProcessCategoryBackground,
+    ProcessCategoryWindows,
+    ProcessCategoryCount
+} PHP_PROCESS_CATEGORY;
+
+typedef struct _PHP_PROCESS_SECTION
+{
+    PH_PROCESS_NODE Header;
+    WCHAR Text[96];
+} PHP_PROCESS_SECTION, *PPHP_PROCESS_SECTION;
+
+// 見出しを実プロセスの一覧、PID ハッシュ、フィルター、拡張領域に登録しない。
+static PHP_PROCESS_SECTION ProcessSections[ProcessCategoryCount];
+static PPH_TREENEW_NODE VisibleProcessSections[ProcessCategoryCount];
+static PPH_LIST ProcessGroupMembers;
+static PPH_HASHTABLE AppWindowProcessIds;
+static HFONT ProcessSectionFont;
+static HFONT ProcessSectionBaseFont;
 
 CONST BOOLEAN PhProcessTreeListStateHighlighting = TRUE;
 static PPH_POINTER_LIST ProcessNodeStateList = NULL; // list of nodes which need to be processed
@@ -140,6 +167,17 @@ VOID PhProcessTreeListInitialization(
     ProcessNodeRootList = PhCreateList(10);
     ProcessNodeGroupRootList = PhCreateList(10);
     ProcessNodeGroupsDirty = TRUE;
+    ProcessGroupMembers = PhCreateList(16);
+
+    for (ULONG i = 0; i < ProcessCategoryCount; i++)
+    {
+        PPH_PROCESS_NODE header = &ProcessSections[i].Header;
+
+        PhInitializeTreeNewNode(&header->Node);
+        header->Node.Unselectable = TRUE;
+        header->IsCategoryHeader = TRUE;
+        header->Children = PhCreateList(16);
+    }
 }
 
 static PCWSTR PhpGetProcessTreeMemoryColumnName(
@@ -655,6 +693,11 @@ VOID PhReloadSettingsProcessTreeList(
     for (i = 0; i < ProcessNodeList->Count; i++)
         PhpInitializeProcessNodeGrouping(ProcessNodeList->Items[i]);
 
+    if (!PhCsGroupProcessesByCategory)
+        PhClearReference(&AppWindowProcessIds);
+    else if (!AppWindowProcessIds)
+        PhpUpdateProcessCategories();
+
     PhpDeselectHiddenProcessNodes();
     PhInvalidateAllProcessNodes();
     TreeNew_NodesStructured(ProcessTreeListHandle);
@@ -700,6 +743,210 @@ FORCEINLINE BOOLEAN PhpValidateParentProcessNode(
         return PH_IS_FAKE_PROCESS_ID(Child->ProcessId) ||
             Parent->ProcessItem->CreateTime.QuadPart <= Child->ProcessItem->CreateTime.QuadPart;
     }
+}
+
+static BOOL CALLBACK PhpEnumCoreWindows(
+    _In_ HWND WindowHandle,
+    _In_ LPARAM Context
+    )
+{
+    WCHAR className[64];
+    CLIENT_ID clientId;
+
+    if (NT_SUCCESS(PhGetClassName(WindowHandle, className, RTL_NUMBER_OF(className), NULL)) &&
+        PhEqualStringZ(className, L"Windows.UI.Core.CoreWindow", FALSE) &&
+        NT_SUCCESS(PhGetWindowClientId(WindowHandle, &clientId)) && clientId.UniqueProcess)
+    {
+        PhAddItemSimpleHashtable((PPH_HASHTABLE)Context, clientId.UniqueProcess, WindowHandle);
+    }
+
+    return TRUE;
+}
+
+static BOOL CALLBACK PhpEnumAppWindows(
+    _In_ HWND WindowHandle,
+    _In_ LPARAM Context
+    )
+{
+    ULONG exStyle;
+    ULONG cloaked = 0;
+    RECT rect;
+    CLIENT_ID clientId;
+    PPH_PROCESS_NODE node;
+
+    if (!IsWindowVisible(WindowHandle) ||
+        !NT_SUCCESS(PhGetWindowClientId(WindowHandle, &clientId)) || !clientId.UniqueProcess)
+    {
+        return TRUE;
+    }
+
+    // タイトル・応答状態列の主ウィンドウも同時に取得する。所有者やツール属性は分類だけに使う。
+    node = PhFindProcessNode(clientId.UniqueProcess);
+    if (node && node->ProcessItem &&
+        ((node->ProcessItem->IsImmersive && GetProp(WindowHandle, L"Windows.ImmersiveShell.IdentifyAsMainCoreWindow")) ||
+        (!node->WindowHandle && (PhGetWindowStyle(WindowHandle) & WS_DLGFRAME))))
+    {
+        node->WindowHandle = WindowHandle;
+    }
+
+    if (GetWindow(WindowHandle, GW_OWNER))
+        return TRUE;
+
+    exStyle = PhGetWindowStyleEx(WindowHandle);
+    if ((exStyle & WS_EX_TOOLWINDOW) && !(exStyle & WS_EX_APPWINDOW))
+        return TRUE;
+
+    // PhGetWindowRect は空の矩形も除外する。DWM の照会は候補を絞ってから行う。
+    if (!PhGetWindowRect(WindowHandle, &rect) ||
+        FAILED(PhGetWindowThemeAttribute(WindowHandle, DWMWA_CLOAKED, &cloaked, sizeof(cloaked))) || cloaked)
+    {
+        return TRUE;
+    }
+
+    PhAddItemSimpleHashtable((PPH_HASHTABLE)Context, clientId.UniqueProcess, WindowHandle);
+
+    // 同じホストが複数の UWP アプリを表示する場合も、各フレームの子を調べる。
+    if (node && node->ProcessItem && node->ProcessItem->ProcessName &&
+        PhEqualString2(node->ProcessItem->ProcessName, L"ApplicationFrameHost.exe", TRUE))
+    {
+        EnumChildWindows(WindowHandle, PhpEnumCoreWindows, Context);
+    }
+
+    return TRUE;
+}
+
+static BOOLEAN PhpIsWindowsProcess(
+    _In_ PPH_PROCESS_ITEM ProcessItem
+    )
+{
+    static CONST PH_STRINGREF coreNames[] =
+    {
+        PH_STRINGREF_INIT(L"svchost.exe"), PH_STRINGREF_INIT(L"dwm.exe"),
+        PH_STRINGREF_INIT(L"csrss.exe"), PH_STRINGREF_INIT(L"smss.exe"),
+        PH_STRINGREF_INIT(L"wininit.exe"), PH_STRINGREF_INIT(L"services.exe"),
+        PH_STRINGREF_INIT(L"lsass.exe"), PH_STRINGREF_INIT(L"winlogon.exe"),
+        PH_STRINGREF_INIT(L"sihost.exe"), PH_STRINGREF_INIT(L"fontdrvhost.exe"),
+        PH_STRINGREF_INIT(L"RuntimeBroker.exe"), PH_STRINGREF_INIT(L"ctfmon.exe"),
+        PH_STRINGREF_INIT(L"conhost.exe"), PH_STRINGREF_INIT(L"explorer.exe"),
+        PH_STRINGREF_INIT(L"ApplicationFrameHost.exe"), PH_STRINGREF_INIT(L"SearchHost.exe"),
+        PH_STRINGREF_INIT(L"StartMenuExperienceHost.exe"), PH_STRINGREF_INIT(L"ShellExperienceHost.exe")
+    };
+    PH_STRINGREF name = PhGetStringRef(ProcessItem->ProcessName);
+    PH_STRINGREF path = PhGetStringRef(ProcessItem->FileName);
+    PH_STRINGREF systemRoot;
+
+    // 拡張情報がない環境では、イメージパスを持たないシステムプロセスを名前でも識別する。
+    if (PH_IS_FAKE_PROCESS_ID(ProcessItem->ProcessId) ||
+        ProcessItem->ProcessId == SYSTEM_IDLE_PROCESS_ID || ProcessItem->ProcessId == SYSTEM_PROCESS_ID ||
+        ProcessItem->IsSystemProcess || ProcessItem->IsSecureSystem ||
+        (!path.Length && (PhEqualStringRef2(&name, L"Registry", TRUE) ||
+            PhEqualStringRef2(&name, L"MemCompression", TRUE) ||
+            PhEqualStringRef2(&name, L"Secure System", TRUE))))
+    {
+        return TRUE;
+    }
+
+    if (ProcessItem->Sid && (PhEqualSid(ProcessItem->Sid, (PSID)&PhSeLocalSystemSid) ||
+        PhEqualSid(ProcessItem->Sid, (PSID)&PhSeLocalServiceSid) ||
+        PhEqualSid(ProcessItem->Sid, (PSID)&PhSeNetworkServiceSid)))
+    {
+        return TRUE;
+    }
+
+    if (!path.Length)
+        return FALSE;
+
+    // プロバイダーが判定済みの実行ファイルと、NT パス・ドライブ文字の両方に対応する。
+    if ((ProcessItem->KnownProcessType & KnownProcessTypeMask) != UnknownProcessType)
+        return TRUE;
+
+    PhGetNtSystemRoot(&systemRoot);
+    if (!systemRoot.Length || !PhStartsWithStringRef(&path, &systemRoot, TRUE))
+    {
+        PhGetSystemRoot(&systemRoot);
+        if (!systemRoot.Length || !PhStartsWithStringRef(&path, &systemRoot, TRUE))
+            return FALSE;
+    }
+
+    PhSkipStringRef(&path, systemRoot.Length);
+    if (PhEqualStringRef2(&path, L"\\explorer.exe", TRUE))
+        return TRUE;
+
+    if (PhStartsWithStringRef2(&path, L"\\SystemApps\\", TRUE))
+    {
+        return PhEqualStringRef2(&name, L"SearchHost.exe", TRUE) ||
+            PhEqualStringRef2(&name, L"StartMenuExperienceHost.exe", TRUE) ||
+            PhEqualStringRef2(&name, L"ShellExperienceHost.exe", TRUE);
+    }
+
+    if (!PhStartsWithStringRef2(&path, L"\\System32\\", TRUE) &&
+        !PhStartsWithStringRef2(&path, L"\\SysWOW64\\", TRUE))
+    {
+        return FALSE;
+    }
+
+    if (ProcessItem->SessionId == 0 ||
+        (ProcessItem->VersionInfo.CompanyName &&
+            PhEqualString2(ProcessItem->VersionInfo.CompanyName, L"Microsoft Corporation", TRUE)) ||
+        (ProcessItem->VerifyResult == VrTrusted && ProcessItem->VerifySignerName &&
+            (PhEqualString2(ProcessItem->VerifySignerName, L"Microsoft Corporation", TRUE) ||
+            PhEqualString2(ProcessItem->VerifySignerName, L"Microsoft Windows", TRUE))))
+    {
+        return TRUE;
+    }
+
+    for (ULONG i = 0; i < RTL_NUMBER_OF(coreNames); i++)
+    {
+        if (PhEqualStringRef(&name, &coreNames[i], TRUE))
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+static BOOLEAN PhpUpdateProcessCategories(
+    VOID
+    )
+{
+    BOOLEAN changed = FALSE;
+
+    if (!AppWindowProcessIds)
+        AppWindowProcessIds = PhCreateSimpleHashtable(64);
+    else
+        PhClearHashtable(AppWindowProcessIds);
+
+    // 列の描画、ソート、フィルター変更では再列挙せず、直近の更新結果を使う。
+    if (!EnumWindows(PhpEnumAppWindows, (LPARAM)AppWindowProcessIds))
+        return FALSE;
+
+    for (ULONG i = 0; i < ProcessNodeList->Count; i++)
+    {
+        PPH_PROCESS_NODE node = ProcessNodeList->Items[i];
+        PHP_PROCESS_CATEGORY category;
+
+        if (!(node->ProcessItem->State & PH_PROCESS_ITEM_REMOVED) &&
+            PhFindItemSimpleHashtable(AppWindowProcessIds, node->ProcessId))
+        {
+            category = ProcessCategoryApps;
+        }
+        else
+        {
+            // パスや発行元は、ウィンドウを失ったときとプロバイダーの変更通知後だけ再判定する。
+            if (node->ProcessCategory != ProcessCategoryApps && FlagOn(node->ValidMask, PHPN_PROCESS_CATEGORY))
+                continue;
+
+            category = PhpIsWindowsProcess(node->ProcessItem) ? ProcessCategoryWindows : ProcessCategoryBackground;
+            node->ValidMask |= PHPN_PROCESS_CATEGORY;
+        }
+
+        if (node->ProcessCategory != category)
+        {
+            node->ProcessCategory = (UCHAR)category;
+            changed = TRUE;
+        }
+    }
+
+    return changed;
 }
 
 static BOOLEAN PhpIsSameProcessGroup(
@@ -799,6 +1046,9 @@ static PPH_PROCESS_NODE PhpGetProcessNodeParent(
     _In_ PPH_PROCESS_NODE Node
     )
 {
+    if (PhCsGroupProcessesByCategory && !PhCsGroupProcesses)
+        return NULL;
+
     if (PhCsGroupProcesses && Node->Parent && !PhpIsSameProcessGroup(Node, Node->Parent))
         return NULL;
 
@@ -816,6 +1066,134 @@ static PPH_LIST PhpGetProcessNodeRootList(
     }
 
     return ProcessNodeRootList;
+}
+
+static BOOLEAN PhpIsProcessNodeHiddenByParent(
+    _In_ PPH_PROCESS_NODE Node
+    )
+{
+    PPH_PROCESS_NODE parent;
+
+    for (parent = PhpGetProcessNodeParent(Node); parent; parent = PhpGetProcessNodeParent(parent))
+    {
+        if (PhCsGroupProcessesByCategory && !parent->Node.Visible)
+            break;
+        if (!parent->Node.Expanded)
+            return TRUE;
+    }
+
+    return FALSE;
+}
+
+static VOID PhpFormatProcessSection(
+    _Inout_ PPHP_PROCESS_SECTION Section,
+    _In_ ULONG Category
+    )
+{
+    static PCWSTR const names[] =
+    {
+        PH_UI_TEXT(L"Apps"), PH_UI_TEXT(L"Background processes"), PH_UI_TEXT(L"Windows processes")
+    };
+    static PCWSTR const japaneseNames[] =
+    {
+        L"アプリ", L"バックグラウンド プロセス", L"Windows プロセス"
+    };
+    PH_FORMAT format[4];
+    SIZE_T length;
+    PPH_STRINGREF text = &Section->Header.TextCache[PHPRTLC_NAME];
+
+    PhInitFormatS(&format[0], PRIMARYLANGID(PhGetUILanguageId()) == LANG_JAPANESE ?
+        japaneseNames[Category] : PhTranslate(names[Category]));
+    PhInitFormatS(&format[1], L" (");
+    PhInitFormatU(&format[2], Section->Header.Children->Count);
+    PhInitFormatC(&format[3], L')');
+
+    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), Section->Text, sizeof(Section->Text), &length))
+    {
+        text->Buffer = Section->Text;
+        text->Length = length - sizeof(UNICODE_NULL);
+    }
+    else
+    {
+        PhInitializeStringRef(text, names[Category]);
+    }
+}
+
+static ULONG PhpRebuildProcessSections(
+    VOID
+    )
+{
+    PPH_LIST roots = PhCsGroupProcesses ? PhpGetProcessNodeRootList() : ProcessNodeList;
+    ULONG count = 0;
+    BOOLEAN selectionChanged = FALSE;
+
+    for (ULONG i = 0; i < ProcessCategoryCount; i++)
+        PhClearList(ProcessSections[i].Header.Children);
+
+    for (ULONG i = 0; i < roots->Count; i++)
+    {
+        PPH_PROCESS_NODE root = roots->Items[i];
+        UCHAR category = root->ProcessCategory;
+        PPH_PROCESS_NODE header;
+        PVOID *members = &roots->Items[i];
+        ULONG memberCount = 1;
+
+        // 折りたたみや検索に左右されず、同じ実行ファイルの子孫を一度ずつ調べる。
+        if (PhCsGroupProcesses && root->GroupChildren->Count)
+        {
+            PhClearList(ProcessGroupMembers);
+            PhAddItemList(ProcessGroupMembers, root);
+
+            for (ULONG j = 0; j < ProcessGroupMembers->Count; j++)
+            {
+                PPH_PROCESS_NODE member = ProcessGroupMembers->Items[j];
+                PPH_LIST children = member->GroupChildren;
+
+                if (member->ProcessCategory == ProcessCategoryApps)
+                    category = ProcessCategoryApps;
+                if (children->Count)
+                    PhAddItemsList(ProcessGroupMembers, children->Items, children->Count);
+            }
+
+            members = ProcessGroupMembers->Items;
+            memberCount = ProcessGroupMembers->Count;
+        }
+
+        header = &ProcessSections[category].Header;
+        for (ULONG j = 0; j < memberCount; j++)
+        {
+            PPH_PROCESS_NODE member = members[j];
+
+            member->GroupCategory = category;
+            if (member->Node.Selected && (!header->Node.Expanded || !member->Node.Visible ||
+                PhpIsProcessNodeHiddenByParent(member)))
+            {
+                member->Node.Selected = FALSE;
+                selectionChanged = TRUE;
+            }
+
+            // 検索で親だけが非表示になったときは、一致した子を見出し直下に移す。
+            if (member->Node.Visible && (member == root || !member->Parent || !member->Parent->Node.Visible))
+                PhAddItemList(header->Children, member);
+        }
+    }
+
+    for (ULONG i = 0; i < ProcessCategoryCount; i++)
+    {
+        PPHP_PROCESS_SECTION section = &ProcessSections[i];
+
+        section->Header.Node.Visible = section->Header.Children->Count != 0;
+        if (section->Header.Node.Visible)
+        {
+            PhpFormatProcessSection(section, i);
+            VisibleProcessSections[count++] = &section->Header.Node;
+        }
+    }
+
+    if (selectionChanged)
+        PhpProcessTreeNewCallback(ProcessTreeListHandle, TreeNewSelectionChanged, NULL, NULL, NULL);
+
+    return count;
 }
 
 static VOID PhpInitializeProcessNodeGrouping(
@@ -843,6 +1221,9 @@ static BOOLEAN PhpIsProcessTreeHierarchical(
     VOID
     )
 {
+    if (PhCsGroupProcessesByCategory)
+        return !!PhCsGroupProcesses;
+
     return PhCsGroupProcesses || PhCsSortChildProcesses || ProcessTreeListSortOrder == NoSortOrder;
 }
 
@@ -881,25 +1262,18 @@ static VOID PhpDeselectHiddenProcessNodes(
     ULONG i;
     BOOLEAN changed = FALSE;
 
-    if (!PhpIsProcessTreeHierarchical())
+    // カテゴリ表示では再構築時に移動先の見出しの展開状態も含めて確認する。
+    if (PhCsGroupProcessesByCategory || !PhpIsProcessTreeHierarchical())
         return;
 
     for (i = 0; i < ProcessNodeList->Count; i++)
     {
         PPH_PROCESS_NODE node = ProcessNodeList->Items[i];
-        PPH_PROCESS_NODE parent;
 
-        if (!node->Node.Selected)
-            continue;
-
-        for (parent = PhpGetProcessNodeParent(node); parent; parent = PhpGetProcessNodeParent(parent))
+        if (node->Node.Selected && PhpIsProcessNodeHiddenByParent(node))
         {
-            if (!parent->Node.Expanded)
-            {
-                node->Node.Selected = FALSE;
-                changed = TRUE;
-                break;
-            }
+            node->Node.Selected = FALSE;
+            changed = TRUE;
         }
     }
 
@@ -934,6 +1308,7 @@ PPH_PROCESS_NODE PhAddProcessNode(
 
     processNode->ProcessId = ProcessItem->ProcessId;
     processNode->ProcessItem = ProcessItem;
+    processNode->ProcessCategory = ProcessCategoryBackground;
     PhReferenceObject(ProcessItem);
 
     memset(processNode->TextCache, 0, sizeof(PH_STRINGREF) * PHPRTLC_MAXIMUM);
@@ -1193,6 +1568,7 @@ VOID PhUpdateProcessNode(
     )
 {
     memset(ProcessNode->TextCache, 0, sizeof(PH_STRINGREF) * PHPRTLC_MAXIMUM);
+    ProcessNode->ValidMask &= ~PHPN_PROCESS_CATEGORY;
 
     PhClearReference(&ProcessNode->TooltipText);
 
@@ -1291,7 +1667,14 @@ VOID PhTickProcessNodes(
 
         // The name and PID never change, so we don't invalidate that.
         memset(&node->TextCache[2], 0, sizeof(PH_STRINGREF) * (PHPRTLC_MAXIMUM - 2));
-        node->ValidMask &= PHPN_OSCONTEXT | PHPN_IMAGE | PHPN_DPIAWARENESS | PHPN_APPID | PHPN_DESKTOPINFO | PHPN_CODEPAGE | PHPN_GRANTEDACCESS; // Items that always remain valid
+        node->ValidMask &= PHPN_OSCONTEXT | PHPN_IMAGE | PHPN_DPIAWARENESS | PHPN_APPID |
+            PHPN_DESKTOPINFO | PHPN_CODEPAGE | PHPN_GRANTEDACCESS | PHPN_PROCESS_CATEGORY;
+
+        if (PhCsGroupProcessesByCategory)
+        {
+            node->WindowHandle = NULL;
+            node->WindowHung = FALSE;
+        }
 
         // The DPI awareness defaults to unaware if not set or declared in the manifest in which case
         // it can be changed once, so we can only be sure that it won't be changed again if it is different
@@ -1307,7 +1690,8 @@ VOID PhTickProcessNodes(
 
     fullyInvalidated = FALSE;
 
-    if (PhCsSortRootProcesses || PhCsSortChildProcesses || ProcessTreeListSortOrder != NoSortOrder)
+    if ((PhCsGroupProcessesByCategory && PhpUpdateProcessCategories()) ||
+        PhCsSortRootProcesses || PhCsSortChildProcesses || ProcessTreeListSortOrder != NoSortOrder)
     {
         // Force a rebuild to sort the items.
         TreeNew_NodesStructured(ProcessTreeListHandle);
@@ -1661,7 +2045,7 @@ static VOID PhpUpdateProcessNodeWindow(
                 }
             }
 
-            if (!ProcessNode->WindowHandle)
+            if (!PhCsGroupProcessesByCategory && !ProcessNode->WindowHandle)
             {
                 ProcessNode->WindowHandle = PhGetProcessMainWindow(
                     ProcessNode->ProcessId,
@@ -3702,6 +4086,98 @@ BEGIN_SORT_FUNCTION(CurrentDirectory)
 }
 END_SORT_FUNCTION
 
+// 通知を購読するプラグインにも見出しを渡さないよう、列マネージャーより先に判定する。
+static PPH_PROCESS_NODE PhpGetProcessTreeMessageNode(
+    _In_ PH_TREENEW_MESSAGE Message,
+    _In_opt_ PVOID Parameter
+    )
+{
+    if (!Parameter)
+        return NULL;
+
+    switch (Message)
+    {
+    case TreeNewGetChildren:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_GET_CHILDREN)Parameter)->Node;
+    case TreeNewIsLeaf:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_IS_LEAF)Parameter)->Node;
+    case TreeNewGetCellText:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_GET_CELL_TEXT)Parameter)->Node;
+    case TreeNewGetNodeColor:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_GET_NODE_COLOR)Parameter)->Node;
+    case TreeNewGetNodeFont:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_GET_NODE_FONT)Parameter)->Node;
+    case TreeNewGetNodeIcon:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_GET_NODE_ICON)Parameter)->Node;
+    case TreeNewGetCellTooltip:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_GET_CELL_TOOLTIP)Parameter)->Node;
+    case TreeNewCustomDraw:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_CUSTOM_DRAW)Parameter)->Node;
+    case TreeNewNodeExpanding:
+    case TreeNewNodeSelecting:
+        return (PPH_PROCESS_NODE)Parameter;
+    case TreeNewLeftClick:
+    case TreeNewRightClick:
+    case TreeNewMiddleClick:
+    case TreeNewLeftDoubleClick:
+    case TreeNewRightDoubleClick:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_MOUSE_EVENT)Parameter)->Node;
+    case TreeNewContextMenu:
+        return (PPH_PROCESS_NODE)((PPH_TREENEW_CONTEXT_MENU)Parameter)->Node;
+    default:
+        return NULL;
+    }
+}
+
+static BOOLEAN PhpHandleProcessSectionMessage(
+    _In_ HWND WindowHandle,
+    _In_ PPH_PROCESS_NODE Header,
+    _In_ PH_TREENEW_MESSAGE Message,
+    _In_ PVOID Parameter
+    )
+{
+    switch (Message)
+    {
+    case TreeNewIsLeaf:
+        ((PPH_TREENEW_IS_LEAF)Parameter)->IsLeaf = Header->Children->Count == 0;
+        return TRUE;
+    case TreeNewGetCellText:
+        {
+            PPH_TREENEW_GET_CELL_TEXT cell = Parameter;
+
+            if (cell->Id == PHPRTLC_NAME)
+                cell->Text = Header->TextCache[PHPRTLC_NAME];
+            else
+                PhInitializeStringRef(&cell->Text, L"");
+        }
+        return TRUE;
+    case TreeNewGetNodeFont:
+        {
+            HFONT font = GetWindowFont(WindowHandle);
+
+            if (font != ProcessSectionBaseFont)
+            {
+                if (ProcessSectionFont)
+                    DeleteFont(ProcessSectionFont);
+                ProcessSectionBaseFont = font;
+                ProcessSectionFont = font ? PhDuplicateFontWithNewWeight(font, FW_BOLD) : NULL;
+            }
+
+            ((PPH_TREENEW_GET_NODE_FONT)Parameter)->Font = ProcessSectionFont;
+        }
+        return TRUE;
+    case TreeNewLeftDoubleClick:
+        TreeNew_SetNodeExpanded(WindowHandle, &Header->Node, !Header->Node.Expanded);
+        return TRUE;
+    case TreeNewGetNodeColor:
+    case TreeNewGetNodeIcon:
+    case TreeNewGetCellTooltip:
+        return FALSE;
+    default:
+        return TRUE;
+    }
+}
+
 BOOLEAN NTAPI PhpProcessTreeNewCallback(
     _In_ HWND hwnd,
     _In_ PH_TREENEW_MESSAGE Message,
@@ -3710,83 +4186,105 @@ BOOLEAN NTAPI PhpProcessTreeNewCallback(
     _In_opt_ PVOID Context
     )
 {
-    PPH_PROCESS_NODE node;
+    PPH_PROCESS_NODE node = PhpGetProcessTreeMessageNode(Message, Parameter1);
 
-    if (PhCmForwardMessage(hwnd, Message, Parameter1, Parameter2, &ProcessTreeListCm))
+    if (Message == TreeNewReorderBegin || Message == TreeNewReorderOver ||
+        Message == TreeNewReorderCommit || Message == TreeNewReorderCancel)
+    {
+        PPH_TREENEW_REORDER_EVENT reorder = Parameter1;
+
+        if (!reorder)
+            return FALSE;
+        if (PhCsGroupProcessesByCategory ||
+            (reorder->Source && ((PPH_PROCESS_NODE)reorder->Source)->IsCategoryHeader) ||
+            (reorder->Target && ((PPH_PROCESS_NODE)reorder->Target)->IsCategoryHeader))
+        {
+            reorder->Allow = FALSE;
+            return TRUE;
+        }
+    }
+
+    if (node && node->IsCategoryHeader)
+    {
+        if (Message != TreeNewGetChildren)
+            return PhpHandleProcessSectionMessage(hwnd, node, Message, Parameter1);
+    }
+    else if (PhCmForwardMessage(hwnd, Message, Parameter1, Parameter2, &ProcessTreeListCm))
         return TRUE;
 
     switch (Message)
     {
+    case TreeNewDestroying:
+        {
+            if (ProcessSectionFont)
+                DeleteFont(ProcessSectionFont);
+            ProcessSectionFont = NULL;
+            ProcessSectionBaseFont = NULL;
+            PhClearReference(&AppWindowProcessIds);
+            PhClearReference(&ProcessGroupMembers);
+            for (ULONG i = 0; i < ProcessCategoryCount; i++)
+                PhClearReference(&ProcessSections[i].Header.Children);
+        }
+        return TRUE;
     case TreeNewGetChildren:
         {
             PPH_TREENEW_GET_CHILDREN getChildren = Parameter1;
-            PPH_LIST sortList;
-            PPH_LIST rootList;
-            ULONG sortColumn;
-            PH_SORT_ORDER sortOrder;
+            PPH_LIST children;
+            PPH_LIST sortList = NULL;
+            ULONG sortColumn = ProcessTreeListSortColumn;
+            PH_SORT_ORDER sortOrder = ProcessTreeListSortOrder;
 
-            node = (PPH_PROCESS_NODE)getChildren->Node;
-            rootList = PhpGetProcessNodeRootList();
-            sortList = NULL;
-            sortColumn = ProcessTreeListSortColumn;
-            sortOrder = ProcessTreeListSortOrder;
-
-            if (PhCsGroupProcesses || PhCsSortChildProcesses)
+            if (!node && PhCsGroupProcessesByCategory)
             {
-                if (!node)
-                {
-                    getChildren->Children = (PPH_TREENEW_NODE *)rootList->Items;
-                    getChildren->NumberOfChildren = rootList->Count;
-                    if (PhCsSortRootProcesses || (PhCsGroupProcesses && sortOrder != NoSortOrder))
-                        sortList = rootList;
-                }
-                else if (sortOrder == NoSortOrder)
-                {
-                    PPH_LIST children = PhpGetProcessNodeChildren(node);
+                // 固定順の見出しは通常列・プラグイン列のどちらのソートにも渡さない。
+                getChildren->NumberOfChildren = PhpRebuildProcessSections();
+                getChildren->Children = VisibleProcessSections;
+                return TRUE;
+            }
 
-                    getChildren->Children = (PPH_TREENEW_NODE *)children->Items;
-                    getChildren->NumberOfChildren = children->Count;
+            if (node && node->IsCategoryHeader)
+            {
+                if (!PhCsGroupProcessesByCategory)
+                    return FALSE;
+                children = node->Children;
+                if (sortOrder != NoSortOrder)
                     sortList = children;
-                    sortColumn = PHPRTLC_PID;
-                    sortOrder = AscendingSortOrder;
+            }
+            else if (!node)
+            {
+                if (PhpIsProcessTreeHierarchical())
+                {
+                    children = PhpGetProcessNodeRootList();
+                    if (PhCsSortRootProcesses || (PhCsGroupProcesses && sortOrder != NoSortOrder))
+                        sortList = children;
                 }
                 else
                 {
-                    PPH_LIST children = PhpGetProcessNodeChildren(node);
-
-                    getChildren->Children = (PPH_TREENEW_NODE *)children->Items;
-                    getChildren->NumberOfChildren = children->Count;
+                    children = ProcessNodeList;
                     sortList = children;
                 }
             }
             else
             {
-                if (sortOrder == NoSortOrder)
-                {
-                    if (!node)
-                    {
-                        getChildren->Children = (PPH_TREENEW_NODE *)rootList->Items;
-                        getChildren->NumberOfChildren = rootList->Count;
-                        if (PhCsSortRootProcesses)
-                            sortList = rootList;
-                    }
-                    else
-                    {
-                        PPH_LIST children = PhpGetProcessNodeChildren(node);
+                if (!PhpIsProcessTreeHierarchical() || (PhCsGroupProcessesByCategory && !node->Node.Visible))
+                    return FALSE;
 
-                        getChildren->Children = (PPH_TREENEW_NODE *)children->Items;
-                        getChildren->NumberOfChildren = children->Count;
-                    }
-                }
-                else if (!node)
+                children = PhpGetProcessNodeChildren(node);
+                if (PhCsGroupProcesses || PhCsSortChildProcesses)
                 {
-                    getChildren->Children = (PPH_TREENEW_NODE *)ProcessNodeList->Items;
-                    getChildren->NumberOfChildren = ProcessNodeList->Count;
-                    sortList = ProcessNodeList;
+                    sortList = children;
+                    if (sortOrder == NoSortOrder)
+                    {
+                        sortColumn = PHPRTLC_PID;
+                        sortOrder = AscendingSortOrder;
+                    }
                 }
             }
 
-            if (sortList)
+            getChildren->Children = (PPH_TREENEW_NODE *)children->Items;
+            getChildren->NumberOfChildren = children->Count;
+
+            if (sortList && sortList->Count > 1)
             {
                 static CONST _CoreCrtNonSecureSearchSortCompareFunction sortFunctions[] =
                 {
@@ -3932,10 +4430,20 @@ BOOLEAN NTAPI PhpProcessTreeNewCallback(
 
             node = (PPH_PROCESS_NODE)isLeaf->Node;
 
-            if (PhpIsProcessTreeHierarchical())
-                isLeaf->IsLeaf = PhpGetProcessNodeChildren(node)->Count == 0;
-            else
-                isLeaf->IsLeaf = TRUE;
+            isLeaf->IsLeaf = TRUE;
+            if (PhpIsProcessTreeHierarchical() && (!PhCsGroupProcessesByCategory || node->Node.Visible))
+            {
+                PPH_LIST children = PhpGetProcessNodeChildren(node);
+
+                for (ULONG i = 0; i < children->Count; i++)
+                {
+                    if (!PhCsGroupProcessesByCategory || ((PPH_PROCESS_NODE)children->Items[i])->Node.Visible)
+                    {
+                        isLeaf->IsLeaf = FALSE;
+                        break;
+                    }
+                }
+            }
         }
         return TRUE;
     case TreeNewGetCellText:
@@ -5930,6 +6438,10 @@ BOOLEAN NTAPI PhpProcessTreeNewCallback(
         {
             PPH_TREENEW_KEY_EVENT keyEvent = Parameter1;
 
+            if ((keyEvent->VirtualKey == VK_DELETE || keyEvent->VirtualKey == VK_RETURN) &&
+                !PhGetSelectedProcessNode())
+                return TRUE;
+
             switch (keyEvent->VirtualKey)
             {
             case 'C':
@@ -6467,11 +6979,14 @@ BOOLEAN NTAPI PhpProcessTreeNewCallback(
                 ULONG first = ULONG_MAX;
                 ULONG last = 0;
 
-                for (ULONG i = 0; i < ProcessNodeList->Count; i++)
-                {
-                    PPH_PROCESS_NODE item = ProcessNodeList->Items[i];
+                ULONG count = TreeNew_GetFlatNodeCount(ProcessTreeListHandle);
 
-                    if (PhEqualString(node->ProcessItem->ProcessName, item->ProcessItem->ProcessName, TRUE))
+                for (ULONG i = 0; i < count; i++)
+                {
+                    PPH_PROCESS_NODE item = (PPH_PROCESS_NODE)TreeNew_GetFlatNode(ProcessTreeListHandle, i);
+
+                    if (item && !item->IsCategoryHeader && item->ProcessItem &&
+                        PhEqualString(node->ProcessItem->ProcessName, item->ProcessItem->ProcessName, TRUE))
                     {
                         if (first > item->Node.Index)
                             first = item->Node.Index;
@@ -6630,6 +7145,13 @@ BOOLEAN NTAPI PhpProcessTreeNewCallback(
     return FALSE;
 }
 
+static BOOLEAN PhpIsSelectedProcessNode(
+    _In_ PPH_PROCESS_NODE Node
+    )
+{
+    return !Node->IsCategoryHeader && Node->ProcessItem && Node->Node.Visible && Node->Node.Selected;
+}
+
 PPH_PROCESS_ITEM PhGetSelectedProcessItem(
     VOID
     )
@@ -6641,7 +7163,7 @@ PPH_PROCESS_ITEM PhGetSelectedProcessItem(
     {
         PPH_PROCESS_NODE node = ProcessNodeList->Items[i];
 
-        if (node->Node.Selected)
+        if (PhpIsSelectedProcessNode(node))
         {
             processItem = node->ProcessItem;
             break;
@@ -6666,7 +7188,7 @@ BOOLEAN PhGetSelectedProcessItems(
     {
         PPH_PROCESS_NODE node = ProcessNodeList->Items[i];
 
-        if (node->Node.Visible && node->Node.Selected)
+        if (PhpIsSelectedProcessNode(node))
         {
             PhAddItemArray(&array, &node->ProcessItem);
         }
@@ -6698,7 +7220,7 @@ PPH_PROCESS_NODE PhGetSelectedProcessNode(
     {
         PPH_PROCESS_NODE node = ProcessNodeList->Items[i];
 
-        if (node->Node.Visible && node->Node.Selected)
+        if (PhpIsSelectedProcessNode(node))
         {
             processNode = node;
             break;
@@ -6723,7 +7245,7 @@ BOOLEAN PhGetSelectedProcessNodes(
     {
         PPH_PROCESS_NODE node = ProcessNodeList->Items[i];
 
-        if (node->Node.Visible && node->Node.Selected)
+        if (PhpIsSelectedProcessNode(node))
             PhAddItemArray(&array, &node);
     }
 
@@ -6809,7 +7331,7 @@ VOID PhGetSelectedAndPropagateProcessItems(
     {
         PPH_PROCESS_NODE node = ProcessNodeList->Items[i];
 
-        if (node->Node.Visible && node->Node.Selected && !PhpIsProcessNodeCoveredBySelection(node))
+        if (PhpIsSelectedProcessNode(node) && !PhpIsProcessNodeCoveredBySelection(node))
         {
             if (PhpShouldAggregateProcessNode(node))
             {
@@ -6840,7 +7362,21 @@ VOID PhExpandAllProcessNodes(
     ULONG i;
     BOOLEAN needsRestructure = FALSE;
 
-    for (i = 0; i < ProcessNodeList->Count; i++)
+    if (PhCsGroupProcessesByCategory)
+    {
+        for (i = 0; i < ProcessCategoryCount; i++)
+        {
+            PPH_PROCESS_NODE header = &ProcessSections[i].Header;
+
+            if (header->Node.Expanded != Expand)
+            {
+                header->Node.Expanded = Expand;
+                needsRestructure = TRUE;
+            }
+        }
+    }
+
+    for (i = 0; i < ProcessNodeList->Count && (!PhCsGroupProcessesByCategory || PhCsGroupProcesses); i++)
     {
         PPH_PROCESS_NODE node = ProcessNodeList->Items[i];
 
@@ -6903,7 +7439,7 @@ BOOLEAN PhSelectAndEnsureVisibleProcessNodes(
 
     for (i = 0; i < NumberOfProcessNodes; i++)
     {
-        if (ProcessNodes[i]->Node.Visible)
+        if (ProcessNodes[i] && !ProcessNodes[i]->IsCategoryHeader && ProcessNodes[i]->Node.Visible)
         {
             leader = ProcessNodes[i];
             break;
@@ -6925,12 +7461,23 @@ BOOLEAN PhSelectAndEnsureVisibleProcessNodes(
 
     for (i = 0; i < NumberOfProcessNodes; i++)
     {
-        if (!ProcessNodes[i]->Node.Visible)
+        if (!ProcessNodes[i] || ProcessNodes[i]->IsCategoryHeader || !ProcessNodes[i]->Node.Visible)
             continue;
+
+        if (PhCsGroupProcessesByCategory)
+        {
+            PPH_PROCESS_NODE header = &ProcessSections[ProcessNodes[i]->GroupCategory].Header;
+
+            if (!header->Node.Expanded)
+            {
+                header->Node.Expanded = TRUE;
+                needsRestructure = TRUE;
+            }
+        }
 
         node = PhpGetProcessNodeParent(ProcessNodes[i]);
 
-        while (node)
+        while (node && (!PhCsGroupProcessesByCategory || node->Node.Visible))
         {
             if (!node->Node.Expanded)
                 needsRestructure = TRUE;

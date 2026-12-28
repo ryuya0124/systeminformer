@@ -4,12 +4,20 @@
 #include <appmodel.h>
 #include <shellapi.h>
 #include <shlobj.h>
+#include <winevt.h>
 
 EXTERN_C const GUID FOLDERID_Startup;
 EXTERN_C const GUID FOLDERID_CommonStartup;
 
 #define ET_APPROVED_KEY L"Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\StartupApproved\\"
 #define ET_APP_DATA_KEY L"Software\\Classes\\Local Settings\\Software\\Microsoft\\Windows\\CurrentVersion\\AppModel\\SystemAppData"
+#define ET_STARTUP_EVENT_LIMIT 64
+
+typedef struct _ET_STARTUP_IMPACT
+{
+    PPH_STRING Name;
+    ULONG TotalTime;
+} ET_STARTUP_IMPACT, *PET_STARTUP_IMPACT;
 
 typedef struct _ET_STARTUP_ITEM
 {
@@ -23,18 +31,271 @@ typedef struct _ET_STARTUP_ITEM
     PPH_STRING ValueName;
     BOOLEAN Enabled;
     BOOLEAN StoreApp;
+    ULONG TotalTime;
     LONG ImageIndex;
 } ET_STARTUP_ITEM, *PET_STARTUP_ITEM;
 
 static HWND EtpStartupWindow;
 static HWND EtpStartupList;
 static PPH_LIST EtpStartupItems;
+static PPH_HASHTABLE EtpStartupImpacts;
 static PH_LAYOUT_MANAGER EtpStartupLayout;
+static PPH_LAYOUT_ITEM EtpStartupListLayout;
+static PPH_LAYOUT_ITEM EtpStartupBiosLayout;
+static RECT EtpStartupBiosRect;
+static LONG EtpStartupListTop;
 static PH_CALLBACK_REGISTRATION EtpStartupSearchRegistration;
 static PTOOLSTATUS_INTERFACE EtpStartupToolStatus;
 static PPH_MESSAGE_LOOP_FILTER_ENTRY EtpStartupFilter;
 static BOOLEAN EtpStartupSelected;
 static BOOLEAN EtpStartupUpdating;
+
+static PCWSTR EtpReadStartupBiosTime(VOID)
+{
+    DWORD milliseconds;
+    DWORD size = sizeof(milliseconds);
+    PCWSTR unavailable = PhTranslate(L"Last BIOS time: N/A");
+
+    if (RegGetValueW(HKEY_LOCAL_MACHINE, L"SYSTEM\\CurrentControlSet\\Control\\Session Manager\\Power",
+        L"FwPOSTTime", RRF_RT_REG_DWORD, NULL, &milliseconds, &size) != ERROR_SUCCESS || size != sizeof(milliseconds))
+        return unavailable;
+
+    return PhGetStringOrDefault(PhaFormatString(PhTranslate(L"Last BIOS time: %.1f seconds"),
+        milliseconds / 1000.0), unavailable);
+}
+
+static PCWSTR EtpStartupImpactText(
+    _In_ BOOLEAN Enabled,
+    _In_ ULONG TotalTime
+    )
+{
+    const ULONG mediumThreshold = 300;
+    const ULONG highThreshold = 1000;
+    PCWSTR rank;
+
+    if (!Enabled)
+        return PhTranslate(L"None");
+    if (!TotalTime)
+        return PhTranslate(L"Not measured");
+
+    if (TotalTime >= highThreshold)
+        rank = PhTranslate(L"High");
+    else if (TotalTime >= mediumThreshold)
+        rank = PhTranslate(L"Medium");
+    else
+        rank = PhTranslate(L"Low");
+
+    // 秒に丸めると 0 または次のランクの境界に見える場合は実測ミリ秒を表示する。
+    if (TotalTime < 50 ||
+        (TotalTime < mediumThreshold && mediumThreshold - TotalTime <= 50) ||
+        (TotalTime < highThreshold && highThreshold - TotalTime <= 50))
+        return PhGetStringOrDefault(PhaFormatString(L"%ls (%u ms)", rank, (UINT)TotalTime), rank);
+
+    return PhGetStringOrDefault(PhaFormatString(L"%ls (%.1f s)", rank, TotalTime / 1000.0), rank);
+}
+
+static PPH_STRING EtpStartupExecutableName(
+    _In_ PH_STRINGREF Name
+    )
+{
+    for (SIZE_T i = Name.Length / sizeof(WCHAR); i != 0; i--)
+    {
+        if (Name.Buffer[i - 1] == L'\\' || Name.Buffer[i - 1] == L'/')
+        {
+            PhSkipStringRef(&Name, i * sizeof(WCHAR));
+            break;
+        }
+    }
+
+    return Name.Length ? PhCreateString3(&Name, PH_STRING_LOWER_CASE, NULL) : NULL;
+}
+
+_Success_(return)
+static BOOLEAN EtpParseStartupTime(
+    _In_ PH_STRINGREF Digits,
+    _Out_ PULONG TotalTime
+    )
+{
+    ULONG total = 0;
+
+    if (!Digits.Length)
+        return FALSE;
+
+    for (SIZE_T i = 0; i < Digits.Length / sizeof(WCHAR); i++)
+    {
+        ULONG digit = (ULONG)Digits.Buffer[i] - L'0';
+
+        if (digit > 9 || total > (ULONG_MAX - digit) / 10)
+            return FALSE;
+        total = total * 10 + digit;
+    }
+
+    *TotalTime = total;
+    return TRUE;
+}
+
+_Success_(return)
+static BOOLEAN EtpParseStartupEvent(
+    _In_ PCWSTR Xml,
+    _Out_ PET_STARTUP_IMPACT Impact
+    )
+{
+    static const PH_STRINGREF whitespace = PH_STRINGREF_INIT(L" \t\r\n");
+    PPH_BYTES utf8 = PhConvertUtf16ToUtf8(Xml);
+    PVOID root;
+    PVOID data;
+    PVOID nameNode;
+    PVOID timeNode;
+
+    if (!utf8)
+        return FALSE;
+
+    root = PhLoadXmlObjectFromString(utf8->Buffer);
+    PhDereferenceObject(utf8);
+    if (!root)
+        return FALSE;
+
+    Impact->Name = NULL;
+    Impact->TotalTime = 0;
+    data = PhFindXmlObject(root, root, "EventData", NULL, NULL);
+    nameNode = data ? PhFindXmlObject(data, data, "Data", "Name", "Name") : NULL;
+    timeNode = data ? PhFindXmlObject(data, data, "Data", "Name", "TotalTime") : NULL;
+
+    if (nameNode && timeNode)
+    {
+        PPH_STRING name = PhGetXmlNodeOpaqueText(nameNode);
+        PPH_STRING time = PhGetXmlNodeOpaqueText(timeNode);
+        PH_STRINGREF fileName = PhGetStringRef(name);
+        PH_STRINGREF digits = PhGetStringRef(time);
+
+        PhTrimStringRef(&fileName, &whitespace, 0);
+        PhTrimStringRef(&digits, &whitespace, 0);
+        if (EtpParseStartupTime(digits, &Impact->TotalTime))
+            Impact->Name = EtpStartupExecutableName(fileName);
+
+        PhClearReference((PVOID*)&time);
+        PhClearReference((PVOID*)&name);
+    }
+
+    PhFreeXmlObject(root);
+    return Impact->Name != NULL;
+}
+
+_Function_class_(PH_HASHTABLE_EQUAL_FUNCTION)
+static BOOLEAN NTAPI EtpStartupImpactEqual(
+    _In_ PVOID Entry1,
+    _In_ PVOID Entry2
+    )
+{
+    return PhEqualString(((PET_STARTUP_IMPACT)Entry1)->Name, ((PET_STARTUP_IMPACT)Entry2)->Name, FALSE);
+}
+
+_Function_class_(PH_HASHTABLE_HASH_FUNCTION)
+static ULONG NTAPI EtpStartupImpactHash(
+    _In_ PVOID Entry
+    )
+{
+    return PhHashStringRefEx(&((PET_STARTUP_IMPACT)Entry)->Name->sr, FALSE, PH_STRING_HASH_X65599);
+}
+
+static VOID EtpClearStartupImpacts(VOID)
+{
+    PET_STARTUP_IMPACT entry;
+    ULONG key = 0;
+
+    if (!EtpStartupImpacts)
+        return;
+
+    while (PhEnumHashtable(EtpStartupImpacts, (PVOID*)&entry, &key))
+        PhDereferenceObject(entry->Name);
+    PhClearReference((PVOID*)&EtpStartupImpacts);
+}
+
+static VOID EtpReadStartupImpacts(VOID)
+{
+    HMODULE module;
+    typeof(&EvtQuery) evtQuery;
+    typeof(&EvtNext) evtNext;
+    typeof(&EvtRender) evtRender;
+    typeof(&EvtClose) evtClose;
+    EVT_HANDLE query;
+    EVT_HANDLE events[ET_STARTUP_EVENT_LIMIT];
+    DWORD count = 0;
+
+    module = LoadLibraryExW(L"wevtapi.dll", NULL, LOAD_LIBRARY_SEARCH_SYSTEM32);
+    if (!module)
+        return;
+
+    evtQuery = (typeof(&EvtQuery))(PVOID)GetProcAddress(module, "EvtQuery");
+    evtNext = (typeof(&EvtNext))(PVOID)GetProcAddress(module, "EvtNext");
+    evtRender = (typeof(&EvtRender))(PVOID)GetProcAddress(module, "EvtRender");
+    evtClose = (typeof(&EvtClose))(PVOID)GetProcAddress(module, "EvtClose");
+    if (!evtQuery || !evtNext || !evtRender || !evtClose)
+        goto Cleanup;
+
+    query = evtQuery(NULL, L"Microsoft-Windows-Diagnostics-Performance/Operational",
+        L"*[System[EventID=101]]", EvtQueryChannelPath | EvtQueryReverseDirection);
+    if (!query)
+        goto Cleanup;
+
+    if (evtNext(query, RTL_NUMBER_OF(events), events, 1000, 0, &count))
+    {
+        PWSTR xml = NULL;
+        DWORD capacity = 0;
+
+        for (DWORD i = 0; i < count; i++)
+        {
+            DWORD used = 0;
+            DWORD properties = 0;
+            BOOL rendered = evtRender(NULL, events[i], EvtRenderEventXml, capacity, xml, &used, &properties);
+
+            if (!rendered && GetLastError() == ERROR_INSUFFICIENT_BUFFER && used > capacity)
+            {
+                if (xml)
+                    PhFree(xml);
+                xml = PhAllocateSafe(used);
+                capacity = xml ? used : 0;
+                if (xml)
+                    rendered = evtRender(NULL, events[i], EvtRenderEventXml, capacity, xml, &used, &properties);
+            }
+            evtClose(events[i]);
+
+            if (rendered && xml)
+            {
+                ET_STARTUP_IMPACT impact;
+
+                // 新しい順。重複時に既存の実測値を上書きしない。
+                if (EtpParseStartupEvent(xml, &impact) && !PhAddEntryHashtable(EtpStartupImpacts, &impact))
+                    PhDereferenceObject(impact.Name);
+            }
+        }
+        if (xml)
+            PhFree(xml);
+    }
+    evtClose(query);
+
+Cleanup:
+    FreeLibrary(module);
+}
+
+static ULONG EtpFindStartupTime(
+    _In_ PPH_STRING Path
+    )
+{
+    ET_STARTUP_IMPACT lookup = { 0 };
+    PET_STARTUP_IMPACT entry;
+
+    if (!EtpStartupImpacts || !EtpStartupImpacts->Count || !Path->Length)
+        return 0;
+
+    lookup.Name = EtpStartupExecutableName(Path->sr);
+    if (!lookup.Name)
+        return 0;
+
+    entry = PhFindEntryHashtable(EtpStartupImpacts, &lookup);
+    PhDereferenceObject(lookup.Name);
+    return entry ? entry->TotalTime : 0;
+}
 
 static VOID EtpClearStartupItems(VOID)
 {
@@ -96,6 +357,7 @@ static VOID EtpAddStartupItem(
     item->ValueName = PhCreateString(ValueName);
     item->StoreApp = StoreState != 0;
     item->Enabled = item->StoreApp ? (StoreState == 2 || StoreState == 4) : EtpReadApproved(Root, StateKey, ValueName);
+    item->TotalTime = EtpFindStartupTime(item->Path);
     item->ImageIndex = -1;
 
     if (item->Path->Length && NT_SUCCESS(PhInitializeImageVersionInfo(&version, item->Path->Buffer)))
@@ -492,8 +754,9 @@ static PCWSTR EtpStartupColumnText(
     {
     case 1: return Item->Publisher->Buffer;
     case 2: return Item->Enabled ? PhTranslate(L"Enabled") : PhTranslate(L"Disabled");
-    case 3: return Item->Type;
-    case 4: return Item->Command->Buffer;
+    case 3: return EtpStartupImpactText(Item->Enabled, Item->TotalTime);
+    case 4: return Item->Type;
+    case 5: return Item->Command->Buffer;
     default: return Item->Name->Buffer;
     }
 }
@@ -534,7 +797,7 @@ static VOID EtpDisplayStartupItems(VOID)
         if (item->ImageIndex < 0)
             item->ImageIndex = EtGetApplicationImageIndex(EtpStartupList, item->Path);
         PhSetListViewItemImageIndex(EtpStartupList, index, item->ImageIndex);
-        for (column = 1; column < 5; column++)
+        for (column = 1; column < 6; column++)
             PhSetListViewSubItem(EtpStartupList, index, column, EtpStartupColumnText(item, column));
 
         if (item == selected)
@@ -556,7 +819,9 @@ static VOID EtpDisplayStartupItems(VOID)
     EtpStartupButtons();
 }
 
-static VOID EtpRefreshStartup(VOID)
+static VOID EtpRefreshStartup(
+    _In_ BOOLEAN RefreshMeasurements
+    )
 {
     static const WCHAR run[] = L"Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 
@@ -566,6 +831,17 @@ static VOID EtpRefreshStartup(VOID)
     EtpStartupUpdating = TRUE;
     ListView_DeleteAllItems(EtpStartupList);
     EtpClearStartupItems();
+
+    // タブを選び直したときはアプリ一覧だけを更新し、測定結果は再利用する。
+    if (RefreshMeasurements || !EtpStartupImpacts)
+    {
+        PhSetDialogItemText(EtpStartupWindow, IDC_STARTUP_BIOS, EtpReadStartupBiosTime());
+        EtpClearStartupImpacts();
+        EtpStartupImpacts = PhCreateHashtable(sizeof(ET_STARTUP_IMPACT),
+            EtpStartupImpactEqual, EtpStartupImpactHash, ET_STARTUP_EVENT_LIMIT);
+        if (EtpStartupImpacts)
+            EtpReadStartupImpacts();
+    }
 
     EtpEnumRunKey(HKEY_CURRENT_USER, run, ET_APPROVED_KEY L"Run", L"HKCU Run");
     EtpEnumRunKey(HKEY_LOCAL_MACHINE, run, ET_APPROVED_KEY L"Run", L"HKLM Run");
@@ -587,7 +863,7 @@ static VOID EtpStartupAction(
         return;
     if (Command == IDC_STARTUP_REFRESH)
     {
-        EtpRefreshStartup();
+        EtpRefreshStartup(TRUE);
         return;
     }
 
@@ -678,7 +954,7 @@ static BOOLEAN NTAPI EtpStartupMessageFilter(
         (Message->hwnd == (HWND)Context || IsChild((HWND)Context, Message->hwnd)))
     {
         if (!(Message->lParam & (1L << 30)))
-            EtpRefreshStartup();
+            EtpRefreshStartup(TRUE);
         return TRUE;
     }
 
@@ -709,6 +985,44 @@ static VOID NTAPI EtpActivateStartupTab(
     }
 }
 
+static VOID EtpLayoutStartup(VOID)
+{
+    RECT client;
+    RECT button;
+
+    if (!EtpStartupLayout.List)
+        return;
+
+    if (EtpStartupListLayout && EtpStartupBiosLayout &&
+        PhGetClientRect(EtpStartupWindow, &client) &&
+        PhGetWindowRect(GetDlgItem(EtpStartupWindow, IDC_STARTUP_REFRESH), &button))
+    {
+        PRECT margin = &EtpStartupBiosLayout->Margin;
+        LONG gap = EtpStartupListLayout->Margin.left;
+        LONG width = EtpStartupBiosRect.right - EtpStartupBiosRect.left;
+        LONG height = EtpStartupBiosRect.bottom - EtpStartupBiosRect.top;
+
+        // ボタンの実際の右端とテンプレートの寸法を同じ論理座標で比較する。
+        MapWindowRect(HWND_DESKTOP, EtpStartupWindow, &button);
+        PhGetSizeDpiValue(&button, EtpStartupLayout.WindowDpi, FALSE);
+        PhGetSizeDpiValue(&client, EtpStartupLayout.WindowDpi, FALSE);
+        margin->left = button.right + gap;
+        margin->top = EtpStartupBiosRect.top;
+        EtpStartupListLayout->Margin.top = max(EtpStartupListTop, button.bottom + gap);
+
+        // 幅が足りないときはラベルをボタンの下に移し、一覧も同じ高さだけ下げる。
+        if (client.right - margin->right - margin->left < width)
+        {
+            margin->left = gap;
+            margin->top = EtpStartupListLayout->Margin.top;
+            EtpStartupListLayout->Margin.top += height + gap;
+        }
+        margin->bottom = client.bottom - margin->top - height;
+    }
+
+    PhLayoutManagerLayout(&EtpStartupLayout);
+}
+
 static INT_PTR CALLBACK EtpStartupDialogProc(
     _In_ HWND WindowHandle,
     _In_ UINT Message,
@@ -725,8 +1039,15 @@ static INT_PTR CALLBACK EtpStartupDialogProc(
             EtpStartupWindow = WindowHandle;
             EtpStartupList = GetDlgItem(WindowHandle, IDC_STARTUP_LIST);
             EtpStartupItems = PhCreateList(32);
+            EtpStartupUpdating = FALSE;
             PhInitializeLayoutManager(&EtpStartupLayout, WindowHandle);
-            PhAddLayoutItem(&EtpStartupLayout, EtpStartupList, NULL, PH_ANCHOR_ALL);
+            EtpStartupListLayout = PhAddLayoutItem(&EtpStartupLayout, EtpStartupList, NULL, PH_ANCHOR_ALL);
+            EtpStartupBiosLayout = PhAddLayoutItem(&EtpStartupLayout, GetDlgItem(WindowHandle, IDC_STARTUP_BIOS), NULL, PH_ANCHOR_ALL);
+            if (EtpStartupListLayout && EtpStartupBiosLayout)
+            {
+                EtpStartupListTop = EtpStartupListLayout->Margin.top;
+                EtpStartupBiosRect = EtpStartupBiosLayout->Rect;
+            }
 
             for (id = IDC_STARTUP_ENABLE; id <= IDC_STARTUP_REFRESH; id++)
                 PhAddLayoutItem(&EtpStartupLayout, GetDlgItem(WindowHandle, id), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP);
@@ -737,8 +1058,9 @@ static INT_PTR CALLBACK EtpStartupDialogProc(
             PhAddListViewColumn(EtpStartupList, 0, 0, 0, LVCFMT_LEFT, 205, L"Name");
             PhAddListViewColumn(EtpStartupList, 1, 1, 1, LVCFMT_LEFT, 180, L"Publisher");
             PhAddListViewColumn(EtpStartupList, 2, 2, 2, LVCFMT_LEFT, 95, L"Status");
-            PhAddListViewColumn(EtpStartupList, 3, 3, 3, LVCFMT_LEFT, 145, L"Type");
-            PhAddListViewColumn(EtpStartupList, 4, 4, 4, LVCFMT_LEFT, 500, L"Command");
+            PhAddListViewColumn(EtpStartupList, 3, 3, 3, LVCFMT_LEFT, 150, L"Startup impact");
+            PhAddListViewColumn(EtpStartupList, 4, 4, 4, LVCFMT_LEFT, 145, L"Type");
+            PhAddListViewColumn(EtpStartupList, 5, 5, 5, LVCFMT_LEFT, 500, L"Command");
             PhSetExtendedListView(EtpStartupList);
             PhInitializeWindowTheme(WindowHandle, !!PhGetIntegerSetting(SETTING_ENABLE_THEME_SUPPORT));
 
@@ -758,14 +1080,16 @@ static INT_PTR CALLBACK EtpStartupDialogProc(
         EtpStartupUpdating = TRUE;
         ListView_DeleteAllItems(EtpStartupList);
         EtpClearStartupItems();
+        EtpClearStartupImpacts();
         PhClearReference((PVOID*)&EtpStartupItems);
         PhDeleteLayoutManager(&EtpStartupLayout);
+        EtpStartupListLayout = NULL;
+        EtpStartupBiosLayout = NULL;
         EtpStartupWindow = NULL;
         EtpStartupList = NULL;
         break;
     case WM_SIZE:
-        if (EtpStartupLayout.List)
-            PhLayoutManagerLayout(&EtpStartupLayout);
+        EtpLayoutStartup();
         break;
     case WM_SETFOCUS:
         SetFocus(EtpStartupList);
@@ -822,7 +1146,7 @@ static BOOLEAN NTAPI EtpStartupPageCallback(
     case MainTabPageSelected:
         EtpStartupSelected = !!Parameter1;
         if (EtpStartupSelected && EtpStartupWindow)
-            EtpRefreshStartup();
+            EtpRefreshStartup(FALSE);
         break;
     case MainTabPageFontChanged:
         if (EtpStartupWindow)
@@ -834,7 +1158,7 @@ static BOOLEAN NTAPI EtpStartupPageCallback(
             ULONG i;
 
             PhLayoutManagerUpdate(&EtpStartupLayout, PhGetWindowDpi(EtpStartupWindow));
-            PhLayoutManagerLayout(&EtpStartupLayout);
+            EtpLayoutStartup();
             ListView_SetImageList(EtpStartupList, PhGetProcessSmallImageList(), LVSIL_SMALL);
             for (i = 0; i < EtpStartupItems->Count; i++)
                 ((PET_STARTUP_ITEM)EtpStartupItems->Items[i])->ImageIndex = -1;

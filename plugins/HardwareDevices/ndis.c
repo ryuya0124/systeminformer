@@ -702,22 +702,28 @@ PVOID NetworkAdapterGetAddresses(
     ULONG bufferLength = 0;
     PIP_ADAPTER_ADDRESSES buffer;
 
-    if (!NetworkAdapterInitializeIphlpApiFunctionImports())
-        return FALSE;
+    if (!NetworkAdapterInitializeIphlpApiFunctionImports() || !GetAdaptersAddresses_I)
+        return NULL;
 
     if (GetAdaptersAddresses_I(Family, Flags, NULL, NULL, &bufferLength) != ERROR_BUFFER_OVERFLOW)
         return NULL;
 
-    buffer = PhAllocate(bufferLength);
-    memset(buffer, 0, bufferLength);
-
-    if (GetAdaptersAddresses_I(Family, Flags, NULL, buffer, &bufferLength) != ERROR_SUCCESS)
+    // リンク切り替え中に必要なサイズが変わった場合だけ、一度再試行する。
+    for (ULONG attempt = 0; attempt < 2 && bufferLength; attempt++)
     {
+        ULONG status;
+
+        buffer = PhAllocateZero(bufferLength);
+        status = GetAdaptersAddresses_I(Family, Flags, NULL, buffer, &bufferLength);
+        if (status == ERROR_SUCCESS)
+            return buffer;
+
         PhFree(buffer);
-        return NULL;
+        if (status != ERROR_BUFFER_OVERFLOW)
+            break;
     }
 
-    return buffer;
+    return NULL;
 }
 
 /**

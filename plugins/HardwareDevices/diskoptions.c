@@ -46,6 +46,8 @@ static int __cdecl DiskEntryCompareFunction(
     return uint64cmp(entry1->DeviceIndex, entry2->DeviceIndex);
 }
 
+static VOID DiskDrivesRegisterDefaults(VOID);
+
 VOID DiskDrivesLoadList(
     VOID
     )
@@ -65,21 +67,25 @@ VOID DiskDrivesLoadList(
             DV_DISK_ID id;
             PDV_DISK_ENTRY entry;
 
-            if (remaining.Length == 0)
-                break;
-
             PhSplitStringRefAtChar(&remaining, L',', &part, &remaining);
 
-            // Convert settings path for compatibility. (dmex)
-            if (part.Length > sizeof(UNICODE_NULL) && part.Buffer[1] == OBJ_NAME_PATH_SEPARATOR)
-                part.Buffer[1] = L'?';
+            if (!part.Length)
+                continue;
 
-            InitializeDiskId(&id, PhCreateString2(&part));
+            // 設定値の共有バッファを変更せず、コピー上で旧形式のパスを変換する。
+            id.DevicePath = PhCreateString2(&part);
+            if (id.DevicePath->Length >= 2 * sizeof(WCHAR) && id.DevicePath->Buffer[1] == OBJ_NAME_PATH_SEPARATOR)
+                id.DevicePath->Buffer[1] = L'?';
+
             entry = CreateDiskEntry(&id);
             DeleteDiskId(&id);
 
             entry->UserReference = TRUE;
         }
+    }
+    else if (PhGetIntegerSetting(SETTING_NAME_DISK_LIST_INITIALIZED) == 0)
+    {
+        DiskDrivesRegisterDefaults();
     }
 
     PhClearReference(&settingsString);
@@ -120,6 +126,9 @@ VOID DiskDrivesSaveList(
     settingsString = PhFinalStringBuilderString(&stringBuilder);
     PhSetStringSetting2(SETTING_NAME_DISK_LIST, &settingsString->sr);
     PhDereferenceObject(settingsString);
+
+    // 手動で全項目を外した場合も、次回起動時に自動登録しない。
+    PhSetIntegerSetting(SETTING_NAME_DISK_LIST_INITIALIZED, 1);
 }
 
 BOOLEAN FindDiskEntry(
@@ -206,7 +215,6 @@ VOID AddDiskDriveToListView(
     {
         newId = PhAllocate(sizeof(DV_DISK_ID));
         CopyDiskId(newId, &adapterId);
-        PhMoveReference(&newId->DevicePath, DiskPath);
     }
 
     lvItemIndex = PhAddListViewGroupItem(
@@ -247,7 +255,7 @@ VOID FreeListViewDiskDriveEntries(
 
 _Success_(return)
 BOOLEAN QueryDiskDeviceInterfaceDescription(
-    _In_ PWSTR DeviceInterface,
+    _In_ PCWSTR DeviceInterface,
     _Out_ PPH_STRING *DeviceDescription
     )
 {
@@ -351,8 +359,26 @@ BOOLEAN QueryDiskDeviceInterfaceDescription(
     return FALSE;
 }
 
-VOID FindDiskDrives(
-    _In_ PDV_DISK_OPTIONS_CONTEXT Context
+static VOID DiskFreeDeviceList(
+    _In_ PPH_LIST DeviceList
+    )
+{
+    for (ULONG i = 0; i < DeviceList->Count; i++)
+    {
+        PDISK_ENUM_ENTRY entry = DeviceList->Items[i];
+
+        PhClearReference(&entry->DeviceMountPoints);
+        PhClearReference(&entry->DeviceName);
+        PhDereferenceObject(entry->DevicePath);
+        PhFree(entry);
+    }
+
+    PhDereferenceObject(DeviceList);
+}
+
+static PPH_LIST DiskEnumerateDevices(
+    _In_ BOOLEAN DefaultsOnly,
+    _In_ BOOLEAN HideVirtualDevices
     )
 {
     ULONG deviceCount = 0;
@@ -376,56 +402,42 @@ VOID FindDiskDrives(
         deviceFilter,
         &deviceCount,
         &deviceObjects
-        )))
+        )) || (deviceCount && !deviceObjects))
     {
-        return;
+        return NULL;
     }
 
-    deviceList = PH_AUTO(PhCreateList(1));
+    deviceList = PhCreateList(1);
 
     for (ULONG i = 0; i < deviceCount; i++)
     {
-        PPH_STRING deviceDescription;
-        PWSTR deviceInterface;
+        PCWSTR deviceInterface = deviceObjects[i].pszObjectId;
+        PPH_STRING deviceDescription = NULL;
         HANDLE deviceHandle;
         PDISK_ENUM_ENTRY diskEntry;
 
-        deviceInterface = (PWSTR)deviceObjects[i].pszObjectId;
-
-        if (!QueryDiskDeviceInterfaceDescription(deviceInterface, &deviceDescription))
+        if (!deviceInterface || !deviceInterface[0])
             continue;
 
-        if (Context->UseAlternateMethod)
-        {
-            if (
-                PhEndsWithStringRef2(&deviceDescription->sr, L"Xvd", TRUE) || // Windows Store Games DRM
-                PhEndsWithStringRef2(&deviceDescription->sr, L"Microsoft Virtual Disk", TRUE)
-                )
-            {
-                PhDereferenceObject(deviceDescription);
-                continue;
-            }
-        }
+        if (!QueryDiskDeviceInterfaceDescription(deviceInterface, &deviceDescription) && !DefaultsOnly)
+            continue;
 
-        // Convert path now to avoid conversion during every interval update. (dmex)
-        if (deviceInterface[1] == OBJ_NAME_PATH_SEPARATOR)
-            deviceInterface[1] = L'?';
+        if (HideVirtualDevices && deviceDescription &&
+            (PhEndsWithStringRef2(&deviceDescription->sr, L"Xvd", TRUE) ||
+             PhEndsWithStringRef2(&deviceDescription->sr, L"Microsoft Virtual Disk", TRUE)))
+        {
+            PhDereferenceObject(deviceDescription);
+            continue;
+        }
 
         diskEntry = PhAllocateZero(sizeof(DISK_ENUM_ENTRY));
         diskEntry->DeviceIndex = ULONG_MAX;
-        diskEntry->DeviceName = PhCreateString2(&deviceDescription->sr);
+        diskEntry->DeviceName = deviceDescription;
         diskEntry->DevicePath = PhCreateString(deviceInterface);
 
-        //if (
-        //    PhFindStringInString(diskEntry->DevicePath, 0, L"Ven_MSFT&Prod_XVDD") != -1 ||
-        //    PhFindStringInString(diskEntry->DevicePath, 0, L"Ven_Msft&Prod_Virtual_Disk") != -1
-        //    )
-        //{
-        //    PhDereferenceObject(diskEntry->DevicePath);
-        //    PhDereferenceObject(diskEntry->DeviceName);
-        //    PhFree(diskEntry);
-        //    continue;
-        //}
+        // 列挙元のバッファを変更せず、保存するパスだけを NT 形式に変換する。
+        if (diskEntry->DevicePath->Buffer[1] == OBJ_NAME_PATH_SEPARATOR)
+            diskEntry->DevicePath->Buffer[1] = L'?';
 
         if (NT_SUCCESS(PhCreateFile(
             &deviceHandle,
@@ -438,19 +450,24 @@ VOID FindDiskDrives(
             )))
         {
             ULONG diskIndex = ULONG_MAX;
+            DEVICE_TYPE deviceType = 0;
 
-            if (NT_SUCCESS(DiskDriveQueryDeviceTypeAndNumber(
-                deviceHandle,
-                &diskIndex,
-                NULL
-                )))
+            if (NT_SUCCESS(DiskDriveQueryDeviceTypeAndNumber(deviceHandle, &diskIndex, &deviceType)) &&
+                deviceType == FILE_DEVICE_DISK && diskIndex != ULONG_MAX)
             {
-                PPH_STRING diskMountPoints;
-
-                diskMountPoints = PH_AUTO_T(PH_STRING, DiskDriveQueryDosMountPoints(diskIndex));
+                STORAGE_BUS_TYPE busType = DefaultsOnly ? DiskDriveQueryBusType(deviceHandle) : BusTypeUnknown;
 
                 diskEntry->DeviceIndex = diskIndex;
-                diskEntry->DevicePresent = TRUE;
+                diskEntry->DevicePresent = busType != BusTypeVirtual &&
+                    busType != BusTypeFileBackedVirtual && busType != BusTypeSpaces;
+            }
+
+            NtClose(deviceHandle);
+
+            // 初回登録ではドライブ文字や表示名の組み立てを省く。
+            if (!DefaultsOnly && diskEntry->DevicePresent && deviceDescription)
+            {
+                PPH_STRING diskMountPoints = PH_AUTO_T(PH_STRING, DiskDriveQueryDosMountPoints(diskIndex));
 
                 if (!PhIsNullOrEmptyString(diskMountPoints))
                 {
@@ -481,19 +498,57 @@ VOID FindDiskDrives(
                     diskEntry->DeviceMountPoints = PhFormat(format, RTL_NUMBER_OF(format), 0);
                 }
             }
-
-            NtClose(deviceHandle);
         }
 
         PhAddItemList(deviceList, diskEntry);
-
-        PhDereferenceObject(deviceDescription);
     }
 
-    PhDevFreeObjects(deviceCount, deviceObjects);
+    if (deviceObjects)
+        PhDevFreeObjects(deviceCount, deviceObjects);
 
-    // Sort the entries
     qsort(deviceList->Items, deviceList->Count, sizeof(PVOID), DiskEntryCompareFunction);
+    return deviceList;
+}
+
+static VOID DiskDrivesRegisterDefaults(
+    VOID
+    )
+{
+    PPH_LIST deviceList = DiskEnumerateDevices(TRUE, TRUE);
+    ULONG previousIndex = ULONG_MAX;
+
+    // 列挙に失敗した場合は初期化済みにせず、次回起動時に再試行する。
+    if (!deviceList)
+        return;
+
+    for (ULONG i = 0; i < deviceList->Count; i++)
+    {
+        PDISK_ENUM_ENTRY device = deviceList->Items[i];
+        DV_DISK_ID id = { device->DevicePath };
+        PDV_DISK_ENTRY entry;
+
+        if (!device->DevicePresent || device->DeviceIndex == previousIndex)
+            continue;
+
+        entry = CreateDiskEntry(&id);
+        entry->UserReference = TRUE;
+        entry->DevicePresent = TRUE;
+        entry->DiskIndex = device->DeviceIndex;
+        previousIndex = device->DeviceIndex;
+    }
+
+    DiskFreeDeviceList(deviceList);
+    DiskDrivesSaveList();
+}
+
+VOID FindDiskDrives(
+    _In_ PDV_DISK_OPTIONS_CONTEXT Context
+    )
+{
+    PPH_LIST deviceList = DiskEnumerateDevices(FALSE, Context->UseAlternateMethod);
+
+    if (!deviceList)
+        return;
 
     PhAcquireQueuedLockShared(&DiskDevicesListLock);
     for (ULONG i = 0; i < deviceList->Count; i++)
@@ -506,16 +561,9 @@ VOID FindDiskDrives(
             entry->DevicePath,
             entry->DeviceMountPoints ? entry->DeviceMountPoints : entry->DeviceName
             );
-
-        if (entry->DeviceMountPoints)
-            PhDereferenceObject(entry->DeviceMountPoints);
-        if (entry->DeviceName)
-            PhDereferenceObject(entry->DeviceName);
-        // Note: DevicePath is disposed by WM_DESTROY.
-
-        PhFree(entry);
     }
     PhReleaseQueuedLockShared(&DiskDevicesListLock);
+    DiskFreeDeviceList(deviceList);
 
     // HACK: Show all unknown devices.
     PhAcquireQueuedLockShared(&DiskDevicesListLock);

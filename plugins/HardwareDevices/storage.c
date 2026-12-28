@@ -419,6 +419,227 @@ NTSTATUS DiskDriveQueryDeviceTypeAndNumber(
     return status;
 }
 
+STORAGE_BUS_TYPE DiskDriveQueryBusType(
+    _In_ HANDLE DeviceHandle
+    )
+{
+    STORAGE_PROPERTY_QUERY query = { 0 };
+    STORAGE_ADAPTER_DESCRIPTOR adapter = { 0 };
+    ULONG length = 0;
+
+    query.PropertyId = StorageAdapterProperty;
+    query.QueryType = PropertyStandardQuery;
+
+    if (NT_SUCCESS(PhDeviceIoControlFile(
+        DeviceHandle,
+        IOCTL_STORAGE_QUERY_PROPERTY,
+        &query,
+        sizeof(query),
+        &adapter,
+        sizeof(adapter),
+        &length
+        )) && RTL_CONTAINS_FIELD(&adapter, length, BusType) &&
+        RTL_CONTAINS_FIELD(&adapter, adapter.Size, BusType))
+    {
+        return (STORAGE_BUS_TYPE)adapter.BusType;
+    }
+
+    return BusTypeUnknown;
+}
+
+PCWSTR DiskDriveQueryType(
+    _In_ HANDLE DeviceHandle
+    )
+{
+    STORAGE_PROPERTY_QUERY query = { 0 };
+    DEVICE_SEEK_PENALTY_DESCRIPTOR penalty = { 0 };
+    ULONG length = 0;
+
+    if (DiskDriveQueryBusType(DeviceHandle) == BusTypeNvme)
+        return L"NVMe SSD";
+
+    query.PropertyId = StorageDeviceSeekPenaltyProperty;
+    query.QueryType = PropertyStandardQuery;
+
+    if (NT_SUCCESS(PhDeviceIoControlFile(
+        DeviceHandle,
+        IOCTL_STORAGE_QUERY_PROPERTY,
+        &query,
+        sizeof(query),
+        &penalty,
+        sizeof(penalty),
+        &length
+        )) && RTL_CONTAINS_FIELD(&penalty, length, IncursSeekPenalty) &&
+        RTL_CONTAINS_FIELD(&penalty, penalty.Size, IncursSeekPenalty))
+    {
+        return penalty.IncursSeekPenalty ? L"HDD" : L"SSD";
+    }
+
+    return L"Disk";
+}
+
+static BOOLEAN DiskDriveCheckVolume(
+    _In_ HANDLE VolumeHandle,
+    _In_ ULONG DeviceNumber,
+    _Out_ PBOOLEAN Matches
+    )
+{
+    VOLUME_DISK_EXTENTS single = { 0 };
+    PVOLUME_DISK_EXTENTS extents = &single;
+    ULONG size = sizeof(single);
+    ULONG length = 0;
+    NTSTATUS status;
+    BOOLEAN success = FALSE;
+
+    *Matches = FALSE;
+
+    // 複数ディスクにまたがるボリュームは、必要な長さを確認してから再取得する。
+    status = PhDeviceIoControlFile(VolumeHandle, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, NULL, 0, extents, size, &length);
+    if (status == STATUS_BUFFER_OVERFLOW && single.NumberOfDiskExtents > 1 &&
+        single.NumberOfDiskExtents <= (PH_LARGE_BUFFER_SIZE - FIELD_OFFSET(VOLUME_DISK_EXTENTS, Extents)) / sizeof(DISK_EXTENT))
+    {
+        size = (ULONG)(FIELD_OFFSET(VOLUME_DISK_EXTENTS, Extents) + single.NumberOfDiskExtents * sizeof(DISK_EXTENT));
+        extents = PhAllocateZero(size);
+        status = PhDeviceIoControlFile(VolumeHandle, IOCTL_VOLUME_GET_VOLUME_DISK_EXTENTS, NULL, 0, extents, size, &length);
+    }
+
+    if (NT_SUCCESS(status) && length >= sizeof(single) && length <= size && extents->NumberOfDiskExtents &&
+        extents->NumberOfDiskExtents <= (length - FIELD_OFFSET(VOLUME_DISK_EXTENTS, Extents)) / sizeof(DISK_EXTENT))
+    {
+        for (ULONG i = 0; i < extents->NumberOfDiskExtents; i++)
+        {
+            if (extents->Extents[i].DiskNumber == DeviceNumber)
+            {
+                *Matches = TRUE;
+                break;
+            }
+        }
+
+        success = TRUE;
+    }
+    else
+    {
+        ULONG number;
+        DEVICE_TYPE type;
+
+        if (NT_SUCCESS(DiskDriveQueryDeviceTypeAndNumber(VolumeHandle, &number, &type)) &&
+            type == FILE_DEVICE_DISK && number != ULONG_MAX)
+        {
+            *Matches = number == DeviceNumber;
+            success = TRUE;
+        }
+    }
+
+    if (extents != &single)
+        PhFree(extents);
+
+    return success;
+}
+
+static BOOLEAN DiskDriveCheckPath(
+    _In_ PCPH_STRINGREF Path,
+    _In_ ULONG DeviceNumber,
+    _Out_ PBOOLEAN Matches
+    )
+{
+    WCHAR drive[] = L"\\??\\C:";
+    PH_STRINGREF volume = *Path;
+    HANDLE volumeHandle;
+    BOOLEAN success;
+
+    if (!Path->Buffer || Path->Length < 3 * sizeof(WCHAR))
+        return FALSE;
+
+    if (Path->Buffer[1] == L':')
+    {
+        drive[4] = Path->Buffer[0];
+        PhInitializeStringRef(&volume, drive);
+    }
+    else
+    {
+        // ページファイルの NT パスからドライブ文字またはボリューム名を取り出す。
+        SIZE_T prefixLength;
+        SIZE_T end;
+
+        if (PhStartsWithStringRef2(Path, L"\\??\\", FALSE))
+            prefixLength = 4;
+        else if (PhStartsWithStringRef2(Path, L"\\Device\\", TRUE))
+            prefixLength = 8;
+        else
+            return FALSE;
+
+        PhSkipStringRef(&volume, prefixLength * sizeof(WCHAR));
+        end = PhFindCharInStringRef(&volume, OBJ_NAME_PATH_SEPARATOR, FALSE);
+        if (!end || end == SIZE_MAX)
+            return FALSE;
+
+        volume.Buffer = Path->Buffer;
+        volume.Length = (prefixLength + end) * sizeof(WCHAR);
+    }
+
+    if (!NT_SUCCESS(PhCreateFile(
+        &volumeHandle,
+        &volume,
+        FILE_READ_ATTRIBUTES | SYNCHRONIZE,
+        FILE_ATTRIBUTE_NORMAL,
+        FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+        FILE_OPEN,
+        FILE_NON_DIRECTORY_FILE | FILE_SYNCHRONOUS_IO_NONALERT
+        )))
+    {
+        return FALSE;
+    }
+
+    success = DiskDriveCheckVolume(volumeHandle, DeviceNumber, Matches);
+    NtClose(volumeHandle);
+    return success;
+}
+
+VOID DiskDriveQueryVolumeUsage(
+    _In_ ULONG DeviceNumber,
+    _Out_ PCWSTR* SystemDisk,
+    _Out_ PCWSTR* PageFile
+    )
+{
+    PH_STRINGREF systemRoot;
+    PVOID pagefiles = NULL;
+    BOOLEAN matches;
+
+    *SystemDisk = L"N/A";
+    *PageFile = L"N/A";
+
+    if (DeviceNumber == ULONG_MAX)
+        return;
+
+    PhGetSystemRoot(&systemRoot);
+    if (DiskDriveCheckPath(&systemRoot, DeviceNumber, &matches))
+        *SystemDisk = matches ? L"Yes" : L"No";
+
+    // SystemPageFileInformation の取得はパネル作成時だけ行う。
+    if (NT_SUCCESS(PhEnumPagefiles(&pagefiles)) && pagefiles)
+    {
+        *PageFile = L"No";
+
+        for (PSYSTEM_PAGEFILE_INFORMATION page = PH_FIRST_PAGEFILE(pagefiles); page; page = PH_NEXT_PAGEFILE(page))
+        {
+            PH_STRINGREF path;
+
+            PhUnicodeStringToStringRef(&page->PageFileName, &path);
+            if (!DiskDriveCheckPath(&path, DeviceNumber, &matches))
+            {
+                *PageFile = L"N/A";
+            }
+            else if (matches)
+            {
+                *PageFile = L"Yes";
+                break;
+            }
+        }
+
+        PhFree(pagefiles);
+    }
+}
+
 /**
  * Queries the disk performance statistics.
  *

@@ -303,6 +303,52 @@ INT_PTR CALLBACK EtpGpuDialogProc(
     return FALSE;
 }
 
+static VOID EtpInitializeGpuDriverLabels(
+    _In_ HWND WindowHandle
+    )
+{
+    if (!EtpGpuAdapterList)
+        return;
+
+    for (ULONG i = 0; i < EtpGpuAdapterList->Count; i++)
+    {
+        PETP_GPU_ADAPTER adapter = EtpGpuAdapterList->Items[i];
+        PPH_STRING driverDate = NULL;
+        PPH_STRING driverVersion = NULL;
+
+        if (!adapter || PhIsNullOrEmptyString(adapter->DeviceInterface))
+            continue;
+
+        if (EtpGpuAdapterList->Count > 1)
+        {
+            D3DKMT_HANDLE handle = 0;
+            BOOLEAN software;
+
+            // 監視側が更新するハンドルと共有せず、先頭のハードウェア GPU を選ぶ。
+            if (!NT_SUCCESS(EtOpenAdapterFromDeviceName(&handle, NULL, adapter->DeviceInterface->Buffer)) || !handle)
+                continue;
+
+            software = EtIsSoftwareDevice(handle);
+            EtCloseAdapterHandle(handle);
+            if (software)
+                continue;
+        }
+
+        // パネルの存続中はコントロールにコピーした文字列を使い続ける。
+        if (EtQueryDeviceProperties(adapter->DeviceInterface, NULL, &driverDate, &driverVersion, NULL, NULL))
+        {
+            if (!PhIsNullOrEmptyString(driverVersion))
+                PhSetDialogItemText(WindowHandle, IDC_GPU_DRIVER_VERSION, driverVersion->Buffer);
+            if (!PhIsNullOrEmptyString(driverDate))
+                PhSetDialogItemText(WindowHandle, IDC_GPU_DRIVER_DATE, driverDate->Buffer);
+
+            PhClearReference((PVOID*)&driverVersion);
+            PhClearReference((PVOID*)&driverDate);
+        }
+        break;
+    }
+}
+
 INT_PTR CALLBACK EtpGpuPanelDialogProc(
     _In_ HWND WindowHandle,
     _In_ UINT WindowMessage,
@@ -320,6 +366,7 @@ INT_PTR CALLBACK EtpGpuPanelDialogProc(
             GpuPanelDedicatedLimitLabel = GetDlgItem(WindowHandle, IDC_ZDEDICATEDLIMIT_V);
             GpuPanelSharedUsageLabel = GetDlgItem(WindowHandle, IDC_ZSHAREDCURRENT_V);
             GpuPanelSharedLimitLabel = GetDlgItem(WindowHandle, IDC_ZSHAREDLIMIT_V);
+            EtpInitializeGpuDriverLabels(WindowHandle);
         }
         break;
     case WM_COMMAND:

@@ -123,6 +123,8 @@ BOOLEAN PhMwpProcessesPageCallback(
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_SCROLLTONEWPROCESSES, L"Scrol&l to new processes", NULL, NULL), ULONG_MAX);
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_GROUPPROCESSES,
                 L"&Group processes by application", NULL, NULL), ULONG_MAX);
+            PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_GROUPPROCESSESBYCATEGORY,
+                L"Group by Apps / Background / Windows", NULL, NULL), ULONG_MAX);
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_SORTCHILDPROCESSES, L"Sort &child processes", NULL, NULL), ULONG_MAX);
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_SORTROOTPROCESSES, L"Sort &root processes", NULL, NULL), ULONG_MAX);
             PhInsertEMenuItem(menu, PhCreateEMenuItem(0, ID_VIEW_SHOWCPUBELOW001, L"Show CPU &below 0.01", NULL, NULL), ULONG_MAX);
@@ -136,6 +138,8 @@ BOOLEAN PhMwpProcessesPageCallback(
             if (PhCsScrollToNewProcesses && (menuItem = PhFindEMenuItem(menu, 0, NULL, ID_VIEW_SCROLLTONEWPROCESSES)))
                 menuItem->Flags |= PH_EMENU_CHECKED;
             if (PhCsGroupProcesses && (menuItem = PhFindEMenuItem(menu, 0, NULL, ID_VIEW_GROUPPROCESSES)))
+                menuItem->Flags |= PH_EMENU_CHECKED;
+            if (PhCsGroupProcessesByCategory && (menuItem = PhFindEMenuItem(menu, 0, NULL, ID_VIEW_GROUPPROCESSESBYCATEGORY)))
                 menuItem->Flags |= PH_EMENU_CHECKED;
             if (PhCsSortChildProcesses && (menuItem = PhFindEMenuItem(menu, 0, NULL, ID_VIEW_SORTCHILDPROCESSES)))
                 menuItem->Flags |= PH_EMENU_CHECKED;

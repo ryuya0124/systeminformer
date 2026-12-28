@@ -11,6 +11,7 @@
  */
 
 #include "devices.h"
+#include "ndiswlan.h"
 
 /**
  * Deletes a network adapter entry and releases its resources.
@@ -416,4 +417,189 @@ PDV_NETADAPTER_ENTRY CreateNetAdapterEntry(
     PhReleaseQueuedLockExclusive(&NetworkDevicesListLock);
 
     return entry;
+}
+
+static PPH_STRING NetworkAdapterQuerySsid(
+    _In_ const GUID* InterfaceGuid
+    )
+{
+    PVOID module = PhLoadLibrary(L"wlanapi.dll");
+    PPH_STRING ssid = NULL;
+
+    if (module)
+    {
+        typeof(&WlanOpenHandle) openHandle = PhGetProcedureAddressT(module, WlanOpenHandle);
+        typeof(&WlanQueryInterface) queryInterface = PhGetProcedureAddressT(module, WlanQueryInterface);
+        typeof(&WlanFreeMemory) freeMemory = PhGetProcedureAddressT(module, WlanFreeMemory);
+        typeof(&WlanCloseHandle) closeHandle = PhGetProcedureAddressT(module, WlanCloseHandle);
+        HANDLE client = NULL;
+        ULONG version;
+
+        if (openHandle && queryInterface && freeMemory && closeHandle &&
+            openHandle(WLAN_API_VERSION_2_0, NULL, &version, &client) == ERROR_SUCCESS && client)
+        {
+            PVOID data = NULL;
+            ULONG length = 0;
+
+            if (queryInterface(client, InterfaceGuid, wlan_intf_opcode_current_connection, NULL,
+                &length, &data, NULL) == ERROR_SUCCESS && data && length >= sizeof(WLAN_CONNECTION_ATTRIBUTES))
+            {
+                PWLAN_CONNECTION_ATTRIBUTES attributes = data;
+                PDOT11_SSID value = &attributes->AssociationAttributes.Ssid;
+
+                // SSID は終端文字を含まない最大 32 バイトのデータ。
+                if (attributes->State == wlan_interface_state_connected &&
+                    value->SIDLength && value->SIDLength <= sizeof(value->SSID))
+                {
+                    if (!memchr(value->SSID, 0, value->SIDLength))
+                        ssid = PhConvertUtf8ToUtf16Ex((PCCH)value->SSID, value->SIDLength);
+
+                    if (!ssid)
+                        ssid = PhBufferToHexString(value->SSID, value->SIDLength);
+                }
+            }
+
+            if (data)
+                freeMemory(data);
+            closeHandle(client, NULL);
+        }
+
+        PhFreeLibrary(module);
+    }
+
+    return ssid;
+}
+
+static PPH_STRING NetworkAdapterQueryConnectionType(
+    _In_ PDV_NETADAPTER_ID Id,
+    _In_ NDIS_MEDIA_CONNECT_STATE MediaState
+    )
+{
+    switch (Id->InterfaceLuid.Info.IfType)
+    {
+    case IF_TYPE_IEEE80211:
+        if (MediaState == MediaConnectStateConnected)
+        {
+            PPH_STRING ssid = NetworkAdapterQuerySsid(&Id->InterfaceGuid);
+
+            if (!PhIsNullOrEmptyString(ssid))
+            {
+                PPH_STRING type = PhFormatString(L"Wi-Fi (%s)", ssid->Buffer);
+                PhDereferenceObject(ssid);
+                return type;
+            }
+
+            PhClearReference(&ssid);
+        }
+        return PhCreateString(L"Wi-Fi");
+    case IF_TYPE_ETHERNET_CSMACD:
+        return PhCreateString(L"Ethernet");
+    case IF_TYPE_WWANPP:
+    case IF_TYPE_WWANPP2:
+        return PhCreateString(L"Cellular");
+    case IF_TYPE_PPP:
+        return PhCreateString(L"PPP");
+    case IF_TYPE_SOFTWARE_LOOPBACK:
+        return PhCreateString(L"Loopback");
+    case IF_TYPE_TUNNEL:
+        return PhCreateString(L"Tunnel");
+    default:
+        return PhCreateString(L"N/A");
+    }
+}
+
+static VOID NetworkAdapterSelectAddresses(
+    _In_ PIP_ADAPTER_ADDRESSES Addresses,
+    _In_ ULONG64 InterfaceLuid,
+    _Inout_ PDV_NETADAPTER_CONNECTION Connection
+    )
+{
+    PSOCKADDR_IN ipv4 = NULL;
+    PSOCKADDR_IN6 ipv6 = NULL;
+    ULONG ipv6Priority = 0;
+
+    for (PIP_ADAPTER_ADDRESSES adapter = Addresses; adapter; adapter = adapter->Next)
+    {
+        if (adapter->Luid.Value != InterfaceLuid)
+            continue;
+
+        for (PIP_ADAPTER_UNICAST_ADDRESS item = adapter->FirstUnicastAddress; item; item = item->Next)
+        {
+            PSOCKADDR address = item->Address.lpSockaddr;
+            INT length = item->Address.iSockaddrLength;
+
+            if (!address || length < (INT)sizeof(address->sa_family) ||
+                item->DadState == IpDadStateInvalid || item->DadState == IpDadStateDuplicate)
+                continue;
+
+            if (!ipv4 && address->sa_family == AF_INET && length >= (INT)sizeof(SOCKADDR_IN))
+            {
+                PSOCKADDR_IN candidate = (PSOCKADDR_IN)address;
+
+                if (candidate->sin_addr.s_addr != INADDR_ANY)
+                    ipv4 = candidate;
+            }
+            else if (address->sa_family == AF_INET6 && length >= (INT)sizeof(SOCKADDR_IN6))
+            {
+                PSOCKADDR_IN6 candidate = (PSOCKADDR_IN6)address;
+                ULONG priority;
+
+                if (IN6_IS_ADDR_UNSPECIFIED(&candidate->sin6_addr) || IN6_IS_ADDR_MULTICAST(&candidate->sin6_addr))
+                    continue;
+
+                // グローバルユニキャスト、リンクローカル、その他の順で先頭のアドレスを使う。
+                if ((candidate->sin6_addr.s6_addr[0] & 0xe0) == 0x20)
+                    priority = 3;
+                else if (IN6_IS_ADDR_LINKLOCAL(&candidate->sin6_addr))
+                    priority = 2;
+                else
+                    priority = 1;
+
+                if (priority > ipv6Priority)
+                {
+                    ipv6 = candidate;
+                    ipv6Priority = priority;
+                }
+            }
+        }
+    }
+
+    if (ipv4)
+    {
+        ULONG length = RTL_NUMBER_OF(Connection->Ipv4Address);
+
+        if (!NT_SUCCESS(PhIpv4AddressToString(&ipv4->sin_addr, 0, Connection->Ipv4Address, &length)))
+            Connection->Ipv4Address[0] = UNICODE_NULL;
+    }
+
+    if (ipv6)
+    {
+        ULONG length = RTL_NUMBER_OF(Connection->Ipv6Address);
+
+        if (!NT_SUCCESS(PhIpv6AddressToString(&ipv6->sin6_addr, ipv6->sin6_scope_id, 0, Connection->Ipv6Address, &length)))
+            Connection->Ipv6Address[0] = UNICODE_NULL;
+    }
+}
+
+VOID NetworkAdapterQueryConnection(
+    _In_ PDV_NETADAPTER_ID Id,
+    _In_ NDIS_MEDIA_CONNECT_STATE MediaState,
+    _Out_ PDV_NETADAPTER_CONNECTION Connection
+    )
+{
+    PIP_ADAPTER_ADDRESSES addresses;
+
+    memset(Connection, 0, sizeof(*Connection));
+    Connection->Type = NetworkAdapterQueryConnectionType(Id, MediaState);
+
+    addresses = NetworkAdapterGetAddresses(
+        AF_UNSPEC,
+        GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER | GAA_FLAG_SKIP_FRIENDLY_NAME
+        );
+
+    if (addresses)
+    {
+        NetworkAdapterSelectAddresses(addresses, Id->InterfaceLuid.Value, Connection);
+        PhFree(addresses);
+    }
 }

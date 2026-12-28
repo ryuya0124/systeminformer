@@ -17,11 +17,13 @@
 #define PLUGIN_NAME L"HardwareDevices"
 #define SETTING_NAME_ENABLE_NDIS (PLUGIN_NAME L".EnableNDIS")
 #define SETTING_NAME_INTERFACE_LIST (PLUGIN_NAME L".NetworkList")
+#define SETTING_NAME_INTERFACE_LIST_INITIALIZED (PLUGIN_NAME L".NetworkListInitialized")
 #define SETTING_NAME_NETWORK_POSITION (PLUGIN_NAME L".NetworkWindowPosition")
 #define SETTING_NAME_NETWORK_SIZE (PLUGIN_NAME L".NetworkWindowSize")
 #define SETTING_NAME_NETWORK_COLUMNS (PLUGIN_NAME L".NetworkListColumns")
 #define SETTING_NAME_NETWORK_SORTCOLUMN (PLUGIN_NAME L".NetworkListSort")
 #define SETTING_NAME_DISK_LIST (PLUGIN_NAME L".DiskList")
+#define SETTING_NAME_DISK_LIST_INITIALIZED (PLUGIN_NAME L".DiskListInitialized")
 #define SETTING_NAME_DISK_POSITION (PLUGIN_NAME L".DiskWindowPosition")
 #define SETTING_NAME_DISK_SIZE (PLUGIN_NAME L".DiskWindowSize")
 #define SETTING_NAME_DISK_COUNTERS_COLUMNS (PLUGIN_NAME L".DiskListColumns")
@@ -134,6 +136,14 @@ extern PH_QUEUED_LOCK GraphicsDevicesListLock;
 
 // main.c
 
+HWND HardwareDeviceCreatePanel(
+    _Inout_ PPH_LAYOUT_MANAGER Manager,
+    _In_ PCWSTR Template,
+    _In_ DLGPROC DialogProc,
+    _In_ PVOID Context,
+    _Out_ PRECT GraphMargin
+    );
+
 BOOLEAN HardwareDeviceEnableDisable(
     _In_ HWND ParentWindow,
     _In_ PPH_STRING DeviceInstance,
@@ -227,6 +237,13 @@ typedef struct _DV_NETADAPTER_ENTRY
     LONG JustProcessed;
 } DV_NETADAPTER_ENTRY, *PDV_NETADAPTER_ENTRY;
 
+typedef struct _DV_NETADAPTER_CONNECTION
+{
+    PPH_STRING Type;
+    WCHAR Ipv4Address[INET_ADDRSTRLEN];
+    WCHAR Ipv6Address[INET6_ADDRSTRLEN];
+} DV_NETADAPTER_CONNECTION, *PDV_NETADAPTER_CONNECTION;
+
 typedef struct _DV_NETADAPTER_SYSINFO_CONTEXT
 {
     PDV_NETADAPTER_ENTRY AdapterEntry;
@@ -262,6 +279,8 @@ typedef struct _DV_NETADAPTER_SYSINFO_CONTEXT
     HWND NetAdapterPanelStateLabel;
     HWND NetAdapterPanelSpeedLabel;
     HWND NetAdapterPanelBytesLabel;
+    NDIS_MEDIA_CONNECT_STATE ConnectionState;
+    BOOLEAN ConnectionInitialized;
 } DV_NETADAPTER_SYSINFO_CONTEXT, *PDV_NETADAPTER_SYSINFO_CONTEXT;
 
 typedef struct _DV_NETADAPTER_DETAILS_CONTEXT
@@ -334,6 +353,12 @@ VOID NetworkDevicesUpdate(
 VOID NetworkDeviceUpdateDeviceInfo(
     _In_opt_ HANDLE DeviceHandle,
     _In_ PDV_NETADAPTER_ENTRY AdapterEntry
+    );
+
+VOID NetworkAdapterQueryConnection(
+    _In_ PDV_NETADAPTER_ID Id,
+    _In_ NDIS_MEDIA_CONNECT_STATE MediaState,
+    _Out_ PDV_NETADAPTER_CONNECTION Connection
     );
 
 VOID InitializeNetAdapterId(
@@ -917,6 +942,20 @@ NTSTATUS DiskDriveQueryDeviceTypeAndNumber(
     _In_ HANDLE DeviceHandle,
     _Out_opt_ PULONG DeviceNumber,
     _Out_opt_ DEVICE_TYPE* DeviceType
+    );
+
+STORAGE_BUS_TYPE DiskDriveQueryBusType(
+    _In_ HANDLE DeviceHandle
+    );
+
+PCWSTR DiskDriveQueryType(
+    _In_ HANDLE DeviceHandle
+    );
+
+VOID DiskDriveQueryVolumeUsage(
+    _In_ ULONG DeviceNumber,
+    _Out_ PCWSTR* SystemDisk,
+    _Out_ PCWSTR* PageFile
     );
 
 NTSTATUS DiskDriveQueryStatistics(
