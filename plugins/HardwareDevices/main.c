@@ -46,6 +46,12 @@ PH_CALLBACK_REGISTRATION ProcessesUpdatedCallbackRegistration;
 PH_CALLBACK_REGISTRATION SystemInformationInitializingCallbackRegistration;
 PH_CALLBACK_REGISTRATION SettingsUpdatedCallbackRegistration;
 
+_Function_class_(PH_CALLBACK_FUNCTION)
+VOID NTAPI ProcessesUpdatedCallback(
+    _In_opt_ PVOID Parameter,
+    _In_opt_ PVOID Context
+    );
+
 VOID NTAPI LoadSettings(
     VOID
     )
@@ -72,6 +78,14 @@ VOID NTAPI LoadCallback(
     DiskDrivesLoadList();
     NetAdaptersLoadList();
     RaplDevicesLoadList();
+
+    // 名前順の読み込み時に登録し、同じ更新回の ExtendedTools の集計後に実行する。
+    PhRegisterCallback(
+        PhGetGeneralCallback(GeneralCallbackProcessProviderUpdatedEvent),
+        ProcessesUpdatedCallback,
+        NULL,
+        &ProcessesUpdatedCallbackRegistration
+        );
 }
 
 _Function_class_(PH_CALLBACK_FUNCTION)
@@ -138,12 +152,17 @@ VOID NTAPI MainWindowShowingCallback(
 
 _Function_class_(PH_CALLBACK_FUNCTION)
 VOID NTAPI ProcessesUpdatedCallback(
-    _In_ PVOID Parameter,
+    _In_opt_ PVOID Parameter,
     _In_opt_ PVOID Context
     )
 {
     PPH_PROVIDER_UPDATED_EVENT updateEvent = Parameter;
-    ULONG runCount = updateEvent->RunCount;
+    ULONG runCount;
+
+    if (!updateEvent)
+        return;
+
+    runCount = updateEvent->RunCount;
 
     // Use the time actually spanned by the provider run for rate calculations, falling back to the
     // nominal interval. Reading the event also keeps us in sync with the View -> Update Interval
@@ -836,6 +855,7 @@ LOGICAL DllMain(
                 { StringSettingType, SETTING_NAME_SMART_COUNTERS_COLUMNS, L"" },
                 { StringSettingType, SETTING_NAME_RAPL_LIST, L"" },
                 { StringSettingType, SETTING_NAME_GRAPHICS_LIST, L"" },
+                { IntegerSettingType, SETTING_NAME_GRAPHICS_LIST_INITIALIZED, L"0" },
                 { IntegerPairSettingType, SETTING_NAME_GRAPHICS_DETAILS_WINDOW_POSITION, L"0,0" },
                 { ScalableIntegerPairSettingType, SETTING_NAME_GRAPHICS_DETAILS_WINDOW_SIZE, L"@96|850,490" },
                 { IntegerPairSettingType, SETTING_NAME_GRAPHICS_NODES_WINDOW_POSITION, L"0,0" },
@@ -903,13 +923,6 @@ LOGICAL DllMain(
                 MainWindowShowingCallback,
                 NULL,
                 &MainWindowShowingCallbackRegistration
-                );
-
-            PhRegisterCallback(
-                PhGetGeneralCallback(GeneralCallbackProcessProviderUpdatedEvent),
-                ProcessesUpdatedCallback,
-                NULL,
-                &ProcessesUpdatedCallbackRegistration
                 );
 
             PhRegisterCallback(

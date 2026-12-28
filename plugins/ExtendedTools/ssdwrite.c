@@ -28,6 +28,8 @@ typedef struct _ET_WRITE_APP
     PPH_STRING Path;
     ULONG64 Bytes;
     ULONG64 Writes;
+    ULONG64 SavedBytes;
+    ULONG64 SavedWrites;
 } ET_WRITE_APP, *PET_WRITE_APP;
 
 typedef struct _ET_WRITE_DISK
@@ -47,7 +49,11 @@ typedef struct _ET_WRITE_DAY
     PPH_STRING Text;
     PPH_LIST Disks;
     BOOLEAN Dirty;
+    BOOLEAN HasDelta;
     BOOLEAN ReadError;
+    BOOLEAN NeedsLineBreak;
+    ULONG64 DeltaCharacters;
+    PPH_STRING PendingCleanup;
 } ET_WRITE_DAY, *PET_WRITE_DAY;
 
 static PH_QUEUED_LOCK EtpWriteLock = PH_QUEUED_LOCK_INIT;
@@ -614,14 +620,15 @@ static BOOLEAN EtpLoadWriteRow(
 }
 
 static ULONG EtpParseDate(
-    _In_ PCWSTR Name
+    _In_ PCWSTR Name,
+    _In_ PCWSTR Suffix
     )
 {
     SYSTEMTIME time = { 0 };
     ULONG i;
     ULONG value = 0;
 
-    if (PhCountStringZ(Name) != 14 || Name[4] != L'-' || Name[7] != L'-' || _wcsicmp(Name + 10, L".tsv") != 0)
+    if (PhCountStringZ(Name) < 10 || Name[4] != L'-' || Name[7] != L'-' || _wcsicmp(Name + 10, Suffix) != 0)
         return 0;
 
     for (i = 0; i < 10; i++)
@@ -639,44 +646,172 @@ static ULONG EtpParseDate(
     return EtpLocalDate(&time);
 }
 
-static VOID EtpLoadHistory(VOID)
+static VOID EtpMarkWritesSaved(
+    _Inout_ PET_WRITE_DAY Day
+    )
 {
+    ULONG i;
+
+    for (i = 0; i < Day->Disks->Count; i++)
+    {
+        PET_WRITE_DISK disk = Day->Disks->Items[i];
+        PET_WRITE_APP *entry;
+        ULONG enumeration = 0;
+
+        while (PhEnumHashtable(disk->Apps, (PVOID*)&entry, &enumeration))
+        {
+            PET_WRITE_APP app = *entry;
+
+            app->SavedBytes = app->Bytes;
+            app->SavedWrites = app->Writes;
+        }
+    }
+
+    Day->Dirty = FALSE;
+}
+
+static BOOLEAN EtpHistoryFileIndex(
+    _In_ PCWSTR FileName,
+    _Out_ PULONG64 Index
+    )
+{
+    HANDLE file;
+    BY_HANDLE_FILE_INFORMATION info;
+    BOOLEAN success;
+
+    file = CreateFileW(FileName, FILE_READ_ATTRIBUTES, FILE_SHARE_READ | FILE_SHARE_DELETE,
+        NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+        return FALSE;
+
+    success = !!GetFileInformationByHandle(file, &info);
+    if (success)
+        *Index = ((ULONG64)info.nFileIndexHigh << 32) | info.nFileIndexLow;
+    CloseHandle(file);
+    return success;
+}
+
+// 置換と削除の間で終了しても差分を二重計上しないよう、両方のファイル ID と
+// 集約済みの文字数を空ファイルの名前に残す。置換前の本体や新しい差分には適用しない。
+static PPH_STRING EtpCleanupPrefix(
+    _In_ PCWSTR BaseFile,
+    _In_ PCWSTR DeltaFile
+    )
+{
+    ULONG64 baseIndex;
+    ULONG64 deltaIndex;
+
+    if (!EtpHistoryFileIndex(BaseFile, &baseIndex) || !EtpHistoryFileIndex(DeltaFile, &deltaIndex))
+        return NULL;
+
+    return PhFormatString(L"%s.pending.%I64u.%I64u.", DeltaFile, baseIndex, deltaIndex);
+}
+
+static BOOLEAN EtpGetDeltaStart(
+    _Inout_ PET_WRITE_DAY Day,
+    _In_ PCWSTR DeltaFile,
+    _Inout_ PWSTR *Start
+    )
+{
+    PPH_STRING base;
+    PPH_STRING prefix;
     PPH_STRING pattern;
     WIN32_FIND_DATAW data;
     HANDLE find;
+    ULONG64 skipped;
+    PWSTR lastDot;
 
-    EtpWriteDirectory = PhGetKnownFolderPathZ(&FOLDERID_RoamingAppData, L"\\SystemInformer\\ssd_writes");
-    if (!EtpWriteDirectory || !NT_SUCCESS(PhCreateDirectoryWin32(&EtpWriteDirectory->sr)))
-    {
-        EtpHistoryError = TRUE;
-        return;
-    }
+    if (!Day->Disks->Count)
+        return TRUE;
 
-    pattern = PhConcatStrings2(EtpWriteDirectory->Buffer, L"\\*.tsv");
+    base = PhFormatString(L"%s\\%s.tsv", EtpWriteDirectory->Buffer, Day->Text->Buffer);
+    prefix = EtpCleanupPrefix(base->Buffer, DeltaFile);
+    PhDereferenceObject(base);
+    if (!prefix)
+        return FALSE;
+
+    pattern = PhConcatStrings2(prefix->Buffer, L"*");
+    PhDereferenceObject(prefix);
     find = FindFirstFileW(pattern->Buffer, &data);
     if (find == INVALID_HANDLE_VALUE)
     {
-        EtpHistoryError = GetLastError() != ERROR_FILE_NOT_FOUND;
+        ULONG error = GetLastError();
+
         PhDereferenceObject(pattern);
-        return;
+        return error == ERROR_FILE_NOT_FOUND;
+    }
+    FindClose(find);
+    PhDereferenceObject(pattern);
+
+    lastDot = wcsrchr(data.cFileName, L'.');
+    if (!lastDot || !EtpReadNumber(lastDot + 1, &skipped) || skipped > Day->DeltaCharacters ||
+        (data.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
+        return FALSE;
+
+    Day->PendingCleanup = PhFormatString(L"%s\\%s", EtpWriteDirectory->Buffer, data.cFileName);
+    *Start += (SIZE_T)skipped;
+    return TRUE;
+}
+
+static BOOLEAN EtpLoadHistoryFiles(
+    _In_ BOOLEAN Delta
+    )
+{
+    PCWSTR suffix = Delta ? L".delta.tsv" : L".tsv";
+    PPH_STRING pattern;
+    WIN32_FIND_DATAW data;
+    HANDLE find;
+    ULONG error;
+
+    pattern = PhFormatString(L"%s\\*%s", EtpWriteDirectory->Buffer, suffix);
+    find = FindFirstFileW(pattern->Buffer, &data);
+    if (find == INVALID_HANDLE_VALUE)
+    {
+        error = GetLastError();
+        PhDereferenceObject(pattern);
+        return error == ERROR_FILE_NOT_FOUND;
     }
     PhDereferenceObject(pattern);
 
     do
     {
-        ULONG date = EtpParseDate(data.cFileName);
+        ULONG date = EtpParseDate(data.cFileName, suffix);
         PET_WRITE_DAY day;
         PPH_STRING file;
         PPH_STRING contents = NULL;
 
-        if (!date || (data.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT)))
+        if (!date)
             continue;
 
         day = EtpGetWriteDay(date);
+        if (data.dwFileAttributes & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT))
+        {
+            day->ReadError = TRUE;
+            EtpHistoryError = TRUE;
+            continue;
+        }
+
+        if (Delta)
+            day->HasDelta = TRUE;
+
         file = PhFormatString(L"%s\\%s", EtpWriteDirectory->Buffer, data.cFileName);
         if (NT_SUCCESS(PhFileReadAllTextWin32((PVOID*)&contents, file->Buffer, TRUE)) && contents)
         {
             PWSTR p = contents->Buffer;
+
+            if (Delta)
+            {
+                SIZE_T length = contents->Length / sizeof(WCHAR);
+
+                day->DeltaCharacters = length;
+                if (length && p[length - 1] != L'\r' && p[length - 1] != L'\n')
+                    day->NeedsLineBreak = TRUE;
+                if (!EtpGetDeltaStart(day, file->Buffer, &p))
+                {
+                    day->ReadError = TRUE;
+                    p += length;
+                }
+            }
 
             if (*p == 0xfeff)
                 p++;
@@ -706,13 +841,35 @@ static VOID EtpLoadHistory(VOID)
         PhDereferenceObject(file);
     } while (FindNextFileW(find, &data));
 
+    error = GetLastError();
     FindClose(find);
+    return error == ERROR_NO_MORE_FILES;
+}
+
+static VOID EtpLoadHistory(VOID)
+{
+    ULONG i;
+
+    EtpWriteDirectory = PhGetKnownFolderPathZ(&FOLDERID_RoamingAppData, L"\\SystemInformer\\ssd_writes");
+
+    // 本体がない日も復元できるよう、差分は本体の読み込み後に独立して列挙する。
+    if (!EtpWriteDirectory || !NT_SUCCESS(PhCreateDirectoryWin32(&EtpWriteDirectory->sr)) ||
+        !EtpLoadHistoryFiles(FALSE) || !EtpLoadHistoryFiles(TRUE))
+    {
+        // 列挙が途中で失敗した場合は未読の履歴を保護する。
+        EtpHistoryError = TRUE;
+        PhClearReference((PVOID*)&EtpWriteDirectory);
+    }
+
+    for (i = 0; i < EtpWriteDays->Count; i++)
+        EtpMarkWritesSaved(EtpWriteDays->Items[i]);
 }
 
 static VOID EtpAppendDiskRows(
     _Inout_ PPH_STRING_BUILDER Builder,
     _In_ PET_WRITE_DISK Disk,
-    _In_opt_ PCWSTR CsvDate
+    _In_opt_ PCWSTR CsvDate,
+    _In_ BOOLEAN Delta
     )
 {
     BOOLEAN csv = CsvDate != NULL;
@@ -723,6 +880,16 @@ static VOID EtpAppendDiskRows(
     while (PhEnumHashtable(Disk->Apps, (PVOID*)&entry, &enumeration))
     {
         PET_WRITE_APP app = *entry;
+        ULONG64 bytes = app->Bytes;
+        ULONG64 writes = app->Writes;
+
+        if (Delta)
+        {
+            bytes = app->Bytes > app->SavedBytes ? app->Bytes - app->SavedBytes : 0;
+            writes = app->Writes > app->SavedWrites ? app->Writes - app->SavedWrites : 0;
+            if (!bytes && !writes)
+                continue;
+        }
 
         if (csv)
             PhAppendFormatStringBuilder(Builder, L"%s,", CsvDate);
@@ -732,17 +899,50 @@ static VOID EtpAppendDiskRows(
         EtpAppendField(Builder, app->Key->Buffer, csv);
         EtpAppendField(Builder, app->Name->Buffer, csv);
         EtpAppendField(Builder, app->Path->Buffer, csv);
-        PhAppendFormatStringBuilder(Builder, L"%c%I64u%c%I64u\r\n", separator, app->Bytes, separator, app->Writes);
+        PhAppendFormatStringBuilder(Builder, L"%c%I64u%c%I64u\r\n", separator, bytes, separator, writes);
     }
+}
+
+static ULONG EtpCreateCleanupMarker(
+    _In_ PCWSTR Temporary,
+    _In_ PCWSTR DeltaFile,
+    _In_ ULONG64 DeltaCharacters,
+    _Outptr_result_maybenull_ PPH_STRING *Marker
+    )
+{
+    PPH_STRING prefix;
+    HANDLE file;
+    ULONG error;
+
+    *Marker = NULL;
+    prefix = EtpCleanupPrefix(Temporary, DeltaFile);
+    if (!prefix)
+        return ERROR_READ_FAULT;
+
+    *Marker = PhFormatString(L"%s%I64u", prefix->Buffer, DeltaCharacters);
+    PhDereferenceObject(prefix);
+    file = CreateFileW((*Marker)->Buffer, GENERIC_WRITE, 0, NULL, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file == INVALID_HANDLE_VALUE)
+    {
+        error = GetLastError();
+        PhClearReference((PVOID*)Marker);
+        return error;
+    }
+
+    CloseHandle(file);
+    return ERROR_SUCCESS;
 }
 
 static ULONG EtpWriteTextFile(
     _In_ PCWSTR FileName,
-    _In_ PPH_STRING Text
+    _In_ PPH_STRING Text,
+    _In_opt_ PCWSTR DeltaFile,
+    _Inout_opt_ PET_WRITE_DAY Day
     )
 {
     PPH_BYTES bytes;
     PPH_STRING temporary;
+    PPH_STRING pending = NULL;
     HANDLE file;
     ULONG written;
     ULONG error = ERROR_SUCCESS;
@@ -767,10 +967,28 @@ static ULONG EtpWriteTextFile(
             error = ERROR_WRITE_FAULT;
 
         CloseHandle(file);
+        if (!error && DeltaFile && Day && Day->HasDelta)
+            error = EtpCreateCleanupMarker(temporary->Buffer, DeltaFile, Day->DeltaCharacters, &pending);
         if (!error && !MoveFileExW(temporary->Buffer, FileName, MOVEFILE_REPLACE_EXISTING))
             error = GetLastError();
         if (error)
+        {
+            if (pending)
+            {
+                DeleteFileW(pending->Buffer);
+                PhDereferenceObject(pending);
+            }
             DeleteFileW(temporary->Buffer);
+        }
+        else if (pending && Day)
+        {
+            if (Day->PendingCleanup)
+            {
+                DeleteFileW(Day->PendingCleanup->Buffer);
+                PhDereferenceObject(Day->PendingCleanup);
+            }
+            Day->PendingCleanup = pending;
+        }
     }
 
     PhDereferenceObject(temporary);
@@ -778,7 +996,61 @@ static ULONG EtpWriteTextFile(
     return error;
 }
 
-static VOID EtpSaveHistory(VOID)
+static BOOLEAN EtpAppendHistoryDelta(
+    _Inout_ PET_WRITE_DAY Day,
+    _In_ PCWSTR FileName,
+    _In_ PPH_STRING Text
+    )
+{
+    PPH_BYTES bytes;
+    HANDLE file;
+    LARGE_INTEGER zero = { 0 };
+    LARGE_INTEGER end;
+    ULONG written = 0;
+    BOOLEAN success = FALSE;
+
+    bytes = PhConvertStringToUtf8(Text);
+    if (!bytes)
+        return FALSE;
+
+    if (bytes->Length > ULONG_MAX)
+    {
+        PhDereferenceObject(bytes);
+        return FALSE;
+    }
+
+    file = CreateFileW(FileName, GENERIC_WRITE, FILE_SHARE_READ, NULL, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
+    if (file != INVALID_HANDLE_VALUE)
+    {
+        if (SetFilePointerEx(file, zero, &end, FILE_END))
+        {
+            if (WriteFile(file, bytes->Buffer, (ULONG)bytes->Length, &written, NULL) && written == bytes->Length)
+            {
+                success = TRUE;
+            }
+            else if (written)
+            {
+                // 部分書き込みを残すと再試行で二重計上するため、今回の追記分だけを取り消す。
+                if (!SetFilePointerEx(file, end, NULL, FILE_BEGIN) || !SetEndOfFile(file))
+                {
+                    Day->ReadError = TRUE;
+                    EtpHistoryError = TRUE;
+                }
+            }
+        }
+        CloseHandle(file);
+
+        // 初回の書き込みに失敗しても OPEN_ALWAYS で作成した空ファイルは集約時に回収する。
+        Day->HasDelta = TRUE;
+    }
+
+    PhDereferenceObject(bytes);
+    return success;
+}
+
+static VOID EtpSaveHistory(
+    _In_ BOOLEAN Compact
+    )
 {
     ULONG i;
     ULONG j;
@@ -791,26 +1063,76 @@ static VOID EtpSaveHistory(VOID)
     {
         PET_WRITE_DAY day = EtpWriteDays->Items[i];
         PH_STRING_BUILDER builder;
-        PPH_STRING file;
+        PPH_STRING deltaFile;
+        BOOLEAN success;
 
-        if (!day->Dirty || day->ReadError)
+        if (day->ReadError || (!day->Dirty && !(Compact && day->HasDelta)))
             continue;
 
-        file = PhFormatString(L"%s\\%s.tsv", EtpWriteDirectory->Buffer, day->Text->Buffer);
         PhInitializeStringBuilder(&builder, 4096);
-        PhAppendStringBuilder2(&builder, EtpWriteHeader);
-        PhAppendStringBuilder2(&builder, L"\r\n");
+        if (Compact)
+        {
+            PhAppendStringBuilder2(&builder, EtpWriteHeader);
+            PhAppendStringBuilder2(&builder, L"\r\n");
+        }
 
         for (j = 0; j < day->Disks->Count; j++)
-            EtpAppendDiskRows(&builder, day->Disks->Items[j], NULL);
+            EtpAppendDiskRows(&builder, day->Disks->Items[j], NULL, !Compact);
 
-        if (EtpWriteTextFile(file->Buffer, builder.String) == ERROR_SUCCESS)
+        if (!builder.String->Length)
+        {
             day->Dirty = FALSE;
+            PhDeleteStringBuilder(&builder);
+            continue;
+        }
+
+        deltaFile = PhFormatString(L"%s\\%s.delta.tsv", EtpWriteDirectory->Buffer, day->Text->Buffer);
+        if (Compact)
+        {
+            PPH_STRING file = PhFormatString(L"%s\\%s.tsv", EtpWriteDirectory->Buffer, day->Text->Buffer);
+
+            success = EtpWriteTextFile(file->Buffer, builder.String, deltaFile->Buffer, day) == ERROR_SUCCESS;
+            PhDereferenceObject(file);
+        }
         else
+        {
+            if (day->NeedsLineBreak)
+                PhInsertStringBuilder2(&builder, 0, L"\r\n");
+            success = EtpAppendHistoryDelta(day, deltaFile->Buffer, builder.String);
+        }
+
+        if (success)
+        {
+            EtpMarkWritesSaved(day);
+            if (!Compact)
+            {
+                day->DeltaCharacters += builder.String->Length / sizeof(WCHAR);
+                day->NeedsLineBreak = FALSE;
+            }
+            else if (day->HasDelta)
+            {
+                if (DeleteFileW(deltaFile->Buffer) || GetLastError() == ERROR_FILE_NOT_FOUND)
+                {
+                    DeleteFileW(day->PendingCleanup->Buffer);
+                    PhClearReference((PVOID*)&day->PendingCleanup);
+                    day->HasDelta = FALSE;
+                    day->NeedsLineBreak = FALSE;
+                    day->DeltaCharacters = 0;
+                }
+                else
+                {
+                    // 置換は完了しているので、次の追記には集約済みの値を含めない。
+                    EtpSaveError = TRUE;
+                }
+            }
+        }
+        else
+        {
             EtpSaveError = TRUE;
+        }
 
         PhDeleteStringBuilder(&builder);
-        PhDereferenceObject(file);
+        PhDereferenceObject(deltaFile);
     }
 }
 
@@ -829,17 +1151,18 @@ static VOID EtpTickWrites(VOID)
     now = NtGetTickCount64();
     changed = EtpDrainWrites(FALSE);
 
-    // 日付が変わったら定期保存を待たずに前日分を確定する。
-    if (today != EtpToday || now - EtpLastSave >= ET_SAVE_INTERVAL_MS)
-    {
-        EtpSaveHistory();
-        EtpLastSave = now;
-    }
-
+    // 日付切替と定期保存が重なった場合も、集約だけを一度行う。
     if (today != EtpToday)
     {
+        EtpSaveHistory(TRUE);
+        EtpLastSave = now;
         EtpToday = today;
         EtpFiltersChanged = TRUE;
+    }
+    else if (now - EtpLastSave >= ET_SAVE_INTERVAL_MS)
+    {
+        EtpSaveHistory(FALSE);
+        EtpLastSave = now;
     }
 
     if (lastActive != EtEtwActive || lastError != (EtpHistoryError || EtpSaveError))
@@ -908,7 +1231,7 @@ VOID EtSsdWriteUninitialization(VOID)
     }
     EtpDrainWrites(TRUE);
     PhClearReference((PVOID*)&EtpSpareWrites);
-    EtpSaveHistory();
+    EtpSaveHistory(TRUE);
     PhClearReference((PVOID*)&EtpWriteDirectory);
 
     for (i = 0; i < EtpWriteDays->Count; i++)
@@ -934,6 +1257,7 @@ VOID EtSsdWriteUninitialization(VOID)
             PhDereferenceObject(disk->Label);
             PhFree(disk);
         }
+        PhClearReference((PVOID*)&day->PendingCleanup);
         PhDereferenceObject(day->Text);
         PhDereferenceObject(day->Disks);
         PhFree(day);
@@ -1292,11 +1616,11 @@ static VOID EtpExportWrites(VOID)
                 PET_WRITE_DISK disk = day->Disks->Items[j];
 
                 if (number == ET_ALL_DISKS || disk->Number == number)
-                    EtpAppendDiskRows(&builder, disk, day->Text->Buffer);
+                    EtpAppendDiskRows(&builder, disk, day->Text->Buffer, FALSE);
             }
         }
 
-        error = file ? EtpWriteTextFile(file->Buffer, builder.String) : ERROR_INVALID_NAME;
+        error = file ? EtpWriteTextFile(file->Buffer, builder.String, NULL, NULL) : ERROR_INVALID_NAME;
         PhDeleteStringBuilder(&builder);
         PhClearReference((PVOID*)&file);
         if (error)

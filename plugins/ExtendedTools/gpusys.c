@@ -180,57 +180,15 @@ BOOLEAN EtpGpuSysInfoSectionCallback(
 
             drawPanel->Title = PhCreateString(L"GPU");
 
-            // Note: Intel IGP devices don't have dedicated usage/limit values. (dmex)
-            if (EtGpuDedicatedUsage && EtGpuDedicatedLimit)
-            {
-                PH_FORMAT format[5];
-
-                // %.2f%%\n%s / %s
-                PhInitFormatFD(&format[0], EtGpuNodeUsage * 100, EtMaxPrecisionUnit);
-                PhInitFormatS(&format[1], L"%\n");
-                PhInitFormatSize(&format[2], EtGpuDedicatedUsage);
-                PhInitFormatS(&format[3], L" / ");
-                PhInitFormatSize(&format[4], EtGpuDedicatedLimit);
-
-                drawPanel->SubTitle = PhFormat(format, 5, 64);
-
-                // %.2f%%\n%s
-                PhInitFormatFD(&format[0], EtGpuNodeUsage * 100, EtMaxPrecisionUnit);
-                PhInitFormatS(&format[1], L"%\n");
-                PhInitFormatSize(&format[2], EtGpuDedicatedUsage);
-
-                drawPanel->SubTitleOverflow = PhFormat(format, 3, 64);
-            }
-            else if (EtGpuSharedUsage && EtGpuSharedLimit)
-            {
-                PH_FORMAT format[5];
-
-                // %.2f%%\n%s / %s
-                PhInitFormatFD(&format[0], EtGpuNodeUsage * 100, EtMaxPrecisionUnit);
-                PhInitFormatS(&format[1], L"%\n");
-                PhInitFormatSize(&format[2], EtGpuSharedUsage);
-                PhInitFormatS(&format[3], L" / ");
-                PhInitFormatSize(&format[4], EtGpuSharedLimit);
-
-                drawPanel->SubTitle = PhFormat(format, 5, 64);
-
-                // %.2f%%\n%s
-                PhInitFormatFD(&format[0], EtGpuNodeUsage * 100, 2);
-                PhInitFormatS(&format[1], L"%\n");
-                PhInitFormatSize(&format[2], EtGpuSharedUsage);
-
-                drawPanel->SubTitleOverflow = PhFormat(format, 3, 64);
-            }
-            else
-            {
-                PH_FORMAT format[2];
-
-                // %.2f%%\n
-                PhInitFormatFD(&format[0], EtGpuNodeUsage * 100, 2);
-                PhInitFormatS(&format[1], L"%\n");
-
-                drawPanel->SubTitle = PhFormat(format, RTL_NUMBER_OF(format), 0);
-            }
+            GpuGraphSetPanelSubtitle(
+                drawPanel,
+                EtGpuNodeUsage,
+                EtMaxPrecisionUnit,
+                EtGpuDedicatedUsage,
+                EtGpuDedicatedLimit,
+                EtGpuSharedUsage,
+                EtGpuSharedLimit
+                );
         }
         return TRUE;
     }
@@ -944,36 +902,22 @@ VOID EtpUpdateGpuPanel(
     VOID
     )
 {
-    PH_FORMAT format[1];
-    WCHAR formatBuffer[512];
-
-    PhInitFormatSize(&format[0], EtGpuDedicatedUsage);
-
-    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), NULL))
-        PhSetWindowText(GpuPanelDedicatedUsageLabel, formatBuffer);
-    else
-        PhSetWindowText(GpuPanelDedicatedUsageLabel, PhaFormatSize(EtGpuDedicatedUsage, ULONG_MAX)->Buffer);
-
-    PhInitFormatSize(&format[0], EtGpuDedicatedLimit);
-
-    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), NULL))
-        PhSetWindowText(GpuPanelDedicatedLimitLabel, formatBuffer);
-    else
-        PhSetWindowText(GpuPanelDedicatedLimitLabel, PhaFormatSize(EtGpuDedicatedLimit, ULONG_MAX)->Buffer);
-
-    PhInitFormatSize(&format[0], EtGpuSharedUsage);
-
-    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), NULL))
-        PhSetWindowText(GpuPanelSharedUsageLabel, formatBuffer);
-    else
-        PhSetWindowText(GpuPanelSharedUsageLabel, PhaFormatSize(EtGpuSharedUsage, ULONG_MAX)->Buffer);
-
-    PhInitFormatSize(&format[0], EtGpuSharedLimit);
-
-    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), NULL))
-        PhSetWindowText(GpuPanelSharedLimitLabel, formatBuffer);
-    else
-        PhSetWindowText(GpuPanelSharedLimitLabel, PhaFormatSize(EtGpuSharedLimit, ULONG_MAX)->Buffer);
+    GpuGraphUpdateMemoryLabels(
+        GpuGrid.Cells[GpuGraphDedicated].Label,
+        PhTranslate(L"Dedicated memory:"),
+        GpuPanelDedicatedUsageLabel,
+        GpuPanelDedicatedLimitLabel,
+        EtGpuDedicatedUsage,
+        EtGpuDedicatedLimit
+        );
+    GpuGraphUpdateMemoryLabels(
+        GpuGrid.Cells[GpuGraphShared].Label,
+        PhTranslate(L"Shared memory:"),
+        GpuPanelSharedUsageLabel,
+        GpuPanelSharedLimitLabel,
+        EtGpuSharedUsage,
+        EtGpuSharedLimit
+        );
 }
 
 PPH_PROCESS_RECORD EtpGpuReferenceMaxNodeRecord(

@@ -16,6 +16,7 @@
 
 typedef struct _GPU_ENUM_ENTRY
 {
+    ULONG PhysicalAdapterIndex;
     ULONG DeviceIndex;
 
     union
@@ -24,10 +25,9 @@ typedef struct _GPU_ENUM_ENTRY
         struct
         {
             BOOLEAN DevicePresent : 1;
-            BOOLEAN DeviceSupported : 1;
             BOOLEAN SoftwareDevice : 1;
             BOOLEAN NpuDevice : 1;
-            BOOLEAN Spare : 4;
+            BOOLEAN Spare : 5;
         };
     };
 
@@ -44,42 +44,10 @@ static int __cdecl GraphicsDeviceEntryCompareFunction(
     PGPU_ENUM_ENTRY entry1 = *(PGPU_ENUM_ENTRY*)elem1;
     PGPU_ENUM_ENTRY entry2 = *(PGPU_ENUM_ENTRY*)elem2;
 
+    if (entry1->PhysicalAdapterIndex != entry2->PhysicalAdapterIndex)
+        return uint64cmp(entry1->PhysicalAdapterIndex, entry2->PhysicalAdapterIndex);
+
     return uint64cmp(entry1->DeviceIndex, entry2->DeviceIndex);
-}
-
-VOID GraphicsDevicesLoadList(
-    VOID
-    )
-{
-    PPH_STRING settingsString;
-    PH_STRINGREF remaining;
-
-    settingsString = PhGetStringSetting(SETTING_NAME_GRAPHICS_LIST);
-
-    if (!PhIsNullOrEmptyString(settingsString))
-    {
-        remaining = PhGetStringRef(settingsString);
-
-        while (remaining.Length != 0)
-        {
-            PH_STRINGREF part;
-            DV_GPU_ID id;
-            PDV_GPU_ENTRY entry;
-
-            if (remaining.Length == 0)
-                break;
-
-            PhSplitStringRefAtChar(&remaining, L',', &part, &remaining);
-
-            InitializeGraphicsDeviceId(&id, PhCreateString2(&part));
-            entry = CreateGraphicsDeviceEntry(&id);
-            DeleteGraphicsDeviceId(&id);
-
-            entry->UserReference = TRUE;
-        }
-    }
-
-    PhClearReference(&settingsString);
 }
 
 VOID GraphicsDevicesSaveList(
@@ -118,6 +86,9 @@ VOID GraphicsDevicesSaveList(
     settingsString = PhFinalStringBuilderString(&stringBuilder);
     PhSetStringSetting2(SETTING_NAME_GRAPHICS_LIST, &settingsString->sr);
     PhDereferenceObject(settingsString);
+
+    // 手動で全項目を外した場合も、次回起動時に自動登録しない。
+    PhSetIntegerSetting(SETTING_NAME_GRAPHICS_LIST_INITIALIZED, 1);
 }
 
 BOOLEAN FindGraphicsDeviceEntry(
@@ -204,7 +175,6 @@ VOID AddGraphicsDeviceToListView(
     {
         newId = PhAllocate(sizeof(DV_GPU_ID));
         CopyGraphicsDeviceId(newId, &deviceId);
-        PhMoveReference(&newId->DevicePath, DevicePath);
     }
 
     lvItemIndex = PhAddListViewGroupItem(
@@ -215,7 +185,12 @@ VOID AddGraphicsDeviceToListView(
         newId
         );
 
-    if (found)
+    if (lvItemIndex == INT_ERROR)
+    {
+        DeleteGraphicsDeviceId(newId);
+        PhFree(newId);
+    }
+    else if (found)
         ListView_SetCheckState(Context->ListViewHandle, lvItemIndex, TRUE);
 
     DeleteGraphicsDeviceId(&deviceId);
@@ -279,19 +254,38 @@ PPH_STRING GraphicsDeviceQueryInterfaceName(
     return PhCreateString(L"Unknown device");
 }
 
-VOID FindGraphicsDevices(
-    _In_ PDV_GPU_OPTIONS_CONTEXT Context
+static VOID GraphicsFreeDeviceList(
+    _In_ PPH_LIST DeviceList
+    )
+{
+    for (ULONG i = 0; i < DeviceList->Count; i++)
+    {
+        PGPU_ENUM_ENTRY entry = DeviceList->Items[i];
+
+        PhClearReference(&entry->DeviceName);
+        PhDereferenceObject(entry->DevicePath);
+        PhFree(entry);
+    }
+
+    PhDereferenceObject(DeviceList);
+}
+
+static PPH_LIST GraphicsEnumerateDevices(
+    _In_ BOOLEAN DefaultsOnly
     )
 {
     PPH_LIST deviceList;
-    ULONG deviceIndex = 0;
     ULONG deviceCount = 0;
-    PDEV_OBJECT deviceObjects = NULL;
+    const DEV_OBJECT* deviceObjects = NULL;
 
     const DEVPROPCOMPKEY deviceProperties[] =
     {
         { DEVPKEY_Device_InstanceId, DEVPROP_STORE_SYSTEM, NULL },
-        { DEVPKEY_Device_DeviceDesc, DEVPROP_STORE_SYSTEM, NULL },
+    };
+    const DEVPROPCOMPKEY requestedProperties[] =
+    {
+        { DEVPKEY_Gpu_PhysicalAdapterIndex, DEVPROP_STORE_SYSTEM, NULL },
+        { DEVPKEY_NAME, DEVPROP_STORE_SYSTEM, NULL },
     };
 
     const DEVPROP_FILTER_EXPRESSION deviceFilter[] =
@@ -302,7 +296,7 @@ VOID FindGraphicsDevices(
         {DEVPROP_OPERATOR_OR_CLOSE, {0}}
     };
 
-    if (HR_SUCCESS(PhDevGetObjects(
+    if (HR_FAILED(PhDevGetObjects(
         DevObjectTypeDeviceInterface,
         DevQueryFlagNone,
         RTL_NUMBER_OF(deviceProperties),
@@ -311,153 +305,57 @@ VOID FindGraphicsDevices(
         deviceFilter,
         &deviceCount,
         &deviceObjects
-        )))
+        )) || !deviceObjects)
     {
-        deviceList = PhCreateList(deviceCount);
+        return NULL;
+    }
 
-        for (ULONG i = 0; i < deviceCount; i++)
+    deviceList = PhCreateList(deviceCount);
+
+    for (ULONG i = 0; i < deviceCount; i++)
+    {
+        const DEV_OBJECT* device = &deviceObjects[i];
+        D3DKMT_HANDLE adapterHandle;
+        PGPU_ENUM_ENTRY entry;
+        ULONG propertyCount;
+        const DEVPROPERTY* propertyList;
+
+        if (!device->pszObjectId || !device->pszObjectId[0])
+            continue;
+
+        entry = PhAllocateZero(sizeof(GPU_ENUM_ENTRY));
+        entry->PhysicalAdapterIndex = ULONG_MAX;
+        entry->DeviceIndex = i;
+
+        if (NT_SUCCESS(GraphicsOpenAdapterFromDeviceName(&adapterHandle, &entry->AdapterLuid, device->pszObjectId)))
         {
-            PDEV_OBJECT device = &deviceObjects[i];
-            NTSTATUS status;
-            D3DKMT_HANDLE adapterHandle;
-            PGPU_ENUM_ENTRY entry;
-            PPH_STRING locationString = NULL;
-            ULONG propertyCount;
-            const DEVPROPERTY* propertyList;
-            DEVPROPCOMPKEY requestedProperties[] =
-            {
-                { DEVPKEY_NAME, DEVPROP_STORE_SYSTEM, NULL },
-                { DEVPKEY_Device_LocationInfo, DEVPROP_STORE_SYSTEM, NULL },
-                { DEVPKEY_Gpu_PhysicalAdapterIndex, DEVPROP_STORE_SYSTEM, NULL },
-                { DEVPKEY_Gpu_Luid, DEVPROP_STORE_SYSTEM, NULL },
-            };
+            GX_ADAPTER_ATTRIBUTES adapterAttributes;
 
-            entry = PhAllocateZero(sizeof(GPU_ENUM_ENTRY));
-            entry->DeviceIndex = ++deviceIndex;
-            entry->DevicePath = PhCreateString(device->pszObjectId);
-            entry->AdapterLuid.LowPart = i;
+            entry->DevicePresent = TRUE;
+            entry->SoftwareDevice = GraphicsDeviceIsSoftwareDevice(adapterHandle);
 
-            status = GraphicsOpenAdapterFromDeviceName(&adapterHandle, NULL, PhGetString(entry->DevicePath));
+            if (NT_SUCCESS(GraphicsQueryAdapterAttributes(adapterHandle, &adapterAttributes)))
+                entry->NpuDevice = !!adapterAttributes.TypeNpu;
 
-            if (NT_SUCCESS(status))
-            {
-                GX_ADAPTER_ATTRIBUTES adapterAttributes;
-                D3DKMT_QUERY_DEVICE_IDS deviceIds = { 0 };
+            GraphicsCloseAdapterHandle(adapterHandle);
+        }
 
-                entry->DevicePresent = TRUE;
+        if (DefaultsOnly && (!entry->DevicePresent || entry->SoftwareDevice || entry->NpuDevice))
+        {
+            PhFree(entry);
+            continue;
+        }
 
-                if (NT_SUCCESS(GraphicsQueryAdapterAttributes(
-                    adapterHandle,
-                    &adapterAttributes
-                    )))
-                {
-                    entry->NpuDevice = !!adapterAttributes.TypeNpu;
-                }
-
-                if (GraphicsDeviceIsSoftwareDevice(adapterHandle))
-                {
-                    entry->SoftwareDevice = TRUE;
-                }
-
-                // Physical adapter index / device ids (may be used to construct location)
-                status = GraphicsQueryAdapterInformation(
-                    adapterHandle,
-                    KMTQAITYPE_PHYSICALADAPTERDEVICEIDS,
-                    &deviceIds,
-                    sizeof(D3DKMT_QUERY_DEVICE_IDS)
-                    );
-
-                if (NT_SUCCESS(status))
-                {
-                    SIZE_T returnLength;
-                    PH_FORMAT format[2];
-                    WCHAR formatBuffer[512];
-
-                    PhInitFormatS(&format[0], entry->NpuDevice ? PhTranslate(L"NPU ") : PhTranslate(L"GPU "));
-                    PhInitFormatU(&format[1], deviceIds.PhysicalAdapterIndex);
-
-                    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), &returnLength))
-                    {
-                        locationString = PhCreateStringEx(formatBuffer, returnLength - sizeof(UNICODE_NULL));
-                    }
-                    else
-                    {
-                        locationString = PhFormat(format, RTL_NUMBER_OF(format), 0);
-                    }
-                }
-
-                GraphicsCloseAdapterHandle(adapterHandle);
-            }
-
-            if (PhIsNullOrEmptyString(entry->DeviceName))
-            {
-                PhSetReference(&entry->DeviceName, entry->DevicePath);
-            }
-
-            //if (entry->DevicePresent)
-            {
-                if (SUCCEEDED(PhDevGetObjectProperties(
-                    DevObjectTypeDevice,
-                    device->pProperties[0].Buffer,
-                    DevQueryFlagNone,
-                    RTL_NUMBER_OF(requestedProperties),
-                    requestedProperties,
-                    &propertyCount,
-                    &propertyList
-                    )))
-                {
-                    PH_STRINGREF string;
-
-                    string.Buffer = propertyList[0].Buffer;
-                    string.Length = propertyList[0].BufferSize ? propertyList[0].BufferSize - sizeof(UNICODE_NULL) : 0;
-                    entry->DeviceName = PhLoadIndirectString(&string);
-
-                    if (PhIsNullOrEmptyString(locationString) && propertyCount >= 3 && propertyList[2].BufferSize >= sizeof(ULONG))
-                    {
-                        SIZE_T returnLength;
-                        PH_FORMAT format[2];
-                        WCHAR formatBuffer[512];
-
-                        PhInitFormatS(&format[0], entry->NpuDevice ? PhTranslate(L"NPU ") : PhTranslate(L"GPU "));
-                        PhInitFormatU(&format[1], *(PULONG)propertyList[2].Buffer);
-
-                        if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), &returnLength))
-                        {
-                            locationString = PhCreateStringEx(formatBuffer, returnLength - sizeof(UNICODE_NULL));
-                        }
-                        else
-                        {
-                            locationString = PhFormat(format, RTL_NUMBER_OF(format), 0);
-                        }
-                    }
-
-                    if (propertyCount >= 4 && propertyList[3].BufferSize >= sizeof(LUID))
-                    {
-                        entry->AdapterLuid = *(PLUID)propertyList[3].Buffer;
-                    }
-
-                    PhDevFreeObjectProperties(propertyCount, propertyList);
-                }
-            }
-
-            if (locationString)
-            {
-                PhMoveReference(&entry->DeviceName, PhFormatString(
-                    L"%s [%s]",
-                    PhGetString(locationString),
-                    PhGetString(entry->DeviceName)
-                    ));
-                PhDereferenceObject(locationString);
-            }
-
-            // Avoid duplicates, querying for GUID_DISPLAY_DEVICE_ARRIVAL and
-            // GUID_COMPUTE_DEVICE_ARRIVAL together will return duplicates.
+        // 表示用と計算用の両インターフェイスを持つアダプターを、開いた際の LUID でまとめる。
+        if (entry->DevicePresent)
+        {
             BOOLEAN duplicate = FALSE;
+
             for (ULONG j = 0; j < deviceList->Count; j++)
             {
                 PGPU_ENUM_ENTRY currentEntry = deviceList->Items[j];
 
-                if (RtlIsEqualLuid(&currentEntry->AdapterLuid, &entry->AdapterLuid))
+                if (currentEntry->DevicePresent && RtlIsEqualLuid(&currentEntry->AdapterLuid, &entry->AdapterLuid))
                 {
                     duplicate = TRUE;
                     break;
@@ -466,35 +364,141 @@ VOID FindGraphicsDevices(
 
             if (duplicate)
             {
-                PhClearReference(&entry->DeviceName);
-                PhClearReference(&entry->DevicePath);
                 PhFree(entry);
-            }
-            else
-            {
-                PhAddItemList(deviceList, entry);
+                continue;
             }
         }
 
-        PhDevFreeObjects(deviceCount, deviceObjects);
-    }
-    else
-    {
-        return;
+        entry->DevicePath = PhCreateString(device->pszObjectId);
+
+        // KMTQAITYPE_PHYSICALADAPTERDEVICEIDS の番号は入力値なので、デバイスのプロパティを使う。
+        if (device->cPropertyCount && device->pProperties && device->pProperties[0].Type == DEVPROP_TYPE_STRING &&
+            device->pProperties[0].Buffer && device->pProperties[0].BufferSize >= sizeof(WCHAR) &&
+            HR_SUCCESS(PhDevGetObjectProperties(
+                DevObjectTypeDevice,
+                device->pProperties[0].Buffer,
+                DevQueryFlagNone,
+                DefaultsOnly ? 1UL : (ULONG)RTL_NUMBER_OF(requestedProperties),
+                requestedProperties,
+                &propertyCount,
+                &propertyList
+                )) && propertyList)
+        {
+            const DEVPROPERTY* property;
+
+            property = PhDevFindProperty(&DEVPKEY_Gpu_PhysicalAdapterIndex, DEVPROP_STORE_SYSTEM, propertyCount, propertyList);
+            if (property && property->Type == DEVPROP_TYPE_UINT32 && property->Buffer && property->BufferSize >= sizeof(ULONG))
+                entry->PhysicalAdapterIndex = *(PULONG)property->Buffer;
+
+            if (!DefaultsOnly)
+            {
+                property = PhDevFindProperty(&DEVPKEY_NAME, DEVPROP_STORE_SYSTEM, propertyCount, propertyList);
+                if (property && property->Buffer && property->BufferSize >= sizeof(WCHAR) &&
+                    (property->Type == DEVPROP_TYPE_STRING || property->Type == DEVPROP_TYPE_STRING_INDIRECT))
+                {
+                    PH_STRINGREF string;
+
+                    string.Buffer = property->Buffer;
+                    string.Length = property->BufferSize - sizeof(WCHAR);
+                    entry->DeviceName = PhLoadIndirectString(&string);
+                }
+            }
+
+            PhDevFreeObjectProperties(propertyCount, propertyList);
+        }
+
+        if (!DefaultsOnly)
+        {
+            if (PhIsNullOrEmptyString(entry->DeviceName))
+                PhSwapReference(&entry->DeviceName, entry->DevicePath);
+
+            if (entry->PhysicalAdapterIndex != ULONG_MAX)
+            {
+                PhMoveReference(&entry->DeviceName, PhFormatString(
+                    L"%s%lu [%s]",
+                    entry->NpuDevice ? PhTranslate(L"NPU ") : PhTranslate(L"GPU "),
+                    entry->PhysicalAdapterIndex,
+                    PhGetString(entry->DeviceName)
+                    ));
+            }
+        }
+
+        PhAddItemList(deviceList, entry);
     }
 
-    // Sort the entries
+    PhDevFreeObjects(deviceCount, deviceObjects);
     qsort(deviceList->Items, deviceList->Count, sizeof(PVOID), GraphicsDeviceEntryCompareFunction);
+    return deviceList;
+}
+
+VOID GraphicsDevicesLoadList(
+    VOID
+    )
+{
+    PPH_STRING settingsString;
+    PH_STRINGREF remaining;
+
+    settingsString = PhGetStringSetting(SETTING_NAME_GRAPHICS_LIST);
+
+    if (!PhIsNullOrEmptyString(settingsString))
+    {
+        remaining = PhGetStringRef(settingsString);
+
+        while (remaining.Length != 0)
+        {
+            PH_STRINGREF part;
+            DV_GPU_ID id;
+            PDV_GPU_ENTRY entry;
+
+            PhSplitStringRefAtChar(&remaining, L',', &part, &remaining);
+
+            id.DevicePath = PhCreateString2(&part);
+            entry = CreateGraphicsDeviceEntry(&id);
+            DeleteGraphicsDeviceId(&id);
+
+            entry->UserReference = TRUE;
+        }
+    }
+    else if (PhGetIntegerSetting(SETTING_NAME_GRAPHICS_LIST_INITIALIZED) == 0)
+    {
+        PPH_LIST deviceList = GraphicsEnumerateDevices(TRUE);
+
+        // 列挙自体に失敗した場合は次回の起動時に再試行する。
+        if (deviceList)
+        {
+            for (ULONG i = 0; i < deviceList->Count; i++)
+            {
+                PGPU_ENUM_ENTRY device = deviceList->Items[i];
+                DV_GPU_ID id = { device->DevicePath };
+                PDV_GPU_ENTRY entry = CreateGraphicsDeviceEntry(&id);
+
+                entry->UserReference = TRUE;
+                entry->DevicePresent = TRUE;
+            }
+
+            GraphicsFreeDeviceList(deviceList);
+            GraphicsDevicesSaveList();
+        }
+    }
+
+    PhClearReference(&settingsString);
+}
+
+VOID FindGraphicsDevices(
+    _In_ PDV_GPU_OPTIONS_CONTEXT Context
+    )
+{
+    PPH_LIST deviceList = GraphicsEnumerateDevices(FALSE);
+
+    if (!deviceList)
+        return;
 
     PhAcquireQueuedLockShared(&GraphicsDevicesListLock);
     for (ULONG i = 0; i < deviceList->Count; i++)
     {
         PGPU_ENUM_ENTRY entry = deviceList->Items[i];
 
-        if (!entry)
-            continue;
-
-        if (Context->UseAlternateMethod)
+        if (Context->UseAlternateMethod || (entry->DevicePresent && !entry->SoftwareDevice))
         {
             AddGraphicsDeviceToListView(
                 Context,
@@ -503,26 +507,9 @@ VOID FindGraphicsDevices(
                 entry->DeviceName
                 );
         }
-        else
-        {
-            if (entry->DevicePresent && !entry->SoftwareDevice)
-            {
-                AddGraphicsDeviceToListView(
-                    Context,
-                    entry->DevicePresent,
-                    entry->DevicePath,
-                    entry->DeviceName
-                    );
-            }
-        }
-
-        if (entry->DeviceName)
-            PhDereferenceObject(entry->DeviceName);
-        // Note: DevicePath is disposed by WM_DESTROY.
-
-        PhFree(entry);
     }
     PhReleaseQueuedLockShared(&GraphicsDevicesListLock);
+    GraphicsFreeDeviceList(deviceList);
 
     // HACK: Show all unknown devices.
     PhAcquireQueuedLockShared(&GraphicsDevicesListLock);

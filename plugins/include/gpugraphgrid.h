@@ -577,6 +577,87 @@ static VOID GpuGraphDrawSlot(
     drawInfo->LineDataCount = Cell->PointCount;
 }
 
+static VOID GpuGraphInitMemorySize(
+    _Out_ PPH_FORMAT Format,
+    _In_ ULONG64 Size
+    )
+{
+    // 通常のサイズ書式ではゼロの単位が省略される。
+    if (Size)
+        PhInitFormatSize(Format, Size);
+    else
+        PhInitFormatS(Format, L"0 B");
+}
+
+static VOID GpuGraphSetFormattedText(
+    _In_ HWND Label,
+    _In_reads_(Count) PPH_FORMAT Format,
+    _In_ ULONG Count
+    )
+{
+    WCHAR buffer[256];
+
+    if (!Label)
+        return;
+
+    if (PhFormatToBuffer(Format, Count, buffer, sizeof(buffer), NULL))
+        PhSetWindowText(Label, buffer);
+    else
+        PhSetWindowText(Label, PhGetStringOrEmpty(PhaFormat(Format, Count, 0)));
+}
+
+static VOID GpuGraphUpdateMemoryLabels(
+    _In_ HWND GraphLabel,
+    _In_ PCWSTR Caption,
+    _In_ HWND UsageLabel,
+    _In_ HWND LimitLabel,
+    _In_ ULONG64 Usage,
+    _In_ ULONG64 Limit
+    )
+{
+    PH_FORMAT format[5];
+
+    PhInitFormatS(&format[0], Caption);
+    PhInitFormatC(&format[1], L' ');
+    GpuGraphInitMemorySize(&format[2], Usage);
+    PhInitFormatS(&format[3], L" / ");
+    PhInitFormatSize(&format[4], Limit);
+
+    GpuGraphSetFormattedText(GraphLabel, format, Limit ? 5 : 3);
+    GpuGraphSetFormattedText(UsageLabel, &format[2], 1);
+    GpuGraphSetFormattedText(LimitLabel, &format[4], 1);
+}
+
+static VOID GpuGraphSetPanelSubtitle(
+    _Inout_ PPH_SYSINFO_DRAW_PANEL Panel,
+    _In_ FLOAT GpuUsage,
+    _In_ USHORT Precision,
+    _In_ ULONG64 DedicatedUsage,
+    _In_ ULONG64 DedicatedLimit,
+    _In_ ULONG64 SharedUsage,
+    _In_ ULONG64 SharedLimit
+    )
+{
+    PH_FORMAT format[5];
+
+    PhInitFormatFD(&format[0], GpuUsage * 100, Precision);
+    PhInitFormatS(&format[1], L"%\n");
+
+    // 専用メモリが未使用でも、容量が分かる場合は表示を切り替えない。
+    if (DedicatedLimit || SharedLimit)
+    {
+        GpuGraphInitMemorySize(&format[2], DedicatedLimit ? DedicatedUsage : SharedUsage);
+        PhInitFormatS(&format[3], L" / ");
+        PhInitFormatSize(&format[4], DedicatedLimit ? DedicatedLimit : SharedLimit);
+        Panel->SubTitle = PhFormat(format, RTL_NUMBER_OF(format), 64);
+        Panel->SubTitleOverflow = PhFormat(format, 3, 64);
+    }
+    else
+    {
+        Panel->SubTitle = PhFormat(format, 2, 0);
+    }
+}
+
 static VOID GpuGraphGetSlotTooltip(
     _Inout_ PGPU_GRAPH_CELL Cell,
     _In_ PGPU_GRAPH_HISTORY History,
@@ -604,7 +685,12 @@ static VOID GpuGraphGetSlotTooltip(
             if (index >= History->Memory->Count)
                 return;
 
-            PhInitFormatSize(&format[count++], PhGetItemCircularBuffer_ULONG64(History->Memory, index));
+            GpuGraphInitMemorySize(&format[count++], PhGetItemCircularBuffer_ULONG64(History->Memory, index));
+            if (History->Limit)
+            {
+                PhInitFormatS(&format[count++], L" / ");
+                PhInitFormatSize(&format[count++], History->Limit);
+            }
         }
         else
         {

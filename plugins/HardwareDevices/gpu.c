@@ -164,6 +164,67 @@ PPH_STRING GraphicsDeviceGetName(
     return deviceName;
 }
 
+static BOOLEAN GraphicsUpdateMemoryUsage(
+    _Inout_ PDV_GPU_ENTRY Entry,
+    _In_ D3DKMT_HANDLE AdapterHandle,
+    _In_ LUID AdapterLuid,
+    _In_ ULONG NumberOfSegments,
+    _In_ BOOLEAN Initialize
+    )
+{
+    D3DKMT_SEGMENTSIZEINFO segmentInfo = { 0 };
+    ULONG64 dedicatedLimit = 0;
+    ULONG64 sharedLimit = 0;
+    ULONG64 dedicatedUsage = 0;
+    ULONG64 sharedUsage = 0;
+    ULONG64 dedicatedCommit = 0;
+    ULONG64 sharedCommit = 0;
+    ULONG64 counterDedicated;
+    ULONG64 counterShared;
+    NTSTATUS status;
+
+    if (Initialize && !NT_SUCCESS(GraphicsQueryAdapterInformation(
+        AdapterHandle,
+        KMTQAITYPE_GETSEGMENTSIZE,
+        &segmentInfo,
+        sizeof(segmentInfo)
+        )))
+    {
+        memset(&segmentInfo, 0, sizeof(segmentInfo));
+    }
+
+    // 初回もセグメントの走査は一度だけ行い、上限と使用量を同時に取得する。
+    status = GraphicsQueryAdapterSegmentLimits(
+        AdapterLuid,
+        NumberOfSegments,
+        &sharedUsage,
+        &sharedCommit,
+        Initialize ? &sharedLimit : NULL,
+        &dedicatedUsage,
+        &dedicatedCommit,
+        Initialize ? &dedicatedLimit : NULL
+        );
+
+    if (Initialize)
+    {
+        if (!NT_SUCCESS(status) && !segmentInfo.DedicatedVideoMemorySize && !segmentInfo.SharedSystemMemorySize)
+            return FALSE;
+
+        // セグメントのコミット上限と物理容量は異なるため、専用・共有ごとに容量を優先する。
+        Entry->DedicatedLimit = segmentInfo.DedicatedVideoMemorySize ? segmentInfo.DedicatedVideoMemorySize : dedicatedLimit;
+        Entry->SharedLimit = segmentInfo.SharedSystemMemorySize ? segmentInfo.SharedSystemMemorySize : sharedLimit;
+        Entry->CommitLimit = sharedCommit + dedicatedCommit;
+    }
+
+    // コミット量は常にセグメント統計から取得し、常駐量だけを有効なカウンタ値で置き換える。
+    counterDedicated = GraphicsDevicePluginInterfaceGetGpuAdapterDedicated(AdapterLuid);
+    counterShared = GraphicsDevicePluginInterfaceGetGpuAdapterShared(AdapterLuid);
+    Entry->CurrentDedicatedUsage = counterDedicated ? counterDedicated : dedicatedUsage;
+    Entry->CurrentSharedUsage = counterShared ? counterShared : sharedUsage;
+    Entry->CurrentCommitUsage = sharedCommit + dedicatedCommit;
+    return TRUE;
+}
+
 /**
  * Refreshes all tracked graphics devices and samples current counters.
  *
@@ -178,6 +239,7 @@ VOID GraphicsDevicesUpdate(
     for (ULONG i = 0; i < GraphicsDevicesList->Count; i++)
     {
         PDV_GPU_ENTRY entry;
+        BOOLEAN initialized = FALSE;
 
         entry = PhReferenceObjectUnsafe(GraphicsDevicesList->Items[i]);
 
@@ -186,38 +248,21 @@ VOID GraphicsDevicesUpdate(
 
         if (!entry->DeviceSupported)
         {
-            BOOLEAN initialized = FALSE;
             D3DKMT_HANDLE adapterHandle;
             LUID adapterLuid = { 0 };
             ULONG numberOfSegments;
             ULONG numberOfNodes;
-            ULONG64 sharedTotal;
-            ULONG64 sharedCommitTotal;
-            ULONG64 dedicatedTotal;
-            ULONG64 dedicatedCommitTotal;
 
             if (NT_SUCCESS(GraphicsOpenAdapterFromDeviceName(&adapterHandle, &adapterLuid, PhGetString(entry->Id.DevicePath))))
             {
                 if (NT_SUCCESS(GraphicsQueryAdapterNodeInformation(adapterLuid, &numberOfSegments, &numberOfNodes)))
                 {
-                    if (NT_SUCCESS(GraphicsQueryAdapterSegmentLimits(
-                        adapterLuid,
-                        numberOfSegments,
-                        NULL,
-                        &sharedCommitTotal,
-                        &sharedTotal,
-                        NULL,
-                        &dedicatedCommitTotal,
-                        &dedicatedTotal
-                        )))
+                    if (GraphicsUpdateMemoryUsage(entry, adapterHandle, adapterLuid, numberOfSegments, TRUE))
                     {
                         PPH_CIRCULAR_BUFFER_FLOAT history = NULL;
                         PPH_LIST names = NULL;
 
                         entry->NumberOfSegments = numberOfSegments;
-                        entry->SharedLimit = sharedTotal;
-                        entry->DedicatedLimit = dedicatedTotal;
-                        entry->CommitLimit = sharedCommitTotal + dedicatedCommitTotal;
 
                         if (entry->TotalRunningTimeNodesDelta)
                         {
@@ -281,60 +326,14 @@ VOID GraphicsDevicesUpdate(
         {
             D3DKMT_HANDLE adapterHandle;
             LUID adapterLuid = { 0 };
-            ULONG64 sharedUsage = 0;
-            ULONG64 sharedCommit = 0;
-            ULONG64 sharedLimit = 0;
-            ULONG64 dedicatedUsage = 0;
-            ULONG64 dedicatedCommit = 0;
-            ULONG64 dedicatedLimit = 0;
             FLOAT powerUsage;
             FLOAT temperature;
             ULONG fanRPM;
 
             if (NT_SUCCESS(GraphicsOpenAdapterFromDeviceName(&adapterHandle, &adapterLuid, PhGetString(entry->Id.DevicePath))))
             {
-                //if (dedicatedUsage = GraphicsDevicePluginInterfaceGetGpuAdapterDedicated(adapterLuid))
-                //{
-                //    entry->CurrentDedicatedUsage = dedicatedUsage;
-                //}
-                //else
-                //{
-                //    entry->CurrentDedicatedUsage = 0;
-                //}
-                //
-                //if (sharedUsage = GraphicsDevicePluginInterfaceGetGpuAdapterShared(adapterLuid))
-                //{
-                //    entry->CurrentSharedUsage = sharedUsage;
-                //}
-                //else
-                //{
-                //    entry->CurrentSharedUsage = 0;
-                //}
-
-                if (!(dedicatedUsage && sharedUsage))
-                {
-                    if (NT_SUCCESS(GraphicsQueryAdapterSegmentLimits(
-                        adapterLuid,
-                        entry->NumberOfSegments,
-                        &sharedUsage,
-                        &sharedCommit,
-                        NULL,
-                        &dedicatedUsage,
-                        &dedicatedCommit,
-                        NULL
-                        )))
-                    {
-                        entry->CurrentSharedUsage = sharedUsage;
-                        entry->CurrentDedicatedUsage = dedicatedUsage;
-                        entry->CurrentCommitUsage = sharedCommit + dedicatedCommit;
-                    }
-                    else
-                    {
-                        entry->CurrentSharedUsage = 0;
-                        entry->CurrentDedicatedUsage = 0;
-                        entry->CurrentCommitUsage = 0;
-                    }
-                }
+                if (!initialized)
+                    GraphicsUpdateMemoryUsage(entry, adapterHandle, adapterLuid, entry->NumberOfSegments, FALSE);
 
                 if (NT_SUCCESS(GraphicsQueryAdapterDevicePerfData(adapterHandle, &powerUsage, &temperature, &fanRPM)))
                 {
@@ -622,10 +621,10 @@ ULONG64 GraphicsDevicePluginInterfaceGetGpuAdapterDedicated(
     _In_ LUID AdapterLuid
     )
 {
-    if (GraphicsDeviceGetPluginInterface())
-    {
-        return GraphicsDeviceGetPluginInterface()->GetGpuAdapterDedicated(AdapterLuid);
-    }
+    PEXTENDEDTOOLS_INTERFACE pluginInterface = GraphicsDeviceGetPluginInterface();
+
+    if (pluginInterface && pluginInterface->GetGpuAdapterDedicated)
+        return pluginInterface->GetGpuAdapterDedicated(AdapterLuid);
 
     return 0;
 }
@@ -640,10 +639,10 @@ ULONG64 GraphicsDevicePluginInterfaceGetGpuAdapterShared(
     _In_ LUID AdapterLuid
     )
 {
-    if (GraphicsDeviceGetPluginInterface())
-    {
-        return GraphicsDeviceGetPluginInterface()->GetGpuAdapterShared(AdapterLuid);
-    }
+    PEXTENDEDTOOLS_INTERFACE pluginInterface = GraphicsDeviceGetPluginInterface();
+
+    if (pluginInterface && pluginInterface->GetGpuAdapterShared)
+        return pluginInterface->GetGpuAdapterShared(AdapterLuid);
 
     return 0;
 }

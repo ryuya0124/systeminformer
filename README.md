@@ -1,125 +1,92 @@
 <p align="center">
     <a href="https://systeminformer.com">
-        <img src="https://github.com/winsiderss/systeminformer/raw/master/SystemInformer/resources/systeminformer-128x128.png"/>
+        <img src="https://github.com/winsiderss/systeminformer/raw/master/SystemInformer/resources/systeminformer-128x128.png" alt="System Informer"/>
     </a>
-    <h1 align="center">System Informer</h1>
-    <h5 align="center">A free, powerful, multi-purpose tool that helps you monitor system resources, debug software and detect malware.</h5>
-    <h6 align="center">Brought to you by Winsider Seminars & Solutions, Inc.</h6>
+    <h1 align="center">System Informer (Custom Fork)</h1>
+    <h5 align="center">Windows 11 タスクマネージャー代替・低負荷システムモニター（SSD 日別書き込み量・スタートアップ管理・GPU 2×2 / VRAM 強化版）</h5>
+    <h6 align="center">
+        Based on <a href="https://github.com/winsiderss/systeminformer">System Informer</a> by Winsider Seminars &amp; Solutions, Inc.
+        and <a href="https://github.com/AoSankaku/systeminformer">AoSankaku/systeminformer</a>
+    </h6>
 </p>
+
 <p align="center">
-    <a href="https://github.com/winsiderss/systeminformer/actions/workflows/msbuild.yml"><img src="https://img.shields.io/github/actions/workflow/status/winsiderss/systeminformer/msbuild.yml?branch=master&style=for-the-badge"/></a>
-    <a href="https://github.com/winsiderss/systeminformer/graphs/contributors"><img src="https://img.shields.io/github/contributors/winsiderss/systeminformer.svg?style=for-the-badge&color=blue"/></a>
-    <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge&color=blue"/></a>
-</p>
-<p align="center">
-    <a href="https://systeminformer.com/downloads"><img src="https://img.shields.io/github/downloads/winsiderss/si-builds/total.svg?style=for-the-badge&color=blue"/></a>
-    <a href="https://somsubhra.github.io/github-release-stats/?username=winsiderss&repository=systeminformer"><img src="https://img.shields.io/github/downloads/winsiderss/systeminformer/total.svg?style=for-the-badge&color=blue&label="/></a>
-    <a href="https://sourceforge.net/projects/processhacker/files/stats/timeline?period=monthly"><img src="https://img.shields.io/sourceforge/dt/processhacker.svg?style=for-the-badge&color=blue&label="/></a>
-</p>
-<p align="center">
-    <a href="https://discord.com/invite/k2MQd2DzC2"><img src="https://img.shields.io/badge/Discord-grey?style=for-the-badge&logoColor=white&logo=discord"/></a>
-    <a href="https://x.com/systeminformer"><img src="https://img.shields.io/badge/Twitter-grey?style=for-the-badge&logoColor=white&logo=x"/></a>
-    <a href="https://systeminformer.com"><img src="https://img.shields.io/badge/Website-grey?style=for-the-badge&logo=data:image/svg%2bxml;base64,PHN2ZyB2aWV3Qm94PSIwIDAgMTIgMTIiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iNiIgY3k9IjYiIHI9IjUuNSIgc3Ryb2tlPSJ3aGl0ZSIvPjxlbGxpcHNlIGN4PSI2IiBjeT0iNiIgcng9IjUuNSIgcnk9IjIiIHRyYW5zZm9ybT0icm90YXRlKDkwIDYgNikiIHN0cm9rZT0id2hpdGUiLz48cGF0aCBkPSJNMSA2SDExIiBzdHJva2U9IndoaXRlIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4="/></a>
+    <a href="https://opensource.org/licenses/MIT"><img src="https://img.shields.io/badge/license-MIT-blue.svg?style=for-the-badge&color=blue" alt="MIT License"/></a>
 </p>
 
-## System requirements
+## 概要
 
-Windows 10 or higher, 32-bit or 64-bit.
+本リポジトリは、[Winsider Seminars & Solutions, Inc.](https://github.com/winsiderss/systeminformer) によるオープンソースのシステムモニター **System Informer** と、日本語ローカライズ・プロセスグループ化等を追加した **[AoSankaku/systeminformer](https://github.com/AoSankaku/systeminformer)** をベースに、Windows 11 タスクマネージャーの使い勝手と **低負荷・正確な計測・SSD 寿命への配慮** を両立させるためのカスタムフォークです。
 
-## Features
+## 主な追加・強化機能
 
-* A detailed overview of system activity with highlighting.
-* Graphs and statistics allow you quickly to track down resource hogs and
-  runaway processes.
-* Can't edit or delete a file? Discover which processes are using that file.
-* See what programs have active network connections, and close them if
-  necessary.
-* Get real-time information on disk access.
-* View detailed stack traces with kernel-mode, WOW64 and .NET support.
-* Go beyond services.msc: create, edit and control services.
-* Small, portable and no installation required.
-* 100% [Free Software](https://www.gnu.org/philosophy/free-sw.en.html)
-  ([MIT](https://opensource.org/licenses/MIT))
+### 1. SSD 日別書き込み量モニター（`SSD 書き込み` タブ）
+* **物理 SSD ごとの日別書き込み量**: 「この日はどの SSD に何 GB 書き込んだか」を物理ディスク単位で確認できます。
+* **アプリ別の書き込み内訳**: 選択した日付・SSD について、どのアプリがどれだけ書き込んだか（容量・割合・書き込み回数・実行ファイルパス・アイコン）を一覧表示します。
+* **期間・ディスク絞り込み & CSV 出力**: 今日 / 過去 7 日 / 過去 30 日 / 全期間 / 特定日ごとの切り替えと CSV エクスポートに対応しています。
+* **正確・低負荷な取得**: Windows カーネル標準の ETW（`DiskIo` 物理ディスクイベント）のみを利用し、外部ツールの起動や重たい WMI ポーリングは行いません。
+* **SSD 寿命への配慮（追記型・低頻度保存）**:
+  * 通常時はすべて RAM 上で集計します。
+  * 稼働中の定期保存は **30 分間隔** で、前回保存からの増分があるアプリ行だけを差分ファイル（`YYYY-MM-DD.delta.tsv`）へ追記します（稼働中のファイル全体書き換えなし）。
+  * 日付切替時とアプリ終了時のみ、日別サマリー（`%APPDATA%\SystemInformer\ssd_writes\YYYY-MM-DD.tsv`）へ 1 回だけ統合して差分ファイルを削除します。
 
-## Building the project
+### 2. スタートアップ アプリ管理（`スタートアップ アプリ` タブ）
+* **主要スタートアップを一元表示**: `HKCU Run` / `HKLM Run` / `HKLM Run (32-bit)` / スタートアップフォルダ / Microsoft Store アプリ（UWP）を一覧表示します。
+* **Windows 11 標準互換の有効化 / 無効化**: Windows 標準の `StartupApproved` 形式で切り替えできるため、Windows の設定アプリや純正タスクマネージャーと状態が同期します。
+* ファイルの場所を開く・プロパティ表示などの基本操作にも対応しています。
 
-Requires Visual Studio (2022 or later).
+### 3. GPU 2×2 WDDM エンジン切替グラフ & VRAM 可視化強化
+* **タスクマネージャー風の 2×2 グラフ**: システム情報の GPU 画面に 4 つの独立したグラフを配置し、各枠のドロップダウンから `3D`、`Copy`、`Video Encode`、`Video Decode`、`Compute`、`VR`、`OFA` などの実 WDDM エンジンや、`専用 GPU メモリ`・`共有 GPU メモリ`・`GPU 全体` を自由に選べます。
+* **マルチ GPU 個別表示（初回自動登録）**: dGPU（例: NVIDIA RTX）と iGPU（例: AMD Radeon）を搭載した環境でも、初回起動時からシステム情報に各 GPU 個別ページ（`GPU 0` / `GPU 1`）を自動表示し、GPU 単体ごとの専用 VRAM・共有メモリ使用量と上限を確認できます。
+* **VRAM リアルタイム表示**: 各 GPU 画面の専用メモリ・共有メモリ欄に `使用量 / 上限` をリアルタイム表示し、プロセス一覧でも `GPU 専用メモリ (resident)` 列を標準表示して、どのアプリが VRAM を消費しているかをすぐ確認できます。
+* **低負荷なネイティブ取得**: `D3DKMTQueryStatistics` および WDDM カウンタのみを使用し、`nvidia-smi.exe` 等の外部プロセスは一切起動しません。
 
-After cloning the repo run `build_init.cmd` located in the `build` directory,
-this doesn't not run again unless there are updates to the tools or third party
-libraries.
+### 4. フォーク元由来の主な機能
+* **System Informer 本体機能**: 詳細なプロセス・サービス・ネットワーク・ディスク・ハンドル監視、スタックトレース解析、ファイルロック元の特定、ポータブル運用。
+* **AoSankaku/systeminformer 由来の改善**:
+  * 22 言語ローカライズ対応（日本語 UI 対応）。
+  * 同じ実行ファイルのプロセスグループ化とグループ合算ソート。
+  * 分かりやすいメモリ列（RAM 使用量 / コミット量 / 専用 RAM 使用量）。
 
-Execute `build_release.cmd` located in the `build` directory to compile the
-project or load the `SystemInformer.sln` and `Plugins.sln` solutions if you
-prefer building the project using Visual Studio.
+## 動作要件
 
-You can download the free
-[Visual Studio Community Edition](https://www.visualstudio.com/vs/community/)
-to build the System Informer source code.
+* Windows 10 または Windows 11（64-bit / 32-bit）
+* `SSD 書き込み` タブのリアルタイム計測（ETW）には **管理者権限** での起動が必要です（保存済み履歴の閲覧は通常権限でも可能です）。
 
-See the [build readme](./build/README.md) for more information or if you're
-having trouble building.
+## 使い方のヒント
 
-## Enhancements/Bugs
+### プロセスのグループ化と列のカスタマイズ
+同じ実行ファイルの子プロセスだけをまとめ、初期状態で折りたたみます。Explorer が起動した別アプリはそれぞれ独立した行に表示されます。グループの親行には展開・折りたたみに関係なく合計使用量を表示し、展開操作で並べ替え位置が変わることはありません。
 
-Please use the
-[GitHub issue tracker](https://github.com/winsiderss/systeminformer/issues) for
-reporting problems or suggesting new features.
+* 個別表示に戻すには、**表示 > プロセス** または **詳細設定** で **同じアプリのプロセスをまとめる**（`GroupProcesses`、既定値 `1`）をオフにしてください。
+* プロセス一覧の列見出しを右クリックして **列の編集…** を選ぶと、列の表示・非表示や順序を自由に変更できます。
+  * **RAM使用量（ワーキングセット）**: 現在 RAM に常駐しているプライベートページと共有ページの合計。
+  * **コミット量（Private Bytes）**: プライベートなコミット量（現在 RAM に常駐していない領域も含む）。
+  * **専用RAM使用量（プライベートWS）**: 共有ページを除く RAM 常駐量。
+  * **GPU 専用メモリ（VRAM）**: 各プロセスが使用している専用 GPU メモリ量。
 
-## Settings
+### SSD への不要な書き込みをさらに抑えるには
+ファイルハッシュのオンライン判定（VirusTotal 等）を使わない場合は、**プラグイン** 管理から **`OnlineChecks`** を無効化すると、スキャンキャッシュ DB（`scan.db` / `scan.db-wal`）へのバックグラウンド書き込みも停止できます。
 
-Application grouping keeps children under their parents only when they run the
-same executable. Applications launched by Explorer, such as Code and Zoom, appear
-as separate top-level rows. Same-executable groups are initially collapsed;
-expanding a group keeps it expanded as new children arrive. Group rows show their
-combined usage whether expanded or collapsed, and CPU/memory sorting uses those
-same totals so expanding a group does not move it to a different position.
+### ポータブルモード（USB メモリ等での運用）
+`SystemInformer.exe` と同じフォルダに空のファイル `SystemInformer.exe.settings.xml` を作成すると、設定ファイルを実行ファイルと同じフォルダに保存できます。
 
-To restore the previous sorting behavior, clear **Group processes by application**
-under **View > Processes**, or in the **Advanced** options checklist.
-The existing **Sort child processes** option can also preserve the tree, so leave
-it off if you want a fully flat sorted list. The advanced setting is
-`GroupProcesses` (default: `1`).
+## ビルド方法
 
-Right-click a process-list column heading and choose **Edit columns…** to show,
-hide, or reorder columns. **RAM usage (working set)** counts pages currently
-resident in RAM, including private and shared pages. Shared pages can be counted
-in multiple processes, so process and group totals overlap and do not represent
-unique system RAM use. **Private commit (Private Bytes)** measures privately
-committed memory, including memory that is not currently in RAM. **Private RAM
-(private WS)** counts RAM-resident memory that is not shared. Group rows show
-their combined value for each metric.
-New layouts show RAM alongside private commit. After upgrading, the first launch
-adds both columns side by side to existing layouts once, preserving the order and
-widths of the other saved columns. You can hide either column afterward.
-If RAM is hidden, enable it through **Edit columns…**. Hover over a memory value
-for a short explanation of the metric.
+Visual Studio 2022 以降が必要です。
 
-同じ実行ファイルの子プロセスだけをまとめ、初期状態で折りたたみます。
-Explorer が起動した Code や Zoom など、別のアプリはそれぞれ独立した行に表示します。
-グループの親行には、展開・折りたたみに関係なくグループ内の合計使用量を表示します。
-展開操作で並べ替えの値が変わり、別の位置へ飛ぶことはありません。
-個別表示に戻すには、**View > Processes** または **Advanced** の設定一覧で
-**同じアプリのプロセスをまとめる**をオフにしてください。既存の
-**Sort child processes** もオフにすると、並べ替え時に完全な個別表示になります。
+1. リポジトリをクローン後、初回のみ `build\build_init.cmd` を実行してツールとサードパーティライブラリを準備します。
+2. `build\build_release.cmd` を実行するか、Visual Studio で `SystemInformer.sln` および `plugins\Plugins.sln` を開いてビルドします。
 
-プロセス一覧の列見出しを右クリックして **列の編集…** を選ぶと、列の表示・非表示や順序を変更できます。
-**RAM使用量（ワーキングセット）** は、現在RAMに常駐しているプライベートページと共有ページの量です。
-共有ページは複数のプロセスに重複して計上されるため、プロセスやグループの合計はシステムRAMの固有使用量とは一致しません。
-**コミット量（Private Bytes）** はプライベートなコミット量で、現在RAMに常駐していない領域も含みます。
-**専用RAM使用量（プライベートWS）** は共有ページを除くRAM常駐量です。グループ行には各指標の合計を表示します。
-新しいレイアウトではRAM使用量をコミット量の隣に表示します。アップグレード後の初回起動時にも、
-既存レイアウトへこの2列を一度だけ隣り合わせに追加し、他の列の順序と幅は保持します。
-追加後はどちらの列も非表示にできます。RAM列が表示されていない場合は **列の編集…** で追加してください。
-メモリの数値にマウスを重ねると、指標の説明を確認できます。
+詳細は [build/README.md](./build/README.md) を参照してください。
 
-If you are running System Informer from a USB drive, you may want to
-save System Informer's settings there as well. To do this, create a
-blank file named "SystemInformer.exe.settings.xml" in the same
-directory as SystemInformer.exe. You can do this using Windows Explorer:
+## クレジット & ライセンス
 
-1. Make sure "Hide extensions for known file types" is unticked in
-   Tools > Folder options > View.
-2. Right-click in the folder and choose New > Text Document.
-3. Rename the file to SystemInformer.exe.settings.xml (delete the ".txt"
-   extension).
+本ソフトウェアは以下のプロジェクトおよびコントリビューター各位の成果物に基づいています。
+
+* **Original Project**: [System Informer](https://github.com/winsiderss/systeminformer) ([systeminformer.com](https://systeminformer.com))
+  * Copyright (c) Winsider Seminars & Solutions, Inc.
+  * Original Authors: `wj32`, `dmex`, `jxy-s`, and all [System Informer contributors](https://github.com/winsiderss/systeminformer/graphs/contributors)
+* **Fork Base**: [AoSankaku/systeminformer](https://github.com/AoSankaku/systeminformer)
+  * 22 言語ローカライズ、アプリケーション別プロセスグループ化およびメモリ列改善のベース実装
+* **License**: [MIT License](./LICENSE.txt)（元プロジェクトと同一の MIT ライセンスで提供されます）

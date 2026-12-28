@@ -719,36 +719,25 @@ VOID GraphicsDeviceUpdatePanel(
     _In_ PDV_GPU_SYSINFO_CONTEXT Context
     )
 {
-    PH_FORMAT format[1];
-    WCHAR formatBuffer[512];
+    if (!Context->GpuGrid)
+        return;
 
-    PhInitFormatSize(&format[0], Context->DeviceEntry->CurrentDedicatedUsage);
-
-    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), NULL))
-        PhSetWindowText(Context->GpuPanelDedicatedUsageLabel, formatBuffer);
-    else
-        PhSetWindowText(Context->GpuPanelDedicatedUsageLabel, PhaFormatSize(Context->DeviceEntry->CurrentDedicatedUsage, ULONG_MAX)->Buffer);
-
-    PhInitFormatSize(&format[0], Context->DeviceEntry->DedicatedLimit);
-
-    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), NULL))
-        PhSetWindowText(Context->GpuPanelDedicatedLimitLabel, formatBuffer);
-    else
-        PhSetWindowText(Context->GpuPanelDedicatedLimitLabel, PhaFormatSize(Context->DeviceEntry->DedicatedLimit, ULONG_MAX)->Buffer);
-
-    PhInitFormatSize(&format[0], Context->DeviceEntry->CurrentSharedUsage);
-
-    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), NULL))
-        PhSetWindowText(Context->GpuPanelSharedUsageLabel, formatBuffer);
-    else
-        PhSetWindowText(Context->GpuPanelSharedUsageLabel, PhaFormatSize(Context->DeviceEntry->CurrentSharedUsage, ULONG_MAX)->Buffer);
-
-    PhInitFormatSize(&format[0], Context->DeviceEntry->SharedLimit);
-
-    if (PhFormatToBuffer(format, RTL_NUMBER_OF(format), formatBuffer, sizeof(formatBuffer), NULL))
-        PhSetWindowText(Context->GpuPanelSharedLimitLabel, formatBuffer);
-    else
-        PhSetWindowText(Context->GpuPanelSharedLimitLabel, PhaFormatSize(Context->DeviceEntry->SharedLimit, ULONG_MAX)->Buffer);
+    GpuGraphUpdateMemoryLabels(
+        Context->GpuGrid->Cells[GpuGraphDedicated].Label,
+        PhTranslate(L"Dedicated memory:"),
+        Context->GpuPanelDedicatedUsageLabel,
+        Context->GpuPanelDedicatedLimitLabel,
+        Context->DeviceEntry->CurrentDedicatedUsage,
+        Context->DeviceEntry->DedicatedLimit
+        );
+    GpuGraphUpdateMemoryLabels(
+        Context->GpuGrid->Cells[GpuGraphShared].Label,
+        PhTranslate(L"Shared memory:"),
+        Context->GpuPanelSharedUsageLabel,
+        Context->GpuPanelSharedLimitLabel,
+        Context->DeviceEntry->CurrentSharedUsage,
+        Context->DeviceEntry->SharedLimit
+        );
 }
 
 BOOLEAN GraphicsDeviceSectionCallback(
@@ -891,6 +880,9 @@ BOOLEAN GraphicsDeviceSectionCallback(
         {
             PPH_SYSINFO_DRAW_PANEL drawPanel = Parameter1;
 
+            if (!drawPanel)
+                break;
+
             if (PhIsNullOrEmptyString(context->Description))
             {
                 PhMoveReference(&context->Description, GraphicsDeviceGetAdapterDescription(context->DeviceEntry->Id.DevicePath));
@@ -901,57 +893,15 @@ BOOLEAN GraphicsDeviceSectionCallback(
                 drawPanel->Title = PhReferenceObject(context->Description);
             }
 
-            // Note: Intel IGP devices don't have dedicated usage/limit values. (dmex)
-            if (context->DeviceEntry->CurrentDedicatedUsage && context->DeviceEntry->DedicatedLimit)
-            {
-                PH_FORMAT format[5];
-
-                // %.2f%%\n%s / %s
-                PhInitFormatF(&format[0], context->DeviceEntry->CurrentGpuUsage * 100, 2);
-                PhInitFormatS(&format[1], L"%\n");
-                PhInitFormatSize(&format[2], context->DeviceEntry->CurrentDedicatedUsage);
-                PhInitFormatS(&format[3], L" / ");
-                PhInitFormatSize(&format[4], context->DeviceEntry->DedicatedLimit);
-
-                drawPanel->SubTitle = PhFormat(format, 5, 64);
-
-                // %.2f%%\n%s
-                PhInitFormatF(&format[0], context->DeviceEntry->CurrentGpuUsage * 100, 2);
-                PhInitFormatS(&format[1], L"%\n");
-                PhInitFormatSize(&format[2], context->DeviceEntry->CurrentDedicatedUsage);
-
-                drawPanel->SubTitleOverflow = PhFormat(format, 3, 64);
-            }
-            else if (context->DeviceEntry->CurrentSharedUsage && context->DeviceEntry->SharedLimit)
-            {
-                PH_FORMAT format[5];
-
-                // %.2f%%\n%s / %s
-                PhInitFormatF(&format[0], context->DeviceEntry->CurrentGpuUsage * 100, 2);
-                PhInitFormatS(&format[1], L"%\n");
-                PhInitFormatSize(&format[2], context->DeviceEntry->CurrentSharedUsage);
-                PhInitFormatS(&format[3], L" / ");
-                PhInitFormatSize(&format[4], context->DeviceEntry->SharedLimit);
-
-                drawPanel->SubTitle = PhFormat(format, 5, 64);
-
-                // %.2f%%\n%s
-                PhInitFormatF(&format[0], context->DeviceEntry->CurrentGpuUsage * 100, 2);
-                PhInitFormatS(&format[1], L"%\n");
-                PhInitFormatSize(&format[2], context->DeviceEntry->CurrentSharedUsage);
-
-                drawPanel->SubTitleOverflow = PhFormat(format, 3, 64);
-            }
-            else
-            {
-                PH_FORMAT format[2];
-
-                // %.2f%%\n
-                PhInitFormatF(&format[0], context->DeviceEntry->CurrentGpuUsage * 100, 2);
-                PhInitFormatS(&format[1], L"%\n");
-
-                drawPanel->SubTitle = PhFormat(format, RTL_NUMBER_OF(format), 0);
-            }
+            GpuGraphSetPanelSubtitle(
+                drawPanel,
+                context->DeviceEntry->CurrentGpuUsage,
+                2,
+                context->DeviceEntry->CurrentDedicatedUsage,
+                context->DeviceEntry->DedicatedLimit,
+                context->DeviceEntry->CurrentSharedUsage,
+                context->DeviceEntry->SharedLimit
+                );
         }
         return TRUE;
     }

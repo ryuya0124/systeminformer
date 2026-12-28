@@ -66,7 +66,17 @@ VOID EtpAddTreeNewColumn(
     column.TextFlags = TextFlags;
 
     if (SortFunction == EtpProcessTreeNewSortFunction)
+    {
         column.HeaderTextCache = PhAllocateZero(sizeof(PH_TREENEW_HEADER_TEXT_CACHE));
+
+        // 保存済みの列設定がある場合は、登録後に PhCmLoadSettingsEx が表示状態を復元する。
+        if (SubId == ETPRTNC_GPUDEDICATEDBYTES)
+        {
+            column.Visible = TRUE;
+            column.DisplayIndex = 5; // 既定のメモリ列の直後に置き、初期幅でも見えるようにする。
+            column.Width = PhScaleToDisplay((LONG)Width, PhGetWindowDpi(TreeNewInfo->TreeNewHandle));
+        }
+    }
 
     PhPluginAddTreeNewColumn(
         PluginInstance,
@@ -107,7 +117,7 @@ VOID EtProcessTreeNewInitializing(
         { ETPRTNC_HARDFAULTS, L"Hard faults", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
         { ETPRTNC_HARDFAULTSDELTA, L"Hard faults delta", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
         { ETPRTNC_PEAKTHREADS, L"Peak threads", 45, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
-        { ETPRTNC_GPUDEDICATEDBYTES, L"GPU dedicated bytes (resident)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
+        { ETPRTNC_GPUDEDICATEDBYTES, L"GPU dedicated bytes (resident)", 120, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
         { ETPRTNC_GPUSHAREDBYTES, L"GPU shared bytes (resident)", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
         { ETPRTNC_DISKREADRATE, L"Disk read rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
         { ETPRTNC_DISKWRITERATE, L"Disk write rate", 70, PH_ALIGN_RIGHT, DT_RIGHT, TRUE },
