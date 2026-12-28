@@ -16,19 +16,43 @@ permissions:
 
 jobs:
   CLAssistant:
-    if: ${{ github.event_name == 'pull_request_target' || github.event.issue.pull_request }}
+    if: >-
+      github.event_name == 'pull_request_target' ||
+      (github.event.issue.pull_request &&
+       (github.event.comment.body == 'recheck' ||
+        github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA'))
     runs-on: ubuntu-latest
     steps:
-      - name: "CLA Assistant"
-        if: (github.event.comment.body == 'recheck' || github.event.comment.body == 'I have read the CLA Document and I hereby sign the CLA') || github.event_name == 'pull_request_target'
-        uses: cla-assistant/github-action@ca4a40a7d1004f18d9960b404b97e5f30a505a08 # 2.6.1
+      # The archived action declares node20. Run its pinned bundle on Node 26
+      # without checking out any PR code in this privileged workflow.
+      - name: Set up Node.js 26 LTS
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # 7.2.0
+        with:
+          node-version: '26.x'
+          package-manager-cache: false
+
+      - name: Checkout CLA Assistant bundle
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+        with:
+          repository: contributor-assistant/github-action
+          ref: ca4a40a7d1004f18d9960b404b97e5f30a505a08 # 2.6.1
+          path: cla-assistant
+          persist-credentials: false
+          sparse-checkout: dist
+
+      - name: CLA Assistant
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PERSONAL_ACCESS_TOKEN : ${{ secrets.CLA_ASSISTANT_TOKEN }}
-        with:
-          path-to-signatures: 'systeminformer/cla-signatures.json'
-          path-to-document: 'https://github.com/winsiderss/systeminformer/blob/master/CLA.md'
-          branch: 'main'
-          remote-organization-name: 'winsiderss'
-          remote-repository-name: 'winsiderss-cla'
-          lock-pullrequest-aftermerge: false
+          PERSONAL_ACCESS_TOKEN: ${{ secrets.CLA_ASSISTANT_TOKEN }}
+        # Preserve the INPUT_* names and defaults expected by @actions/core.
+        run: |
+          node --version
+          env INPUT_PATH-TO-SIGNATURES=systeminformer/cla-signatures.json \
+              INPUT_PATH-TO-DOCUMENT=https://github.com/winsiderss/systeminformer/blob/master/CLA.md \
+              INPUT_BRANCH=main \
+              INPUT_REMOTE-ORGANIZATION-NAME=winsiderss \
+              INPUT_REMOTE-REPOSITORY-NAME=winsiderss-cla \
+              INPUT_LOCK-PULLREQUEST-AFTERMERGE=false \
+              INPUT_USE-DCO-FLAG=false \
+              INPUT_SUGGEST-RECHECK=true \
+              node cla-assistant/dist/index.js
