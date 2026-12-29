@@ -1633,6 +1633,22 @@ BOOLEAN NTAPI FwTreeNewCallback(
             getCellText->Flags = TN_CACHE;
         }
         return TRUE;
+    case TreeNewGetCellTooltip:
+        {
+            PPH_TREENEW_GET_CELL_TOOLTIP getCellTooltip = Parameter1;
+
+            if (getCellTooltip->Column->Id != FW_COLUMN_RULEDESCRIPTION ||
+                !getCellTooltip->Unfolding ||
+                !getCellTooltip->Text.Buffer ||
+                getCellTooltip->Text.Length == 0)
+            {
+                return FALSE;
+            }
+
+            getCellTooltip->Unfolding = FALSE;
+            getCellTooltip->MaximumWidth = (ULONG)PhScaleToDisplay(480, PhGetWindowDpi(WindowHandle));
+        }
+        return TRUE;
     case TreeNewGetNodeIcon:
         {
             PPH_TREENEW_GET_NODE_ICON getNodeIcon = (PPH_TREENEW_GET_NODE_ICON)Parameter1;
