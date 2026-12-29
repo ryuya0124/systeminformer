@@ -42,7 +42,6 @@ static PPH_HASHTABLE EtpStartupImpacts;
 static PH_LAYOUT_MANAGER EtpStartupLayout;
 static PPH_LAYOUT_ITEM EtpStartupListLayout;
 static PPH_LAYOUT_ITEM EtpStartupBiosLayout;
-static RECT EtpStartupBiosRect;
 static LONG EtpStartupListTop;
 static PH_CALLBACK_REGISTRATION EtpStartupSearchRegistration;
 static PTOOLSTATUS_INTERFACE EtpStartupToolStatus;
@@ -1000,25 +999,14 @@ static VOID EtpLayoutStartup(VOID)
     {
         PRECT margin = &EtpStartupBiosLayout->Margin;
         LONG gap = EtpStartupListLayout->Margin.left;
-        LONG width = EtpStartupBiosRect.right - EtpStartupBiosRect.left;
-        LONG height = EtpStartupBiosRect.bottom - EtpStartupBiosRect.top;
 
-        // ボタンの実際の右端とテンプレートの寸法を同じ論理座標で比較する。
         MapWindowRect(HWND_DESKTOP, EtpStartupWindow, &button);
         PhGetSizeDpiValue(&button, EtpStartupLayout.WindowDpi, FALSE);
         PhGetSizeDpiValue(&client, EtpStartupLayout.WindowDpi, FALSE);
-        margin->left = button.right + gap;
-        margin->top = EtpStartupBiosRect.top;
-        EtpStartupListLayout->Margin.top = max(EtpStartupListTop, button.bottom + gap);
 
-        // 幅が足りないときはラベルをボタンの下に移し、一覧も同じ高さだけ下げる。
-        if (client.right - margin->right - margin->left < width)
-        {
-            margin->left = gap;
-            margin->top = EtpStartupListLayout->Margin.top;
-            EtpStartupListLayout->Margin.top += height + gap;
-        }
-        margin->bottom = client.bottom - margin->top - height;
+        // ボタンと同じ行に保ち、右余白までの空きがなければ幅をゼロにする。
+        margin->left = min(button.right + gap, client.right - margin->right);
+        EtpStartupListLayout->Margin.top = max(EtpStartupListTop, button.bottom + gap);
     }
 
     PhLayoutManagerLayout(&EtpStartupLayout);
@@ -1043,12 +1031,10 @@ static INT_PTR CALLBACK EtpStartupDialogProc(
             EtpStartupUpdating = FALSE;
             PhInitializeLayoutManager(&EtpStartupLayout, WindowHandle);
             EtpStartupListLayout = PhAddLayoutItem(&EtpStartupLayout, EtpStartupList, NULL, PH_ANCHOR_ALL);
-            EtpStartupBiosLayout = PhAddLayoutItem(&EtpStartupLayout, GetDlgItem(WindowHandle, IDC_STARTUP_BIOS), NULL, PH_ANCHOR_ALL);
+            EtpStartupBiosLayout = PhAddLayoutItem(&EtpStartupLayout, GetDlgItem(WindowHandle, IDC_STARTUP_BIOS), NULL,
+                PH_ANCHOR_LEFT | PH_ANCHOR_TOP | PH_ANCHOR_RIGHT | PH_LAYOUT_FORCE_INVALIDATE);
             if (EtpStartupListLayout && EtpStartupBiosLayout)
-            {
                 EtpStartupListTop = EtpStartupListLayout->Margin.top;
-                EtpStartupBiosRect = EtpStartupBiosLayout->Rect;
-            }
 
             for (id = IDC_STARTUP_ENABLE; id <= IDC_STARTUP_REFRESH; id++)
                 PhAddLayoutItem(&EtpStartupLayout, GetDlgItem(WindowHandle, id), NULL, PH_ANCHOR_LEFT | PH_ANCHOR_TOP);
