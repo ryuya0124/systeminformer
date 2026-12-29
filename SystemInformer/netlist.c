@@ -81,6 +81,102 @@ BOOLEAN PhNetworkTreeListStateHighlighting = TRUE;
 static PPH_POINTER_LIST NetworkNodeStateList = NULL; // list of nodes which need to be processed
 static PH_TN_FILTER_SUPPORT FilterSupport;
 
+typedef struct _NETWORK_PID_VIEW
+{
+    LIST_ENTRY ListEntry;
+    ULONG Count; // Includes filtered and pending-removal nodes.
+    BOOLEAN Expanded;
+    PPH_NETWORK_NODE Root;
+    PPH_LIST Children;
+} NETWORK_PID_VIEW, *PNETWORK_PID_VIEW;
+
+static LIST_ENTRY NetworkViews;
+static PPH_HASHTABLE NetworkViewTable;
+static PPH_LIST NetworkRoots;
+
+static PNETWORK_PID_VIEW PhpFindNetworkView(
+    _In_ PPH_NETWORK_NODE Node
+    )
+{
+    return PhFindItemSimpleHashtable2(NetworkViewTable, Node->NetworkItem->ProcessId);
+}
+
+static VOID PhpRegisterNetworkViewNode(
+    _In_ PPH_NETWORK_NODE Node
+    )
+{
+    PNETWORK_PID_VIEW view = PhpFindNetworkView(Node);
+
+    if (!view)
+    {
+        view = PhAllocateZero(sizeof(NETWORK_PID_VIEW));
+        view->Children = PhCreateList(2);
+        InsertTailList(&NetworkViews, &view->ListEntry);
+        PhAddItemSimpleHashtable(NetworkViewTable, Node->NetworkItem->ProcessId, view);
+    }
+
+    view->Count++;
+}
+
+static VOID PhpFreeNetworkView(
+    _In_ PNETWORK_PID_VIEW View
+    )
+{
+    RemoveEntryList(&View->ListEntry);
+    PhDereferenceObject(View->Children);
+    PhFree(View);
+}
+
+// Only the lists borrow nodes. Expansion belongs to the PID, not the current root.
+static VOID PhpClearNetworkViewRows(VOID)
+{
+    if (!NetworkRoots->Count)
+        return;
+
+    PhClearList(NetworkRoots);
+
+    for (PLIST_ENTRY entry = NetworkViews.Flink; entry != &NetworkViews; entry = entry->Flink)
+    {
+        PNETWORK_PID_VIEW view = CONTAINING_RECORD(entry, NETWORK_PID_VIEW, ListEntry);
+
+        view->Root = NULL;
+        PhClearList(view->Children);
+    }
+}
+
+static VOID PhpBuildNetworkView(VOID)
+{
+    PhpClearNetworkViewRows();
+
+    for (ULONG i = 0; i < NetworkNodeList->Count; i++)
+    {
+        PPH_NETWORK_NODE node = NetworkNodeList->Items[i];
+        PNETWORK_PID_VIEW view;
+
+        if (!node->Node.Visible)
+        {
+            node->Node.Selected = FALSE;
+            continue;
+        }
+
+        view = PhpFindNetworkView(node);
+
+        if (!view->Root)
+        {
+            view->Root = node;
+            node->Node.Expanded = view->Expanded;
+            PhAddItemList(NetworkRoots, node);
+        }
+        else
+        {
+            node->Node.Expanded = FALSE;
+            if (!view->Expanded)
+                node->Node.Selected = FALSE;
+            PhAddItemList(view->Children, node);
+        }
+    }
+}
+
 VOID PhNetworkTreeListInitialization(
     VOID
     )
@@ -92,6 +188,9 @@ VOID PhNetworkTreeListInitialization(
         100
         );
     NetworkNodeList = PhCreateList(100);
+    InitializeListHead(&NetworkViews);
+    NetworkViewTable = PhCreateSimpleHashtable(32);
+    NetworkRoots = PhCreateList(32);
 }
 
 _Function_class_(PH_HASHTABLE_EQUAL_FUNCTION)
@@ -275,6 +374,7 @@ PPH_NETWORK_NODE PhAddNetworkNode(
 
     PhAddEntryHashtable(NetworkNodeHashtable, &networkNode);
     PhAddItemList(NetworkNodeList, networkNode);
+    PhpRegisterNetworkViewNode(networkNode);
 
     if (FilterSupport.NodeList)
         networkNode->Node.Visible = PhApplyTreeNewFiltersToNode(&FilterSupport, &networkNode->Node);
@@ -339,6 +439,18 @@ VOID PhpRemoveNetworkNode(
     ULONG index;
 
     PhEmCallObjectOperation(EmNetworkNodeType, NetworkNode, EmObjectDelete);
+
+    if (NetworkViewTable)
+    {
+        PNETWORK_PID_VIEW view = PhpFindNetworkView(NetworkNode);
+
+        PhpClearNetworkViewRows();
+        if (--view->Count == 0)
+        {
+            PhRemoveItemSimpleHashtable(NetworkViewTable, NetworkNode->NetworkItem->ProcessId);
+            PhpFreeNetworkView(view);
+        }
+    }
 
     // Remove from list and cleanup.
 
@@ -650,8 +762,22 @@ BOOLEAN NTAPI PhpNetworkTreeNewCallback(
                     }
                 }
 
-                getChildren->Children = (PPH_TREENEW_NODE *)NetworkNodeList->Items;
-                getChildren->NumberOfChildren = NetworkNodeList->Count;
+                PhpBuildNetworkView();
+                getChildren->Children = (PPH_TREENEW_NODE *)NetworkRoots->Items;
+                getChildren->NumberOfChildren = NetworkRoots->Count;
+            }
+            else
+            {
+                PNETWORK_PID_VIEW view = PhpFindNetworkView((PPH_NETWORK_NODE)getChildren->Node);
+
+                getChildren->Children = NULL;
+                getChildren->NumberOfChildren = 0;
+
+                if (view->Root == (PPH_NETWORK_NODE)getChildren->Node)
+                {
+                    getChildren->Children = (PPH_TREENEW_NODE *)view->Children->Items;
+                    getChildren->NumberOfChildren = view->Children->Count;
+                }
             }
         }
         return TRUE;
@@ -659,9 +785,27 @@ BOOLEAN NTAPI PhpNetworkTreeNewCallback(
         {
             PPH_TREENEW_IS_LEAF isLeaf = Parameter1;
 
-            isLeaf->IsLeaf = TRUE;
+            PNETWORK_PID_VIEW view = PhpFindNetworkView((PPH_NETWORK_NODE)isLeaf->Node);
+
+            isLeaf->IsLeaf = view->Root != (PPH_NETWORK_NODE)isLeaf->Node || !view->Children->Count;
         }
         return TRUE;
+    case TreeNewNodeExpanding:
+        {
+            PNETWORK_PID_VIEW view = PhpFindNetworkView((PPH_NETWORK_NODE)Parameter1);
+
+            // TreeNew will toggle the node and notify selection changes on collapse.
+            if (view->Root == (PPH_NETWORK_NODE)Parameter1 && view->Children->Count)
+                view->Expanded = !view->Root->Node.Expanded;
+        }
+        return FALSE;
+    case TreeNewDestroying:
+        while (!IsListEmpty(&NetworkViews))
+            PhpFreeNetworkView(CONTAINING_RECORD(NetworkViews.Flink, NETWORK_PID_VIEW, ListEntry));
+
+        PhClearReference(&NetworkViewTable);
+        PhClearReference(&NetworkRoots);
+        return FALSE;
     case TreeNewGetCellText:
         {
             PPH_TREENEW_GET_CELL_TEXT getCellText = Parameter1;
@@ -1091,6 +1235,11 @@ BOOLEAN PhSelectAndEnsureVisibleNetworkNode(
 
     if (NetworkNode->Node.Visible)
     {
+        PNETWORK_PID_VIEW view = PhpFindNetworkView(NetworkNode);
+
+        if (view->Root && view->Root != NetworkNode)
+            TreeNew_SetNodeExpanded(NetworkTreeListHandle, &view->Root->Node, TRUE);
+
         TreeNew_FocusMarkSelectNode(NetworkTreeListHandle, &NetworkNode->Node);
         return TRUE;
     }
