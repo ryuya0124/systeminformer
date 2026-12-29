@@ -402,7 +402,13 @@ def check(generated: bool = True) -> None:
         locale_review_path = LOCDIR / f"reviewed-{locale}.json"
         full_review = json.loads(locale_review_path.read_text(encoding="utf-8")) if locale_review_path.exists() else {}
         if catalog["locale"] != locale or catalog["name"] != name or catalog["direction"] != ("rtl" if locale == "ar" else "ltr"): errors.append(f"{locale}: invalid metadata")
-        if set(messages) != expected: errors.append(f"{locale}: missing {len(expected - set(messages))}, stale {len(set(messages) - expected)}")
+        actual_keys = set(messages)
+        if actual_keys != expected:
+            missing = expected - actual_keys
+            detail = f"{locale}: missing {len(missing)}, stale {len(actual_keys - expected)}"
+            if missing:
+                detail += "; missing examples: " + ", ".join(repr(key) for key in sorted(missing)[:3])
+            errors.append(detail)
         for source, target in messages.items():
             if not isinstance(target, str) or not target.strip() or "\0" in target: errors.append(f"{locale}: empty/invalid {source!r}"); continue
             if markup(source) != markup(target): errors.append(f"{locale}: placeholder/markup mismatch {source!r} => {target!r}")
@@ -449,9 +455,12 @@ def check(generated: bool = True) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["extract", "build", "check"])
+    parser.add_argument("command", choices=["extract", "build", "check", "preflight"])
     command = parser.parse_args().command
-    {"extract": extract, "build": build, "check": check}[command]()
+    if command == "preflight":
+        check(generated=False)
+    else:
+        {"extract": extract, "build": build, "check": check}[command]()
 
 
 if __name__ == "__main__": main()
