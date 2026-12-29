@@ -32,7 +32,15 @@ if (MSVC_NOT_CLANG AND CMAKE_BUILD_TYPE STREQUAL "Release")
 endif()
 
 if(SI_WITH_CORE)
+    find_package(Python3 REQUIRED COMPONENTS Interpreter)
     add_subdirectory(SystemInformer)
+    add_custom_target(LocalizationPreflight
+        COMMAND "${Python3_EXECUTABLE}" -I -X utf8 tools/localization/catalog.py preflight
+        WORKING_DIRECTORY "${SI_ROOT}"
+        VERBATIM
+    )
+    add_dependencies(SystemInformer LocalizationPreflight)
+
     add_subdirectory(phnt)
     add_subdirectory(phlib)
     add_subdirectory(tools)

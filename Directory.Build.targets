@@ -19,6 +19,12 @@
     <TargetConfigurationItem Include="$(TargetConfigurations)" Condition="'$(BuildTargetConfigurations)' == ''" />
   </ItemGroup>
 
+  <Target Name="LocalizationPreflight" BeforeTargets="PrepareForBuild"
+          Condition="'$(MSBuildProjectFullPath)' == '$(MSBuildThisFileDirectory)SystemInformer\SystemInformer.vcxproj' and '$(DesignTimeBuild)' != 'true'">
+    <Message Importance="high" Text="Checking localization catalogs (requires Python 3 on PATH as python)." />
+    <Exec WorkingDirectory="$(MSBuildThisFileDirectory)" Command="python -I -X utf8 tools/localization/catalog.py preflight" />
+  </Target>
+
   <Target Name="All">
     <ItemGroup>
       <_AllConfigPlatforms Include="@(TargetConfigurationItem)">
